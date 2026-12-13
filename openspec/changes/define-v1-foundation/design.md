@@ -170,6 +170,13 @@ Each binding is planned as its own OpenSpec change after v1. The cost of a bindi
 
 Nothing is published to npm until the maintainer decides; the npm scope stays open until then.
 
+### D19: The rewrite ships as 0.x until the maintainer declares 1.0
+The rewrite is built and released as 0.x versions until the maintainer is satisfied; that state becomes the 1.0 release. "v1" in this change means the scope of that release, not the version number of every intermediate build.
+
+- Changesets use `minor` for features and breaking changes and `patch` for fixes while the packages are below 1.0. A `major` changeset would jump to 1.0.0, so a check in CI rejects it until the maintainer decides to release 1.0.
+- `laneflow` and `laneflow-react` keep the same version (`fixed` group); examples and docs are not versioned.
+- Nothing is published until the maintainer decides (D18); version PRs may accumulate on `main` until then.
+
 ## Risks / Trade-offs
 
 - [Seamless looping plus coordinate rebasing is the hardest part of the engine] → Built and tested in the core first with property-based tests; long-running soak test in a real browser.
