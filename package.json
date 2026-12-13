@@ -21,7 +21,7 @@
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
     "test:e2e": "playwright test",
-    "test:perf": "playwright test -c playwright.perf.config.ts"
+    "test:perf": "vite build -c perf/vite.config.ts && playwright test -c playwright.perf.config.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
@@ -31,13 +31,19 @@
     "@playwright/test": "^1.66.0",
     "@size-limit/preset-small-lib": "^14.3.0",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "^5.1.2",
     "fast-check": "^4.11.0",
+    "laneflow-react": "workspace:*",
     "playwright": "^1.66.0",
     "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "size-limit": "^14.3.0",
     "tsdown": "^0.23.10",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }

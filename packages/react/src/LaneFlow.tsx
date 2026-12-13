@@ -14,6 +14,7 @@ import {
   type CSSProperties,
   type ForwardedRef,
   forwardRef,
+  memo,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -278,11 +279,29 @@ function LaneFlowInner<T>(
         )}
         {store
           .entries()
-          .map(({ el, item, info }) => createPortal(children(item, info), el, String(info.slot)))}
+          .map(({ el, item, info }) =>
+            createPortal(<Cell render={children} item={item} info={info} />, el, String(info.slot)),
+          )}
       </div>
     </>
   )
 }
+
+interface CellProps {
+  render: (item: never, info: CellInfo) => ReactNode
+  item: unknown
+  info: CellInfo
+}
+
+/**
+ * One cell's content. Renders again only when its item, its cell info or the
+ * `children` function changes, so appending items or a parent render with a
+ * stable `children` does not re-render every visible cell.
+ */
+const Cell = memo(
+  ({ render, item, info }: CellProps) => <>{render(item as never, info)}</>,
+  (a, b) => a.render === b.render && a.item === b.item && a.info === b.info,
+)
 
 /** Approximate cell info for server rendering, where sizes are left to CSS. */
 const serverInfo = (index: number, key: Key): CellInfo => ({

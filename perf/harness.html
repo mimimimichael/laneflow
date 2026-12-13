@@ -6,7 +6,8 @@
     <style>
       body { margin: 0; }
       #host { position: relative; width: 1280px; height: 800px; }
-      #host [role='article'] { background: #ccd; }
+      #host [role='article'] { background: #ccd; font: 14px/24px system-ui, sans-serif; }
+      #host img { display: block; width: 100%; height: calc(100% - 24px); object-fit: cover; }
     </style>
   </head>
   <body>
@@ -26,6 +27,7 @@
           }
         })
     </script>
+    <script type="module" src="/perf/dist/react.js"></script>
     <script type="module">
       import { createLaneFlow, createLayout } from '/packages/core/dist/index.js'
 
@@ -34,6 +36,25 @@
       let root
       let items = []
       let renderTime = 0
+      let react
+      // Frames in which at least one cell was rendered, to tell a paint of a
+      // new cell from a repaint of a moving one.
+      // The document timeline's time is the same throughout a frame.
+      let renderFrames = 0
+      let lastRenderFrame = -1
+      const rendered = () => {
+        const frame = document.timeline.currentTime
+        if (lastRenderFrame !== frame) {
+          lastRenderFrame = frame
+          renderFrames++
+        }
+      }
+      /** Frames with at least one rendered cell since the last call. */
+      window.takeRenderFrames = () => {
+        const value = renderFrames
+        renderFrames = 0
+        return value
+      }
 
       const makeItems = (count, from = 0) =>
         Array.from({ length: count }, (_, i) => ({
@@ -41,28 +62,100 @@
           ratio: 0.6 + (((from + i) * 7919) % 97) / 97,
         }))
 
+      /**
+       * Distinct JPEG images, made once on a canvas, so image tiles decode
+       * real pictures without a network.
+       */
+      const images = []
+      async function makeImages() {
+        const canvas = document.createElement('canvas')
+        canvas.width = 360
+        canvas.height = 480
+        const g = canvas.getContext('2d')
+        for (let i = 0; i < 48; i++) {
+          const gradient = g.createLinearGradient(0, 0, 360, 480)
+          gradient.addColorStop(0, `hsl(${(i * 37) % 360} 70% 55%)`)
+          gradient.addColorStop(1, `hsl(${(i * 37 + 140) % 360} 60% 35%)`)
+          g.fillStyle = gradient
+          g.fillRect(0, 0, 360, 480)
+          for (let k = 0; k < 40; k++) {
+            g.fillStyle = `hsl(${(i * 53 + k * 29) % 360} 80% ${30 + (k % 5) * 10}% / 0.6)`
+            g.beginPath()
+            g.arc((k * 97 + i * 13) % 360, (k * 61 + i * 7) % 480, 10 + (k % 7) * 6, 0, Math.PI * 2)
+            g.fill()
+          }
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+          images.push(URL.createObjectURL(blob))
+        }
+        // Release the canvas backing store.
+        canvas.width = 0
+        canvas.height = 0
+      }
+
+      /** Fills a cell: an image with a caption, or a number. */
+      function fill(cell, item, tiles) {
+        if (tiles === 'image') {
+          cell.innerHTML = `<img alt="" decoding="async" src="${images[item.id % images.length]}"><span>Product ${item.id + 1}</span>`
+        } else cell.textContent = String(item.id)
+      }
+
       /** Mounts a flow and returns how long `createLaneFlow` took, in milliseconds. */
-      window.mount = ({ count, lanes = 5, drift, loop = false, exhausted = true, placement }) => {
+      window.mount = ({
+        count,
+        lanes = 5,
+        drift,
+        loop = false,
+        exhausted = true,
+        placement,
+        tiles = 'text',
+        binding = 'core',
+        impressions = false,
+        scroller = 'self',
+      }) => {
         flow?.destroy()
+        flow = undefined
+        react?.destroy()
+        react = undefined
         root?.remove()
         root = document.createElement('div')
         host.append(root)
         items = makeItems(count)
         renderTime = 0
+        const driftOptions = drift && { idle: 0, easing: 0, reducedMotion: 'ignore', ...drift }
+        if (binding === 'react') {
+          const start = performance.now()
+          react = window.mountReact({
+            host: root,
+            items,
+            images,
+            tiles,
+            lanes,
+            drift: driftOptions,
+            loop,
+            exhausted,
+            placement,
+            onRender: rendered,
+          })
+          return { total: performance.now() - start, render: 0, own: 0 }
+        }
         const start = performance.now()
         flow = createLaneFlow(root, {
           items,
           getKey: (item) => item.id,
           getAspectRatio: (item) => item.ratio,
+          getExtra: tiles === 'image' ? () => 24 : undefined,
           lanes,
           gap: 8,
           loop,
           exhausted,
           placement,
-          drift: drift && { idle: 0, easing: 0, reducedMotion: 'ignore', ...drift },
+          drift: driftOptions,
+          scroller,
+          onImpression: impressions ? () => {} : undefined,
           render: (cell, item) => {
             const t = performance.now()
-            cell.textContent = String(item.id)
+            fill(cell, item, tiles)
+            rendered()
             renderTime += performance.now() - t
           },
         })
@@ -91,7 +184,8 @@
       window.append = (count) => {
         items = [...items, ...makeItems(count, items.length)]
         const start = performance.now()
-        flow.update({ items })
+        if (react) react.setItems(items)
+        else flow.update({ items })
         return performance.now() - start
       }
 
@@ -118,6 +212,37 @@
       window.takeLongTasks = () => longTasks.splice(0)
 
       /**
+       * Event Timing: time from input to the next frame, per interaction,
+       * since `observeInteractions`. Interactions faster than 16 ms are not
+       * reported by the browser and count as 0.
+       */
+      const interactions = new Map()
+      let observer
+      let interactionsAtStart = 0
+      window.observeInteractions = () => {
+        interactions.clear()
+        interactionsAtStart = performance.interactionCount ?? 0
+        observer?.disconnect()
+        observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (!entry.interactionId) continue
+            interactions.set(
+              entry.interactionId,
+              Math.max(interactions.get(entry.interactionId) ?? 0, entry.duration),
+            )
+          }
+        })
+        observer.observe({ type: 'event', durationThreshold: 16 })
+      }
+      window.takeInteractions = () => {
+        const count = (performance.interactionCount ?? 0) - interactionsAtStart
+        const values = [...interactions.values()]
+        while (values.length < count) values.push(0)
+        interactions.clear()
+        return values
+      }
+
+      /**
        * A fixed amount of layout work, timed in milliseconds. Used to
        * calibrate CPU throttling, so every run measures on a machine of the
        * same speed, whatever CPU the CI runner has.
@@ -141,9 +266,11 @@
       }
 
       window.scrollFlow = (pixels) => {
-        root.scrollTop += pixels
+        root.querySelector('[data-laneflow-content]').parentElement.scrollTop += pixels
       }
       window.mountedCells = () => root.querySelectorAll('[role="article"]').length
+      window.domNodes = () => document.getElementsByTagName('*').length
+      await makeImages()
       window.ready = true
     </script>
   </body>

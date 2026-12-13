@@ -69,6 +69,7 @@ Change any prop at any time. The component passes only what changed to the runti
 - **Accessors and callbacks** (`getKey`, `getAspectRatio`, `getExtra`, `onEndReached`, `onImpression`, `onWarning`) may be new functions on every render. The runtime always calls the latest one, so you need no `useCallback`. Each item is measured once, though: when the ratio of an item changes, give it a new key or pass a new `items` array.
 - **Objects** (`lanes`, `drift`, `impressions`) are compared by value, so inline objects are fine.
 - **`items`** is compared by identity. Append by passing a new array that starts with the old items; the flow keeps its scroll position.
+- **`children`** may be an inline function. Each cell renders again only when its item, its cell info or `children` changes, so a `children` function that keeps its identity (defined outside the component, or with `useCallback`) means an append renders only the new cells.
 
 To start over, for example with another category, give the component a new `key`.
 

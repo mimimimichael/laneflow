@@ -123,6 +123,24 @@ describe('drift', () => {
     expect(forever.velocity(0)).toBe(0)
   })
 
+  it('tells when it can move again, so callers can sleep instead of rendering', () => {
+    const drift = createDrift()
+    drift.configure({ speed: 30, idle: 1000, maxHold: 5000, easing: 1 }, 1, false)
+    run(drift, 0, 500)
+    expect(drift.restingUntil(500)).toBe(500)
+    drift.interact(500)
+    drift.advance(516)
+    expect(drift.restingUntil(516)).toBe(1500)
+    drift.hold('hover', true, 600)
+    drift.advance(616)
+    expect(drift.restingUntil(616)).toBe(5600)
+    // Sleeping until the hold expires: the idle delay counts from the expiry.
+    drift.advance(5600)
+    expect(drift.restingUntil(5600)).toBe(6600)
+    drift.setPaused(true, 6600)
+    expect(drift.restingUntil(6600)).toBe(Number.POSITIVE_INFINITY)
+  })
+
   it('stays paused by the host past the idle delay until resumed', () => {
     const drift = createDrift()
     drift.configure({ speed: 30, idle: 1000, easing: 1 }, 1, false)

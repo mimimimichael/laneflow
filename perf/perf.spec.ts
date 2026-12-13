@@ -23,9 +23,18 @@ const TARGET_MS = Number(process.env.LANEFLOW_PERF_TARGET_MS ?? CALIBRATION_TARG
 const FALLBACK_THROTTLING = 4
 const DRIFT_MS = Number(process.env.LANEFLOW_PERF_DRIFT_MS ?? 30_000)
 const SOAK_MS = Number(process.env.LANEFLOW_PERF_SOAK_MS ?? 60_000)
-/** One frame at 60 Hz, and the interval above which a frame counts as dropped. */
+/** One frame at 60 Hz, for the expected frame count. */
 const FRAME = 1000 / 60
-const DROPPED = FRAME * 1.5
+/**
+ * Frames that took more than 1.5 display frames count as dropped. The frame
+ * length is measured, so 50, 60, 120 and 144 Hz displays are judged alike.
+ */
+const dropped = (intervals: number[]): number => {
+  const frame = median(intervals)
+  return intervals.filter((interval) => interval > frame * 1.5).length
+}
+/** Main-thread rendering work per frame: script, style, layout, paint and layerization (D-P1). */
+const FRAME_BUDGET_MS = 6
 /** Identifies this run in the results file; set by the config for all workers. */
 const RUN = process.env.LANEFLOW_PERF_RUN ?? 'local'
 
@@ -82,6 +91,9 @@ async function open(page: Page): Promise<CDPSession> {
   await page.goto('perf/harness.html')
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true)
   const rate = await calibrate(page, cdp)
+  // Start from a clean heap: the harness's own setup (the React bundle, the
+  // test images) must not cause a collection during a measurement.
+  await cdp.send('HeapProfiler.collectGarbage')
   await cdp.send('Emulation.setCPUThrottlingRate', { rate })
   await cdp.send('Performance.enable')
   return cdp
@@ -96,6 +108,72 @@ const call = <R>(page: Page, name: string, arg?: unknown): Promise<R> =>
 async function scriptTime(cdp: CDPSession): Promise<number> {
   const { metrics } = await cdp.send('Performance.getMetrics')
   return (metrics.find((m) => m.name === 'ScriptDuration')?.value ?? 0) * 1000
+}
+
+/** Trace event names that make up a frame's main-thread rendering work. */
+const FRAME_WORK = new Set([
+  'FunctionCall',
+  'UpdateLayoutTree',
+  'Layout',
+  'PrePaint',
+  'Paint',
+  'Layerize',
+  'Commit',
+])
+
+interface FrameTrace {
+  frames: number
+  /** Milliseconds of main-thread rendering work per frame, by stage and in total. */
+  perFrame: Record<string, number>
+  total: number
+  /** Frames (display-frame windows) in which the main thread painted. */
+  paintFrames: number
+  /** Number of events per stage. */
+  counts: Record<string, number>
+}
+
+/** Traces the renderer's main thread for `ms` and splits its rendering work per frame. */
+async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<FrameTrace> {
+  const events: Array<{
+    name: string
+    ph: string
+    ts: number
+    dur?: number
+    tid: number
+    args?: { name?: string }
+  }> = []
+  const collect = (event: { value: Array<Record<string, unknown>> }): void => {
+    events.push(...(event.value as unknown as typeof events))
+  }
+  cdp.on('Tracing.dataCollected', collect)
+  await cdp.send('Tracing.start', {
+    categories: 'devtools.timeline',
+    transferMode: 'ReportEvents',
+  })
+  const intervals = await call<number[]>(page, 'recordFrames', ms)
+  const complete = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve))
+  await cdp.send('Tracing.end')
+  await complete
+  cdp.off('Tracing.dataCollected', collect)
+  const main = events.find(
+    (e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain',
+  )?.tid
+  const sums: Record<string, number> = {}
+  const frame = median(intervals) * 1000
+  const painted = new Set<number>()
+  const counts: Record<string, number> = {}
+  for (const e of events) {
+    if (e.tid !== main || e.ph !== 'X' || !FRAME_WORK.has(e.name)) continue
+    sums[e.name] = (sums[e.name] ?? 0) + (e.dur ?? 0) / 1000
+    counts[e.name] = (counts[e.name] ?? 0) + 1
+    if (e.name === 'Paint') painted.add(Math.floor(e.ts / frame))
+  }
+  const frames = intervals.length
+  const perFrame = Object.fromEntries(
+    Object.entries(sums).map(([name, total]) => [name, total / frames]),
+  )
+  const total = Object.values(perFrame).reduce((a, b) => a + b, 0)
+  return { frames, perFrame, total, paintFrames: painted.size, counts }
 }
 
 const median = (values: number[]): number => {
@@ -118,16 +196,124 @@ for (const [name, setup] of Object.entries(placements)) {
       await call(page, 'takeLongTasks')
       const intervals = await call<number[]>(page, 'recordFrames', DRIFT_MS)
       const longTasks = await call<number[]>(page, 'takeLongTasks')
-      const dropped = intervals.filter((interval) => interval > DROPPED).length
+      const drops = dropped(intervals)
       record(`${name}: smooth motion`, {
         frames: intervals.length,
-        dropped,
+        frameMs: round(median(intervals), 2),
+        dropped: drops,
         longTasks: longTasks.length,
         worstFrameMs: round(Math.max(...intervals), 1),
       })
       expect(intervals.length).toBeGreaterThan((DRIFT_MS / FRAME) * 0.9)
       expect(longTasks).toEqual([])
-      expect(dropped).toBe(0)
+      expect(drops).toBe(0)
+    })
+
+    for (const binding of ['core', 'react'] as const) {
+      test(`${binding}: image tiles stay within the full frame budget and are not repainted while moving`, async ({
+        page,
+      }) => {
+        const cdp = await open(page)
+        await call(page, 'mount', { count: 10_000, ...setup, tiles: 'image', binding })
+        await page.waitForTimeout(1000)
+        await call(page, 'takeLongTasks')
+        await call(page, 'takeRenderFrames')
+        const trace = await traceFrames(page, cdp, 5000)
+        const renderFrames = await call<number>(page, 'takeRenderFrames')
+        const longTasks = await call<number[]>(page, 'takeLongTasks')
+        record(`${name}: full frame (${binding}, image tiles)`, {
+          frames: trace.frames,
+          'mainThreadMsPerFrame (total)': round(trace.total, 2),
+          ...Object.fromEntries(
+            Object.entries(trace.perFrame).map(([stage, value]) => [`${stage}Ms`, round(value, 2)]),
+          ),
+          paintFrames: trace.paintFrames,
+          framesWithNewCells: renderFrames,
+          longTasks: longTasks.length,
+        })
+        expect(trace.total).toBeLessThan(FRAME_BUDGET_MS)
+        // Moving a cell does not repaint it: paints come from new cells and
+        // images that finish decoding, in a small share of frames.
+        expect(trace.paintFrames).toBeLessThan(trace.frames * 0.15)
+        expect(longTasks).toEqual([])
+      })
+    }
+
+    test('impressions and page scrolling force no style or layout work in drift frames', async ({
+      page,
+    }) => {
+      const cdp = await open(page)
+      for (const variant of [
+        { impressions: true, scroller: 'self' },
+        { impressions: true, scroller: 'window' },
+      ]) {
+        await call(page, 'mount', { count: 10_000, ...setup, ...variant })
+        await page.waitForTimeout(500)
+        const trace = await traceFrames(page, cdp, 3000)
+        const styles = trace.counts.UpdateLayoutTree ?? 0
+        const layouts = trace.counts.Layout ?? 0
+        record(`${name}: no forced style or layout (${variant.scroller}, impressions)`, {
+          frames: trace.frames,
+          styleRecalcs: styles,
+          layouts,
+          'mainThreadMsPerFrame (total)': round(trace.total, 2),
+        })
+        // One style recalculation per frame, by the browser's own pipeline;
+        // a read after a write in the frame would force a second one.
+        expect(styles).toBeLessThan(trace.frames * 1.2)
+        // Layout runs when cells mount, not in every frame.
+        expect(layouts).toBeLessThan(trace.frames * 0.25)
+      }
+    })
+
+    test('react: appending 1,000 items while drifting takes under 16 ms and drops no frame', async ({
+      page,
+    }) => {
+      await open(page)
+      await call(page, 'mount', {
+        count: 10_000,
+        ...setup,
+        exhausted: false,
+        tiles: 'image',
+        binding: 'react',
+      })
+      await page.waitForTimeout(500)
+      const times: number[] = []
+      const frames = call<number[]>(page, 'recordFrames', 6000)
+      for (let run = 0; run < 5; run++) {
+        await page.waitForTimeout(1000)
+        times.push(await call<number>(page, 'append', 1000))
+      }
+      const intervals = await frames
+      const drops = dropped(intervals)
+      record(`${name}: append (react)`, {
+        'appendMs (median)': round(median(times), 2),
+        'appendMs (max)': round(Math.max(...times), 2),
+        dropped: drops,
+      })
+      expect(median(times)).toBeLessThan(16)
+      expect(drops).toBe(0)
+    })
+
+    test('a click during drift gets its next frame within 100 ms', async ({ page }) => {
+      await open(page)
+      await call(page, 'mount', { count: 10_000, ...setup, tiles: 'image' })
+      await page.waitForTimeout(1000)
+      await call(page, 'observeInteractions')
+      const latencies: number[] = []
+      for (let i = 0; i < 10; i++) {
+        await page.mouse.click(200 + i * 80, 300 + (i % 3) * 120)
+        await page.waitForTimeout(400)
+      }
+      latencies.push(...(await call<number[]>(page, 'takeInteractions')))
+      const worst = Math.max(...latencies)
+      record(`${name}: input`, {
+        interactions: latencies.length,
+        'latencyMs (median)': round(median(latencies), 1),
+        'latencyMs (max)': round(worst, 1),
+      })
+      expect(latencies.length).toBeGreaterThanOrEqual(10)
+      expect(worst).toBeLessThan(100)
     })
 
     test('per-frame cost does not grow from 1,000 to 100,000 items', async ({ page }) => {
@@ -202,14 +388,14 @@ for (const [name, setup] of Object.entries(placements)) {
         times.push(await call<number>(page, 'append', 1000))
       }
       const intervals = await frames
-      const dropped = intervals.filter((interval) => interval > DROPPED).length
+      const drops = dropped(intervals)
       record(`${name}: append`, {
         'appendMs (median)': round(median(times), 2),
         'appendMs (max)': round(Math.max(...times), 2),
-        dropped,
+        dropped: drops,
       })
       expect(median(times)).toBeLessThan(8)
-      expect(dropped).toBe(0)
+      expect(drops).toBe(0)
     })
 
     test('memory stays flat over an accelerated week of looping drift', async ({ page }) => {
@@ -223,11 +409,17 @@ for (const [name, setup] of Object.entries(placements)) {
         await cdp.send('HeapProfiler.collectGarbage')
         return (await cdp.send('Runtime.getHeapUsage')).usedSize / 1024 / 1024
       }
+      const counters = async () => {
+        const c = await cdp.send('Memory.getDOMCounters')
+        return { nodes: c.nodes, listeners: c.jsEventListeners }
+      }
       await page.waitForTimeout(Math.min(5000, SOAK_MS / 10))
       const samples = [await heap()]
+      const dom = [await counters()]
       for (let i = 0; i < 9; i++) {
         await page.waitForTimeout(SOAK_MS / 10)
         samples.push(await heap())
+        dom.push(await counters())
       }
       const start = samples[0] as number
       const end = median(samples.slice(-3))
@@ -237,9 +429,17 @@ for (const [name, setup] of Object.entries(placements)) {
         'heapMB (max)': round(Math.max(...samples), 2),
         pixelsDrifted: Math.round(speed * (SOAK_MS / 1000 + Math.min(5, SOAK_MS / 10000))),
         mountedCells: await call<number>(page, 'mountedCells'),
+        'domNodes (start)': dom[0]?.nodes ?? 0,
+        'domNodes (max)': Math.max(...dom.map((d) => d.nodes)),
+        'listeners (start)': dom[0]?.listeners ?? 0,
+        'listeners (max)': Math.max(...dom.map((d) => d.listeners)),
       })
       // Normal fluctuation: up to 1 MB or 10 %, whichever is larger.
       expect(end - start).toBeLessThan(Math.max(1, start * 0.1))
+      // Nodes vary with the cells in view; listeners must not grow at all.
+      const first = dom[0] as { nodes: number; listeners: number }
+      expect(Math.max(...dom.map((d) => d.nodes))).toBeLessThan(first.nodes * 1.5 + 50)
+      expect(Math.max(...dom.map((d) => d.listeners))).toBeLessThanOrEqual(first.listeners)
     })
   })
 }

@@ -255,6 +255,34 @@ describe('drift holds', () => {
   })
 })
 
+describe('work while drift rests', () => {
+  it('writes nothing to the DOM while a hover holds drift', async () => {
+    const { root } = mount({ drift: { speed: 300, idle: 50, easing: 1, maxHold: 10_000 } })
+    await wait(150)
+    root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await wait(100)
+    const mutations: MutationRecord[] = []
+    const observer = new MutationObserver((records) => mutations.push(...records))
+    observer.observe(root, { attributes: true, subtree: true, childList: true })
+    await wait(400)
+    observer.disconnect()
+    expect(mutations).toEqual([])
+  })
+
+  it('writes nothing during the idle delay after an interaction', async () => {
+    const { root } = mount({ drift: { speed: 300, idle: 2000, easing: 1 } })
+    await wait(150)
+    root.dispatchEvent(new WheelEvent('wheel', { deltaY: 0 }))
+    await wait(100)
+    const mutations: MutationRecord[] = []
+    const observer = new MutationObserver((records) => mutations.push(...records))
+    observer.observe(root, { attributes: true, subtree: true, childList: true })
+    await wait(500)
+    observer.disconnect()
+    expect(mutations).toEqual([])
+  })
+})
+
 describe('looping that cannot start', () => {
   it('warns once when loop is set without exhausted or a loader', async () => {
     const warnings: LayoutWarning[] = []
