@@ -53,6 +53,8 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
    * without bound.
    */
   drift?: DriftOptions | boolean | undefined
+  /** Accessible name of the feed, such as "Products". */
+  label?: string | undefined
 }
 
 export interface LaneFlow<T> {
@@ -119,6 +121,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const rootStyle = root.style.cssText
   const style = content.style
   let cells = new Map<number, Cell<T>>()
+  const slotOf = new WeakMap<Element, number>()
+  let pending = false
+  let focusing: number | undefined
   let shift = 0
   let crossSize = -1
   let frame = 0
@@ -245,15 +250,18 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       ],
       [root, 'wheel', interact],
       [root, 'keydown', interact],
+      [root, 'focusin', onFocus],
       [motion, 'change', configureDrift],
     ]
     for (const [t, type, fn] of listeners) t.addEventListener(type, fn, { passive: true })
+    root.addEventListener('keydown', onKey)
     unbind = () => {
       observer.disconnect()
       target.removeEventListener('scroll', onScroll)
       removeEventListener('resize', schedule)
       if (wheel) root.removeEventListener('wheel', wheel)
       for (const [t, type, fn] of listeners) t.removeEventListener(type, fn)
+      root.removeEventListener('keydown', onKey)
     }
   }
 
@@ -337,7 +345,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       if (!cell) {
         const el = root.ownerDocument.createElement('div')
         el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
-        content.append(el)
+        el.setAttribute('role', 'article')
+        el.setAttribute('aria-posinset', String(rect.index + 1))
+        el.tabIndex = 0
+        slotOf.set(el, rect.slot)
         cell = { el, item, rect: { ...rect, width: -1 } }
       }
       place(cell, rect, item)
@@ -352,6 +363,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       } else drop(cell)
     }
     cells = next
+    order()
     resize()
     let furthest = end
     for (let lane = 0; lane < layout.laneCount; lane++) {
@@ -384,6 +396,99 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     cell.el.remove()
   }
 
+  /**
+   * Keeps document order equal to item order, and exposes each item to
+   * assistive technology only once: loop repetitions are hidden and inert.
+   * Mounted cells are always in slot order, so only new cells are inserted,
+   * and a focused cell is never moved.
+   */
+  function order(): void {
+    const slots = [...cells.keys()].sort((a, b) => a - b)
+    const exposed = new Set<number>()
+    const active = root.ownerDocument.activeElement
+    const preferred = (slot: number): boolean =>
+      slot === focusing || (cells.get(slot) as Cell<T>).el.contains(active)
+    for (const slot of slots)
+      if (preferred(slot)) exposed.add((cells.get(slot) as Cell<T>).rect.index)
+    const size = o.exhausted ? String(o.items.length) : '-1'
+    let prev: Element | null = null
+    for (const slot of slots) {
+      const { el, rect } = cells.get(slot) as Cell<T>
+      if (!el.parentNode) content.insertBefore(el, prev ? prev.nextSibling : content.firstChild)
+      prev = el
+      const repeat = !preferred(slot) && exposed.has(rect.index)
+      exposed.add(rect.index)
+      if (el.inert !== repeat) {
+        el.inert = repeat
+        if (repeat) el.setAttribute('aria-hidden', 'true')
+        else el.removeAttribute('aria-hidden')
+      }
+      if (el.getAttribute('aria-setsize') !== size) el.setAttribute('aria-setsize', size)
+    }
+    content.setAttribute('aria-busy', String(pending))
+  }
+
+  /** Scrolls a slot into view and renders, so it and its neighbors are mounted. */
+  function reveal(slot: number): void {
+    const rect = layout.getRect(slot)
+    if (!rect) return
+    const start = domStart(rect)
+    const end = start + mainSize(rect)
+    const pos = getPos()
+    const view = viewSize()
+    if (start < pos) setPos(start)
+    else if (end > pos + view) setPos(Math.min(start, end - view))
+    render()
+  }
+
+  function focusSlot(slot: number): boolean {
+    focusing = slot
+    reveal(slot)
+    const cell = cells.get(slot)
+    focusing = undefined
+    cell?.el.focus({ preventScroll: true })
+    return !!cell
+  }
+
+  const TABBABLE =
+    'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+
+  function cellOf(node: EventTarget | null): HTMLElement | undefined {
+    for (let el = node as Element | null; el && el !== content; el = el.parentElement) {
+      if (slotOf.has(el)) return el as HTMLElement
+    }
+    return undefined
+  }
+
+  function onFocus(event: Event): void {
+    const el = cellOf(event.target)
+    if (el) reveal(slotOf.get(el) as number)
+  }
+
+  /** Moves focus between items in item order, also to items that are not mounted yet. */
+  function onKey(event: KeyboardEvent): void {
+    const el = cellOf(event.target)
+    if (!el || event.altKey || event.ctrlKey || event.metaKey) return
+    const slot = slotOf.get(el) as number
+    let dir = 0
+    if (event.key === 'PageDown') dir = 1
+    else if (event.key === 'PageUp') dir = -1
+    else if (event.key === 'Tab') {
+      const stops = [el, ...el.querySelectorAll(TABBABLE)]
+      const at = stops.indexOf(event.target as Element)
+      if (event.shiftKey && at === 0) dir = -1
+      else if (!event.shiftKey && at === stops.length - 1) dir = 1
+    }
+    if (!dir) return
+    const target = slot + dir
+    const n = o.items.length
+    // One pass through the items; at either end, focus leaves the flow.
+    const inCycle = layout.looping
+      ? Math.floor(target / n) === Math.floor(slot / n)
+      : target >= 0 && target < n
+    if (inCycle && focusSlot(target)) event.preventDefault()
+  }
+
   function loadMore(end: number, view: number): void {
     if (!o.onEndReached || o.exhausted || layout.looping) return
     const count = o.items.length
@@ -393,10 +498,17 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (!layout.complete) layout.query(end, reach)
     if (!layout.complete || layout.contentSize > reach) return
     requestedFor = last
+    pending = true
+    content.setAttribute('aria-busy', 'true')
     const result = o.onEndReached() as Promise<unknown> | undefined
+    const settle = (): void => {
+      pending = false
+      content.setAttribute('aria-busy', 'false')
+    }
     // A failed request allows the next one, on the next scroll or resize.
-    result?.then?.(undefined, () => {
+    result?.then?.(settle, () => {
       if (requestedFor === last) requestedFor = undefined
+      settle()
     })
   }
 
@@ -416,6 +528,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   function update(partial: Partial<LaneFlowOptions<T>>): void {
     const prev = o
     o = { ...o, ...partial }
+    if ('items' in partial || 'exhausted' in partial) pending = false
     if ('items' in partial) layout.setItems(o.items)
     if ('exhausted' in partial) layout.setExhausted(o.exhausted === true)
     if (placement() !== layout.placement) {
@@ -434,6 +547,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       relayout(() => layout.setOptions({ ...o, placement: placement() }))
     }
     if ('drift' in partial) configureDrift()
+    if ('label' in partial) label()
     if (prev.scroller !== o.scroller || prev.wheel !== o.wheel || prev.direction !== o.direction) {
       unbind()
       bind()
@@ -444,6 +558,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   layout.setItems(o.items)
   layout.setExhausted(o.exhausted === true)
+  content.setAttribute('role', 'feed')
+  const label = (): void => {
+    if (o.label) content.setAttribute('aria-label', o.label)
+    else content.removeAttribute('aria-label')
+  }
+  label()
   root.append(content)
   bind()
   render()
