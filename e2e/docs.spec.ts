@@ -11,3 +11,9 @@ test('the layout page shows the tested computeLayout example', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'Layout' })).toBeVisible()
   await expect(page.getByText('getKey: (product) => product.sku')).toBeVisible()
 })
+
+test('the looping page explains slots and limits', async ({ page }) => {
+  await page.goto('looping/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Looping' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Limits' })).toBeVisible()
+})

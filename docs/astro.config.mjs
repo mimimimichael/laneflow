@@ -17,6 +17,7 @@ export default defineConfig({
           items: [
             { label: 'Concepts', slug: 'concepts' },
             { label: 'Layout', slug: 'layout' },
+            { label: 'Looping', slug: 'looping' },
           ],
         },
       ],

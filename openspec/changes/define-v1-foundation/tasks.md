@@ -23,10 +23,10 @@ Each numbered group is delivered as one pull request.
 
 ## 3. Core: windowed layout, looping and rebasing
 
-- [ ] 3.1 Implement windowed layout queries (items intersecting a main-axis range per lane) with per-frame cost independent of item count; verify a benchmark test shows equal query cost for 1,000 and 100,000 items within 10%
-- [ ] 3.2 Implement the infinite loop sequence (repetitions with distinct identities, both directions, loading before looping); verify all `looping` scenarios that need no DOM pass
-- [ ] 3.3 Implement coordinate rebasing for unbounded running time; verify a property test that a 7-day drift simulation keeps positions finite and precise
-- [ ] 3.4 Document looping and its limits (small catalogs, footer) in the docs; verify the page builds
+- [x] 3.1 Implement windowed layout queries (items intersecting a main-axis range per lane) with per-frame cost independent of item count; verify a benchmark test shows equal query cost for 1,000 and 100,000 items within 10%
+- [x] 3.2 Implement the infinite loop sequence (repetitions with distinct identities, both directions, loading before looping); verify all `looping` scenarios that need no DOM pass
+- [x] 3.3 Implement coordinate rebasing for unbounded running time; verify a property test that a 7-day drift simulation keeps positions finite and precise
+- [x] 3.4 Document looping and its limits (small catalogs, footer) in the docs; verify the page builds
 
 ## 4. DOM runtime: scrolling, virtualization and loading
 

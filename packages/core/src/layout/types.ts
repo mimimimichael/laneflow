@@ -39,14 +39,27 @@ export interface LayoutOptions<T> {
   padding?: number | undefined
   /** Lane direction. Defaults to `'vertical'`. */
   direction?: Direction | undefined
+  /**
+   * Repeat the items seamlessly once the source is exhausted (see
+   * `Layout.setExhausted`). Defaults to `false`.
+   */
+  loop?: boolean | undefined
   /** Receives warnings about invalid input. Defaults to `console.warn` in development. */
   onWarning?: ((warning: LayoutWarning) => void) | undefined
 }
 
-/** Position and size of one item, in pixels, relative to the content origin. */
+/** Position and size of one item, in pixels, relative to the layout origin. */
 export interface ItemRect {
+  /**
+   * Position in the endless sequence. Equals `index` without looping; with
+   * looping, `slot` keeps counting past the last item and below 0.
+   */
+  slot: number
+  /** Index of the item in the items array. */
   index: number
   key: Key
+  /** How many times the sequence repeated before this slot; 0 for the original items. */
+  cycle: number
   lane: number
   x: number
   y: number
