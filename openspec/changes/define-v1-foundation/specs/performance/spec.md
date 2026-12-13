@@ -7,11 +7,15 @@ Defines measurable performance budgets for laneflow and the reference conditions
 ## ADDED Requirements
 
 ### Requirement: Reference conditions
-All performance budgets SHALL be verified in Chromium with 4x CPU throttling, which approximates a budget Android phone and a Raspberry Pi 5 class signage player. Before each release the drift and scroll budgets SHALL additionally be checked once on a physical Raspberry Pi 5.
+All performance budgets SHALL be verified in Chromium on a reference machine of fixed speed, approximating a budget Android phone or a Raspberry Pi 5 class signage player. The speed SHALL be fixed by calibration: each run times a fixed benchmark without throttling and throttles the CPU so that the benchmark takes a fixed target time, whatever CPU the machine has.
 
 #### Scenario: Automated measurement
 - **WHEN** the performance suite runs in continuous integration
-- **THEN** it runs in Chromium with 4x CPU throttling and fails the build if any budget is exceeded
+- **THEN** it calibrates CPU throttling to the target, runs in Chromium and fails the build if any budget is exceeded
+
+#### Scenario: Different runner hardware
+- **WHEN** the suite runs on a faster or slower CI machine
+- **THEN** the throttling rate changes so that the calibration benchmark takes the same time, and the rate is reported with the results
 
 ### Requirement: Smooth motion
 Drift and user scrolling SHALL render at the display's refresh rate without long tasks (tasks over 50ms) on the main thread.

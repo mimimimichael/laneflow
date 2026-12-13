@@ -17,5 +17,8 @@
     "laneflow-react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3"
   }
 }

@@ -33,6 +33,10 @@ export default defineConfig({
           label: 'Frameworks',
           items: [{ label: 'React', slug: 'react' }],
         },
+        {
+          label: 'Guides',
+          items: [{ label: 'Migrating from react-lanelayout', slug: 'migration' }],
+        },
       ],
     }),
     react(),

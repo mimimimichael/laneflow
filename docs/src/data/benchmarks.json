@@ -1,65 +1,67 @@
 {
   "meta": {
     "date": "2026-12-13",
-    "throttling": 4,
+    "throttling": 5.64,
+    "calibrationBaselineMs": 40.4,
+    "calibrationTargetMs": 228,
     "driftMs": 30000,
     "soakMs": 60000,
     "environment": "shared cloud container, not dedicated hardware"
   },
   "results": {
     "balanced: smooth motion": {
-      "frames": 1801,
+      "frames": 1800,
       "dropped": 0,
       "longTasks": 0,
       "worstFrameMs": 16.8
     },
     "balanced: per-frame cost": {
-      "scriptMsPerFrame (1,000 items)": 0.441,
-      "scriptMsPerFrame (100,000 items)": 0.497,
-      "difference": "12.8%"
+      "scriptMsPerFrame (1,000 items)": 0.497,
+      "scriptMsPerFrame (100,000 items)": 0.398,
+      "difference": "-20.0%"
     },
     "balanced: first screen": {
-      "layoutMs (median)": 1.7,
-      "createLaneFlowMs (median, informational)": 5.9
+      "layoutMs (median)": 2.4,
+      "createLaneFlowMs (median, informational)": 7.9
     },
     "balanced: append": {
-      "appendMs (median)": 0.6,
-      "appendMs (max)": 2,
+      "appendMs (median)": 1,
+      "appendMs (max)": 1.8,
       "dropped": 0
     },
     "balanced: soak": {
-      "heapMB (start)": 2.04,
-      "heapMB (end)": 2.05,
+      "heapMB (start)": 2.05,
+      "heapMB (end)": 2.06,
       "heapMB (max)": 2.06,
       "pixelsDrifted": 39312000,
       "mountedCells": 36
     },
     "round-robin: smooth motion": {
-      "frames": 1801,
+      "frames": 1800,
       "dropped": 0,
       "longTasks": 0,
       "worstFrameMs": 16.8
     },
     "round-robin: per-frame cost": {
-      "scriptMsPerFrame (1,000 items)": 0.548,
-      "scriptMsPerFrame (100,000 items)": 0.565,
-      "difference": "3.1%"
+      "scriptMsPerFrame (1,000 items)": 0.582,
+      "scriptMsPerFrame (100,000 items)": 0.691,
+      "difference": "18.7%"
     },
     "round-robin: first screen": {
-      "layoutMs (median)": 1.2,
-      "createLaneFlowMs (median, informational)": 5.6
+      "layoutMs (median)": 1.8,
+      "createLaneFlowMs (median, informational)": 6.8
     },
     "round-robin: append": {
-      "appendMs (median)": 0.7,
-      "appendMs (max)": 1.8,
+      "appendMs (median)": 0.1,
+      "appendMs (max)": 4.1,
       "dropped": 0
     },
     "round-robin: soak": {
-      "heapMB (start)": 1.98,
+      "heapMB (start)": 1.99,
       "heapMB (end)": 2,
-      "heapMB (max)": 2,
+      "heapMB (max)": 2.01,
       "pixelsDrifted": 39312000,
-      "mountedCells": 35
+      "mountedCells": 41
     }
   }
 }

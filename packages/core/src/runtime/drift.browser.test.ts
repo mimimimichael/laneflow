@@ -246,4 +246,60 @@ describe('drift', () => {
     const moved = movement(before, tops(root))
     for (const m of moved) expect(m).toBeCloseTo(-200, 0)
   })
+
+  it('unmounts what leaves the view in one lane while other lanes keep theirs', async () => {
+    const { root } = mount({ drift: { speed: 400, lanes: [1, -1, 1], easing: 1 } })
+    await wait(600)
+    await frames(1)
+    const view = root.getBoundingClientRect()
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-slot]')]
+    expect(cells.length).toBeGreaterThan(3)
+    // With no overscan, every mounted cell touches the view, per lane.
+    for (const el of cells) {
+      const r = el.getBoundingClientRect()
+      expect(r.bottom).toBeGreaterThan(view.top - 10)
+      expect(r.top).toBeLessThan(view.bottom + 10)
+    }
+    expect(covered(root, 3, 10)).toBe(true)
+  })
+
+  it('stops the page at its top while lanes drifting backward keep looping', async () => {
+    const parent = document.createElement('div')
+    parent.style.cssText = 'position:relative;width:640px;margin-top:0'
+    document.body.append(parent)
+    const root = document.createElement('div')
+    parent.append(root)
+    const flow = createLaneFlow<Product>(root, {
+      items: products(120),
+      getKey: (p) => p.id,
+      getAspectRatio: (p) => p.ratio,
+      lanes: 3,
+      gap: 10,
+      overscan: 0,
+      loop: true,
+      exhausted: true,
+      scroller: 'window',
+      drift: { speed: 300, lanes: [1, -1, 1], easing: 1 },
+      render: (cell, _product, info) => {
+        cell.dataset.slot = String(info.slot)
+        cell.dataset.lane = String(info.lane)
+      },
+    })
+    cleanups.push(() => {
+      flow.destroy()
+      parent.remove()
+      scrollTo(0, 0)
+    })
+    scrollTo(0, 0)
+    await wait(500)
+    scrollBy(0, -500)
+    await frames(2)
+    expect(scrollY).toBe(0)
+    // The backward lane has moved its items down and filled its start with
+    // repetitions from before the first item.
+    const top = root.getBoundingClientRect().top
+    const backward = [...root.querySelectorAll<HTMLElement>('[data-lane="1"]')]
+    expect(backward.some((el) => el.getBoundingClientRect().top <= top + 1)).toBe(true)
+    expect(backward.some((el) => Number(el.dataset.slot) < 0)).toBe(true)
+  })
 })

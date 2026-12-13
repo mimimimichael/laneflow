@@ -59,7 +59,7 @@ jobs:
       - run: pnpm test:e2e
 
   performance:
-    name: Performance (chromium, 4x CPU throttling)
+    name: Performance (chromium, calibrated CPU throttling)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

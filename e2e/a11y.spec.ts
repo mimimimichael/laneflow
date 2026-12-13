@@ -14,6 +14,7 @@ const pages = [
   'server-rendering/',
   'react/',
   'performance/',
+  'migration/',
 ]
 
 for (const path of pages) {

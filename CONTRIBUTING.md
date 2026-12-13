@@ -1,0 +1,63 @@
+# Contributing to laneflow
+
+Thanks for helping. This guide covers setup, the checks every change has to pass, and how design decisions are recorded.
+
+## Setup
+
+Requires Node 22.23 or later (CI uses Node 24, see `.nvmrc`) and pnpm 12.
+
+```sh
+pnpm install
+pnpm build
+```
+
+| Path | Contents |
+| --- | --- |
+| `packages/core` | Framework-agnostic core and DOM runtime (`laneflow`) |
+| `packages/react` | React binding (`laneflow-react`) |
+| `docs` | Documentation site (Astro Starlight), with live demos |
+| `examples` | Runnable examples, also used by the docs and the end-to-end tests |
+| `e2e` | End-to-end and accessibility tests against the docs |
+| `perf` | Performance suite |
+| `openspec` | Specs, design decisions and tasks |
+
+## Checks
+
+```sh
+pnpm lint              # Biome lint and format check (pnpm format fixes)
+pnpm typecheck
+pnpm test              # unit tests in Node
+pnpm test:browser      # runtime and React tests in Chromium, Firefox and WebKit
+pnpm docs:build && pnpm test:e2e   # end-to-end and axe tests against the docs
+pnpm test:perf         # performance budgets, Chromium with 4x CPU throttling
+pnpm check:packages    # publint and arethetypeswrong
+pnpm check:changesets  # no major bumps while below 1.0
+pnpm size              # bundle size
+pnpm docs:dev          # docs at http://localhost:4321/laneflow/
+```
+
+Locally, limit browser tests to the engines you have installed with `LANEFLOW_BROWSERS=chromium`, and point to a custom Chromium with `LANEFLOW_CHROMIUM_PATH`. Shorten the performance suite while you work on it with `LANEFLOW_PERF_DRIFT_MS` and `LANEFLOW_PERF_SOAK_MS`.
+
+CI runs all of these on every pull request.
+
+## Tests
+
+- Every scenario in the specs (`openspec/changes/*/specs`) maps to at least one test. `pnpm test` checks that every scenario is referenced.
+- The layout engine has property-based tests (fast-check); prefer an invariant over a single example where you can.
+- Runtime and binding tests run in real browsers, never in jsdom: layout, scrolling and motion cannot be faked.
+- A failing test is fixed, never skipped. A flaky test has a cause; find it.
+- Code in the README and the docs lives in `docs/src/snippets` and is type-checked. The README quotes snippets between `<!-- snippet: path -->` markers, and a test keeps the quotes in sync.
+
+## Design decisions with OpenSpec
+
+laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.
+
+A change in behavior starts with the spec: propose it, agree on it, then implement it. Validate with `openspec validate <change> --strict`. Specs, code, comments, commits and docs are written in English.
+
+## Versions and changesets
+
+Every user-facing change comes with a changeset (`pnpm changeset`). laneflow stays at 0.x until the maintainer declares 1.0, so use `minor` for features and breaking changes and `patch` for fixes; CI rejects `major`. `laneflow` and `laneflow-react` always share a version.
+
+## Pull requests
+
+Keep a pull request to one topic. Describe what changes for users and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`.

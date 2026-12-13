@@ -6,7 +6,15 @@
 import data from '../data/benchmarks.json'
 
 const { meta, results } = data as {
-  meta: { date: string; throttling: number; driftMs: number; soakMs: number; environment: string }
+  meta: {
+    date: string
+    throttling: number
+    calibrationBaselineMs?: number
+    calibrationTargetMs?: number
+    driftMs: number
+    soakMs: number
+    environment: string
+  }
   results: Record<string, Record<string, number | string>>
 }
 const rows = Object.entries(results).flatMap(([scenario, values]) =>
@@ -19,7 +27,7 @@ const rows = Object.entries(results).flatMap(([scenario, values]) =>
 ---
 
 <p>
-  Measured on {meta.date}, {meta.environment}, Chromium with {meta.throttling}x CPU throttling. Drift
+  Measured on {meta.date}, {meta.environment}, Chromium with {meta.throttling}x CPU throttling, calibrated so the benchmark that takes {meta.calibrationBaselineMs} ms on this machine took {meta.calibrationTargetMs} ms. Drift
   ran for {meta.driftMs / 1000} seconds, the soak test for {meta.soakMs / 1000} seconds.
 </p>
 <table>

@@ -121,7 +121,7 @@ Draft shape (names follow D8; final signatures are fixed during implementation):
 The vanilla runtime takes the same options plus a `render` function (`createLaneFlow(element, options)`); the core exposes the pure layout computation.
 
 ### D13: Performance budgets are enforced in CI
-Performance is the top quality goal, so budgets are part of the spec (see `performance`) and enforced by the build instead of being aspirations. There is no specific target device; the reference is Chromium with 4x CPU throttling (approximating a budget Android phone and a Raspberry Pi 5 class signage player), plus a manual check on a physical Raspberry Pi 5 before each release.
+Performance is the top quality goal, so budgets are part of the spec (see `performance`) and enforced by the build instead of being aspirations. There is no specific target device; the reference is Chromium with CPU throttling (approximating a budget Android phone and a Raspberry Pi 5 class signage player), calibrated to a fixed speed (D21).
 
 Bundle size was first given a hard 6 kB budget for core and runtime. With the runtime in place it measured 5.3 kB while drift, accessibility, impressions and SSR hydration were still missing, and the maintainer judged the budget unrealistic. Size is now reported on every CI run and guarded by a generous ceiling (12 kB core and runtime, 3 kB per binding) that catches outliers; bloat is identified from the reported numbers instead of being prevented by a tight limit. Optional features ship as separate entry points.
 
@@ -185,6 +185,11 @@ Decision, chosen with the maintainer: the suite measures in alternating order af
 Because a relative gate cannot catch a slowdown that hits small and large lists alike, an absolute budget is added: under 2 ms of script time per frame under reference conditions. Orientation: a frame at 60 Hz lasts 16.7 ms, and the RAIL model leaves about 10 ms of it to application code; laneflow measured about 0.5 ms.
 
 Found by the suite: the round-robin placement measured every item when it first laid out a lane (88 ms for 100,000 items under throttling) and again after every append. Lanes now measure lazily, only up to the position in reach, and keep their measurements when items are appended (first screen 1 ms, appending 1,000 items under 1 ms).
+
+### D21: Calibrated throttling instead of a physical Raspberry Pi
+The maintainer has no Raspberry Pi 5, so the manual check on one before each release is dropped. A fixed 4x CPU throttling is not a fixed reference either: GitHub's runners come on changing CPU generations, so 4x slower than one runner is not 4x slower than the next.
+
+Decision, confirmed by the maintainer: each run times a fixed layout benchmark without throttling and sets the throttling rate so that the benchmark takes a fixed target time (clamped to 1x to 20x). The target is taken from the first CI run at 4x throttling, so today's conditions become the permanent reference: the benchmark took 56.9 ms unthrottled on that runner, so the target is 228 ms. That reference approximates a budget phone or a Pi 5 class player; without hardware this is an estimate, not a measurement. A single run of the suite on real hardware would replace the estimate: it prints the unthrottled benchmark time, from which the target follows.
 
 ## Risks / Trade-offs
 
