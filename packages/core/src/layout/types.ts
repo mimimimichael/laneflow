@@ -1,0 +1,55 @@
+/** Identifies an item across renders. */
+export type Key = string | number
+
+/** Direction in which lanes run. */
+export type Direction = 'vertical' | 'horizontal'
+
+/**
+ * Lane configuration: a fixed lane count, or breakpoints that map a minimum
+ * cross-axis container size (width for vertical lanes, height for horizontal
+ * lanes) in pixels to a lane count.
+ *
+ * @example { 0: 1, 480: 2, 720: 3, 1200: 5 }
+ */
+export type Lanes = number | Readonly<Record<number, number>>
+
+/** A warning about invalid input, emitted in development builds. */
+export interface LayoutWarning {
+  code: 'invalid-aspect-ratio' | 'invalid-extra' | 'invalid-lane-count'
+  message: string
+  key?: Key
+  index?: number
+}
+
+export interface LayoutOptions<T> {
+  /** Returns a stable, unique key for an item. */
+  getKey: (item: T, index: number) => Key
+  /** Returns the item's aspect ratio (width divided by height). */
+  getAspectRatio: (item: T, index: number) => number
+  /**
+   * Returns fixed pixels added along the lane that do not scale with the
+   * lane size, e.g. for a caption or price. Defaults to 0.
+   */
+  getExtra?: ((item: T, index: number) => number) | undefined
+  /** Lane count or breakpoints. Defaults to 1 lane. */
+  lanes?: Lanes | undefined
+  /** Spacing between lanes and between items in a lane, in pixels. Defaults to 16. */
+  gap?: number | undefined
+  /** Spacing around the content, in pixels. Defaults to 0. */
+  padding?: number | undefined
+  /** Lane direction. Defaults to `'vertical'`. */
+  direction?: Direction | undefined
+  /** Receives warnings about invalid input. Defaults to `console.warn` in development. */
+  onWarning?: ((warning: LayoutWarning) => void) | undefined
+}
+
+/** Position and size of one item, in pixels, relative to the content origin. */
+export interface ItemRect {
+  index: number
+  key: Key
+  lane: number
+  x: number
+  y: number
+  width: number
+  height: number
+}
