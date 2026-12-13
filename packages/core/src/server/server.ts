@@ -136,7 +136,8 @@ export function renderServerLayout<T>(
     contentAttributes: {
       'data-laneflow-content': '',
       role: 'feed',
-      'aria-busy': 'false',
+      // An empty feed that may still receive items is busy, not empty.
+      'aria-busy': String(first.length === 0 && !options.exhausted),
       ...(options.label ? { 'aria-label': options.label } : {}),
     },
     cells: first.map((item, index) => ({

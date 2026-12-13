@@ -587,7 +587,15 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       }
       if (el.getAttribute('aria-setsize') !== size) el.setAttribute('aria-setsize', size)
     }
-    content.setAttribute('aria-busy', String(pending))
+    content.setAttribute('aria-busy', String(busy()))
+  }
+
+  /**
+   * A feed is busy while more items load, and also while it is still empty but
+   * may receive items: an empty feed that is not busy has no required articles.
+   */
+  function busy(): boolean {
+    return pending || (o.items.length === 0 && !o.exhausted && o.onEndReached !== undefined)
   }
 
   /** Scrolls a slot into view and renders, so it and its neighbors are mounted. */
@@ -665,7 +673,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const result = o.onEndReached() as Promise<unknown> | undefined
     const settle = (): void => {
       pending = false
-      content.setAttribute('aria-busy', 'false')
+      content.setAttribute('aria-busy', String(busy()))
     }
     // A failed request allows the next one, on the next scroll or resize.
     result?.then?.(settle, () => {
@@ -722,6 +730,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   layout.setExhausted(o.exhausted === true)
   content.setAttribute('role', 'feed')
   content.setAttribute('data-laneflow-content', '')
+  content.setAttribute('aria-busy', String(busy()))
   const label = (): void => {
     if (o.label) content.setAttribute('aria-label', o.label)
     else content.removeAttribute('aria-label')
