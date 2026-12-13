@@ -170,7 +170,7 @@ describe('accessibility', () => {
 
   it('lets a pointer use links in repetitions, but keeps them out of the tab order', async () => {
     const clicks: string[] = []
-    const { root } = mount({
+    const { root, after } = mount({
       items: products(5),
       loop: true,
       exhausted: true,
@@ -203,6 +203,8 @@ describe('accessibility', () => {
     expect(link.hasAttribute('tabindex')).toBe(false)
     const exposed = articles(root).filter((el) => el.getAttribute('aria-hidden') !== 'true')
     expect(exposed.map(position).sort()).toEqual([1, 2, 3, 4, 5])
+    // Leave the cursor below the flow, where it cannot hover flows in later tests.
+    await userEvent.hover(after)
   })
 
   it('marks the feed busy while more items load', async () => {
