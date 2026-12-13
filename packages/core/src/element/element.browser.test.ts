@@ -58,19 +58,28 @@ const content = (root: HTMLElement): HTMLElement =>
   root.querySelector('[data-laneflow-content]') as HTMLElement
 
 /** Key and position of each mounted cell, relative to the root. */
-function placed(root: HTMLElement): Map<string, string> {
+function placed(root: HTMLElement): Map<string, number[]> {
   const origin = root.getBoundingClientRect()
   return new Map(
     cellsOf(root).map((el) => {
       const r = el.getBoundingClientRect()
       return [
         el.dataset.key as string,
-        [r.left - origin.left, r.top - origin.top, r.width, r.height]
-          .map((v) => v.toFixed(1))
-          .join(','),
+        [r.left - origin.left, r.top - origin.top, r.width, r.height],
       ]
     }),
   )
+}
+
+/** Same cells at the same positions, within the subpixel snapping of each document offset. */
+function expectSamePlacement(a: Map<string, number[]>, b: Map<string, number[]>): void {
+  expect([...a.keys()].sort()).toEqual([...b.keys()].sort())
+  for (const [key, values] of a) {
+    const other = b.get(key) as number[]
+    values.forEach((value, i) => {
+      expect(Math.abs(value - (other[i] as number))).toBeLessThan(0.5)
+    })
+  }
 }
 
 describe('registration', () => {
@@ -108,7 +117,7 @@ describe('element', () => {
     await frames()
     expect(el.running).toBe(true)
     expect(cellsOf(el).length).toBeGreaterThan(8)
-    expect(placed(el)).toEqual(placed(root))
+    expectSamePlacement(placed(el), placed(root))
   })
 
   it('uses properties set before the element was upgraded', async () => {
