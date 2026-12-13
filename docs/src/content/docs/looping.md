@@ -32,7 +32,9 @@ Before the start, the rule is mirrored: each earlier slot goes into the lane who
 
 ## Loading comes first
 
-Looping only starts when you call `setExhausted(true)`. Until then, the end of the items is a real end, and infinite loading can request the next page. If more items arrive after all, call `setExhausted(false)` and set the new items: the repetitions are replaced by the real items.
+Looping only starts once the source is exhausted: `exhausted: true` in the runtime, `setExhausted(true)` on a layout. `loop: true` alone does nothing yet, and in development the runtime warns about it when nothing could ever exhaust the source.
+
+Until then, the end of the items is a real end, and infinite loading can request the next page. If more items arrive after all, call `setExhausted(false)` and set the new items: the repetitions are replaced by the real items.
 
 ## Running forever
 
@@ -41,10 +43,10 @@ A screen can run for weeks. Two methods keep it fast and its memory flat:
 - `rebase(position)` moves the coordinate origin close to `position` and returns the distance it moved. Subtract that distance from your scroll offset. Coordinates stay small, so browsers never hit their maximum element size.
 - `evict(start, end)` forgets slots far outside the visible range. If they are needed again, they are placed again, seamlessly.
 
-The laneflow DOM runtime (next on the roadmap) will do both automatically. A simulated week of continuous drift at 60 px/s is part of the test suite: coordinates stay below 100,000 px and fewer than 400 slots are kept in memory.
+The runtime (`createLaneFlow` and the React component) does both automatically. A simulated week of continuous drift at 60 px/s is part of the test suite: coordinates stay below 100,000 px and fewer than 400 slots are kept in memory.
 
 ## Limits
 
-- **Small catalogs.** With fewer items than fit on screen, the same item is visible several times at once. laneflow handles this without errors, but it is not what looping is designed for.
+- **Small catalogs.** With fewer items than fit on screen, the same item is visible several times at once. Every copy works with a pointer; only one copy of each item is exposed to screen readers and the tab order (see [Accessibility](../accessibility/)).
 - **Footers.** A looping flow has no end, so content below it is unreachable. Put footers and legal links elsewhere, for example in a menu or a fixed bar.
 - **Resizing across a breakpoint** while looping restarts the placement at the first remembered slot. Items are redistributed for the new lane count, as they are without looping.

@@ -1,7 +1,9 @@
 import {
   type CellInfo,
   createLaneFlow,
+  type EndReachedContext,
   type LaneFlow as Flow,
+  type FlowAnchor,
   type FlowSnapshot,
   type Key,
   type LaneFlowOptions,
@@ -43,6 +45,8 @@ export interface LaneFlowHandle {
   resume(): void
   readonly paused: boolean
   scrollTo(target: { key: Key } | { index: number }, options?: ScrollToItemOptions): boolean
+  /** The reading position, for the `initialAnchor` prop of a later mount. */
+  getAnchor(): FlowAnchor | undefined
   inspect(): FlowSnapshot
 }
 
@@ -136,11 +140,11 @@ function LaneFlowInner<T>(
     getKey: (item: T, index: number) => latest.current.getKey(item, index),
     getAspectRatio: (item: T, index: number) => latest.current.getAspectRatio(item, index),
     getExtra: (item: T, index: number) => latest.current.getExtra?.(item, index) ?? 0,
-    onEndReached: () => {
+    onEndReached: (context: EndReachedContext) => {
       const items = latest.current.items
       const prev = ended.current
       if (prev && prev.items === items) return prev.result as Promise<unknown> | undefined
-      const result = latest.current.onEndReached?.()
+      const result = latest.current.onEndReached?.(context)
       const entry = { items, result }
       ended.current = entry
       // A failed request may be repeated, as in the runtime.
@@ -175,6 +179,7 @@ function LaneFlowInner<T>(
       wheel: p.wheel,
       endThreshold: p.endThreshold,
       label: p.label,
+      initialAnchor: p.initialAnchor,
       lanes: p.lanes,
       drift: p.drift,
       impressions: p.impressions,
@@ -226,6 +231,7 @@ function LaneFlowInner<T>(
         return flow.current?.paused ?? false
       },
       scrollTo: (target, options) => flow.current?.scrollTo(target, options) ?? false,
+      getAnchor: () => flow.current?.getAnchor(),
       inspect: () => {
         if (!flow.current) throw new Error('[laneflow] The flow is not mounted.')
         return flow.current.inspect()
@@ -287,6 +293,7 @@ const serverInfo = (index: number, key: Key): CellInfo => ({
   lane: -1,
   width: 0,
   height: 0,
+  hydrating: false,
 })
 
 /** HTML attributes as React props. */

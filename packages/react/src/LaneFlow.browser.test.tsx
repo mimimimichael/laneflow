@@ -212,6 +212,55 @@ describe(`LaneFlow on React ${version}`, () => {
     expect(tiles(container)).toContain(200)
   })
 
+  it('saves the reading position through ref and restores it with initialAnchor', async () => {
+    const container = host()
+    const root = mountRoot(container)
+    const handle = createRef<LaneFlowHandle>()
+    const render = (props: Partial<LaneFlowProps<Product>> = {}) =>
+      root.render(
+        <LaneFlow {...base} ref={handle} {...props}>
+          {(p: Product) => <Tile product={p} />}
+        </LaneFlow>,
+      )
+    await act(async () => render())
+    await settle()
+    await act(async () => {
+      handle.current?.scrollTo({ index: 300 })
+      await frames(2)
+    })
+    const anchor = handle.current?.getAnchor()
+    expect(anchor).toBeDefined()
+    await act(async () => root.render(null))
+    await act(async () => render({ initialAnchor: anchor }))
+    await settle()
+    expect(handle.current?.getAnchor()).toEqual(anchor)
+  })
+
+  it('passes an abort signal to onEndReached', async () => {
+    const container = host()
+    const root = mountRoot(container)
+    const signals: AbortSignal[] = []
+    const render = (items: Product[]) =>
+      root.render(
+        <LaneFlow
+          {...base}
+          items={items}
+          onEndReached={({ signal }) => {
+            signals.push(signal)
+            return new Promise<void>(() => {})
+          }}
+        >
+          {(p: Product) => <Tile product={p} />}
+        </LaneFlow>,
+      )
+    await act(async () => render(products(10)))
+    await settle()
+    expect(signals.length).toBe(1)
+    await act(async () => render(products(10, 100)))
+    await settle()
+    expect(signals[0]?.aborted).toBe(true)
+  })
+
   it('works in StrictMode: one runtime, one end request, no doubled drift', async () => {
     const container = host()
     const root = mountRoot(container)

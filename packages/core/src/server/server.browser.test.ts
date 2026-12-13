@@ -106,11 +106,18 @@ describe('hydration', () => {
       const before = rects(root)
       const elements = [...root.querySelectorAll('[data-laneflow-slot]')]
       const rendered: string[] = []
+      const hydrated: string[] = []
       const flow = createLaneFlow<Product>(root, {
         ...base,
         items: products,
         overscan: 2000,
-        render: (cell, p) => {
+        render: (cell, p, info) => {
+          if (info.hydrating) {
+            // The markup is there already; only behavior is attached.
+            expect(cell.textContent).toBe(p.id)
+            hydrated.push(p.id)
+            return
+          }
           rendered.push(p.id)
           cell.innerHTML = `<span>${p.id}</span>`
         },
@@ -125,13 +132,34 @@ describe('hydration', () => {
           expect(Math.abs((a?.[k] ?? 0) - r[k])).toBeLessThan(1 / devicePixelRatio + 1e-6)
         }
       }
-      // The server elements were kept, not re-rendered.
+      // The server elements were kept and passed to render once, as hydrating.
       for (const el of elements) expect(el.isConnected).toBe(true)
+      expect(hydrated.sort()).toEqual(elements.map((el) => el.textContent).sort())
       expect(rendered.filter((id) => Number(id.slice(4)) < 16)).toEqual([])
       // Items beyond the server count are rendered by the runtime.
       expect(rendered.length).toBeGreaterThan(0)
     })
   }
+
+  it('renders a server item again when the client item differs', async () => {
+    const root = serve(base, 600)
+    const server = root.querySelector('[data-laneflow-slot="3"]')
+    const warnings: string[] = []
+    const items = products.map((p, i) => (i === 3 ? { ...p, id: 'sku-x' } : p))
+    const flow = createLaneFlow<Product>(root, {
+      ...base,
+      items,
+      onWarning: (w) => warnings.push(w.code),
+      render: (cell, p, info) => {
+        if (!info.hydrating) cell.textContent = p.id
+      },
+    })
+    cleanups.unshift(() => flow.destroy())
+    await frames()
+    expect(server?.isConnected).toBe(false)
+    expect(root.querySelector('[data-laneflow-slot="3"]')?.textContent).toBe('sku-x')
+    expect(warnings).toEqual(['hydration-mismatch'])
+  })
 
   it('hydrates with page scrolling', async () => {
     const host = document.createElement('div')

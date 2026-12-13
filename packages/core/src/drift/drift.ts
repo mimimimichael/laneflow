@@ -9,6 +9,12 @@ export interface DriftOptions {
   lanes?: readonly number[] | undefined
   /** Milliseconds without user input before drift resumes. Default 5000. */
   idle?: number | undefined
+  /**
+   * Milliseconds a hover, focus or pressed pointer keeps drift at rest
+   * without activity (pointer movement, key presses). After that the hold
+   * ends and the idle delay applies. Default 30000; `0` turns holds off.
+   */
+  maxHold?: number | undefined
   /** Milliseconds drift takes to ease from rest to full speed. Default 1200. */
   easing?: number | undefined
   /** `'respect'` (default) keeps drift off when the system asks for reduced motion. */
@@ -21,9 +27,9 @@ export type DriftHold = 'hover' | 'focus' | 'pointer'
 export interface Drift {
   /** Applies options; `reduced` is the system's reduced-motion preference. */
   configure(options: DriftOptions | undefined, laneCount: number, reduced: boolean): void
-  /** A user interaction: stops drift at once and restarts the idle delay. */
+  /** A user interaction: stops drift at once, restarts the idle delay and refreshes holds. */
   interact(now: number): void
-  /** Starts or ends a lasting interaction such as hovering. */
+  /** Starts, refreshes or ends a lasting interaction such as hovering. */
   hold(reason: DriftHold, active: boolean, now: number): void
   /** Programmatic pause, independent of user input. */
   setPaused(paused: boolean, now: number): void
@@ -57,7 +63,8 @@ export function createDrift(): Drift {
   let offsets: number[] = []
   let enabled = false
   let paused = false
-  const holds = new Set<DriftHold>()
+  // Active holds with the time of their last activity.
+  const holds = new Map<DriftHold, number>()
   // Drift eases in from rest starting at `restUntil`; NaN until the first frame.
   let restUntil = Number.NaN
   let last = Number.NaN
@@ -65,6 +72,12 @@ export function createDrift(): Drift {
 
   const finite = (value: number | undefined, fallback: number): number =>
     value !== undefined && Number.isFinite(value) ? value : fallback
+
+  /** `maxHold` in ms; `Infinity` keeps holds forever, invalid values use the default. */
+  const maxHold = (): number => {
+    const value = options?.maxHold
+    return value === undefined || Number.isNaN(value) ? 30_000 : Math.max(value, 0)
+  }
 
   function settle(now: number, delay: number): void {
     factor = 0
@@ -87,10 +100,11 @@ export function createDrift(): Drift {
         (!reduced || next.reducedMotion === 'ignore')
     },
     interact(now) {
+      for (const reason of holds.keys()) holds.set(reason, now)
       settle(now, finite(options?.idle, 5000))
     },
     hold(reason, active, now) {
-      if (active) holds.add(reason)
+      if (active && maxHold() > 0) holds.set(reason, now)
       else holds.delete(reason)
       settle(now, finite(options?.idle, 5000))
     },
@@ -114,6 +128,8 @@ export function createDrift(): Drift {
         factor = 0
         return false
       }
+      const limit = maxHold()
+      for (const [reason, since] of holds) if (now - since >= limit) holds.delete(reason)
       if (holds.size > 0) {
         settle(now, finite(options?.idle, 5000))
         return true

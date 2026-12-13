@@ -41,13 +41,19 @@ import { createLaneFlow } from 'laneflow'
 createLaneFlow(document.querySelector('[data-laneflow="catalog"]'), {
   ...layoutOptions,
   items: products,
-  render: (cell, product) => {
-    cell.innerHTML = `<a href="/p/${product.slug}">${escape(product.name)}</a>`
+  render: (cell, product, info) => {
+    // Server markup is already there: attach behavior only.
+    if (!info.hydrating) {
+      cell.innerHTML = `<a href="/p/${product.slug}">${escape(product.name)}</a>`
+    }
+    cell.querySelector('a').onclick = track
   },
 })
 ```
 
-The runtime finds the server-rendered items and keeps them: their elements stay in place, `render` is not called for them, and they keep their position and size. Items beyond `count` are rendered by the runtime as usual.
+The runtime finds the server-rendered items and keeps them: their elements stay in place and keep their position and size. `render` is called once for each of them with `info.hydrating` set, so you can attach listeners without replacing the markup. Items beyond `count` are rendered by the runtime as usual.
+
+Each server item carries its key. If the client's item at that position has a different key, for example because the data changed between the server and the client, the runtime renders that item again and warns in development (`hydration-mismatch`).
 
 ## What stays on the client
 

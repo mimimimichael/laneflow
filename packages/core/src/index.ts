@@ -20,6 +20,8 @@ export type {
 } from './layout/types.ts'
 export type {
   CellInfo,
+  EndReachedContext,
+  FlowAnchor,
   FlowSnapshot,
   LaneFlow,
   LaneFlowOptions,

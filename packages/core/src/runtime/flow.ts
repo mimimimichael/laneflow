@@ -7,7 +7,7 @@ import {
 } from '../impressions/impressions.ts'
 import { isDev } from '../layout/env.ts'
 import { createLayout, type Layout } from '../layout/layout.ts'
-import type { ItemRect, Key, LayoutOptions } from '../layout/types.ts'
+import type { ItemRect, Key, LayoutOptions, LayoutWarning } from '../layout/types.ts'
 import { createWheelHandler, type WheelMode } from './wheel.ts'
 
 export type { WheelMode }
@@ -27,6 +27,24 @@ export interface CellInfo {
   lane: number
   width: number
   height: number
+  /**
+   * True on the first call for a server-rendered cell that the runtime took
+   * over: its markup is already there, so attach behavior instead of replacing it.
+   */
+  hydrating: boolean
+}
+
+/** A reading position: the first visible item and its offset from the start of the viewport. */
+export interface FlowAnchor {
+  key: Key
+  /** Pixels from the start of the viewport to the start of the item; negative when cut off. */
+  offset: number
+}
+
+/** What `onEndReached` receives. */
+export interface EndReachedContext {
+  /** Aborted when the items are replaced, the source is exhausted or the flow is destroyed. */
+  signal: AbortSignal
 }
 
 export interface LaneFlowOptions<T> extends LayoutOptions<T> {
@@ -52,7 +70,7 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
    * Asks for more items. Fires once per reached end, until the last item
    * changes. Return a promise to have a rejection allow the next request.
    */
-  onEndReached?: (() => unknown) | undefined
+  onEndReached?: ((context: EndReachedContext) => unknown) | undefined
   /**
    * Lets lanes move on their own. `true` uses the defaults. Lanes with
    * different speeds use round-robin placement, so they can drift apart
@@ -65,6 +83,8 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
   onImpression?: ((impression: Impression<T>) => void) | undefined
   /** Thresholds for `onImpression`. */
   impressions?: ImpressionOptions | undefined
+  /** Reading position to show on creation, from `getAnchor()`. Ignored if the key is not loaded. */
+  initialAnchor?: FlowAnchor | undefined
   /**
    * Takes over server-rendered items inside `root` (default `true`). Bindings
    * whose framework owns the server markup set it to `false`.
@@ -115,6 +135,8 @@ export interface LaneFlow<T> {
    * leaves the position unchanged, if no loaded item matches.
    */
   scrollTo(target: { key: Key } | { index: number }, options?: ScrollToItemOptions): boolean
+  /** The reading position, to restore later with `initialAnchor`; `undefined` if nothing is visible. */
+  getAnchor(): FlowAnchor | undefined
   /** Describes what the flow is showing right now. */
   inspect(): FlowSnapshot
   /** Removes all cells and listeners and restores the element's style. */
@@ -125,6 +147,10 @@ interface Cell<T> {
   el: HTMLElement
   item: T
   rect: ItemRect
+  /** A loop repetition hidden from assistive technology and the tab order. */
+  hidden?: boolean
+  /** Server element on its first render. */
+  hydrating?: boolean
 }
 
 /**
@@ -194,6 +220,23 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   let requestedFor: Key | null | undefined
   let win = false
   let unbind = (): void => {}
+  let request: AbortController | undefined
+  let loopWarned = false
+
+  /** Warns once if looping is enabled but can never start. */
+  function checkLoop(): void {
+    if (loopWarned || !o.loop || o.exhausted || o.onEndReached) return
+    loopWarned = true
+    warn(
+      'loop-not-exhausted',
+      'Looping starts only once the source is exhausted: set `exhausted: true` when all items are loaded.',
+    )
+  }
+
+  function warn(code: LayoutWarning['code'], message: string): void {
+    if (o.onWarning) o.onWarning({ code, message })
+    else if (isDev()) console.warn(`[laneflow] ${message}`)
+  }
 
   const vertical = (): boolean => layout.direction === 'vertical'
   const viewSize = (): number =>
@@ -273,9 +316,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     win = o.scroller === 'window'
     if (win && !vertical()) {
       win = false
-      const message = "The 'window' scroller supports vertical lanes only; falling back to 'self'."
-      if (o.onWarning) o.onWarning({ code: 'unsupported-scroller', message })
-      else if (isDev()) console.warn(`[laneflow] ${message}`)
+      warn(
+        'unsupported-scroller',
+        "The 'window' scroller supports vertical lanes only; falling back to 'self'.",
+      )
     }
     root.style.cssText = rootStyle
     const s = root.style
@@ -305,6 +349,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       [window, 'pointercancel', release],
       [root, 'pointerenter', hold('hover', true)],
       [root, 'pointerleave', hold('hover', false)],
+      // Movement keeps a hover hold alive; a parked cursor lets it expire.
+      [root, 'pointermove', hold('hover', true)],
       [root, 'focusin', hold('focus', true)],
       [
         root,
@@ -334,6 +380,17 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
    * the start of the viewport in place.
    */
   function relayout(change: () => void): void {
+    const { anchor, offset } = firstVisible()
+    change()
+    drift.configure(driftOptions(), layout.laneCount, motion.matches)
+    const rect = anchor && layout.getRect(anchor.rect.slot)
+    resize()
+    if (rect) setPos(domStart(rect) - offset)
+    render()
+  }
+
+  /** The mounted cell that starts closest to the start of the viewport, and its offset. */
+  function firstVisible(): { anchor: Cell<T> | undefined; offset: number } {
     const pos = getPos()
     let anchor: Cell<T> | undefined
     let best = Number.POSITIVE_INFINITY
@@ -349,13 +406,31 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         best = distance
       }
     }
-    const offset = anchor ? domStart(anchor.rect) - pos : 0
-    change()
-    drift.configure(driftOptions(), layout.laneCount, motion.matches)
-    const rect = anchor && layout.getRect(anchor.rect.slot)
+    return { anchor, offset: anchor ? domStart(anchor.rect) - pos : 0 }
+  }
+
+  /**
+   * Slot that shows the item with `key`, in the cycle nearest to `near`, or
+   * `undefined` if no item has that key. `hint` is checked first.
+   */
+  function slotOfKey(key: Key, hint: number, near: number): number | undefined {
+    const n = o.items.length
+    if (n === 0) return undefined
+    const at = ((hint % n) + n) % n
+    let index = at < n && o.getKey(o.items[at] as T, at) === key ? at : -1
+    if (index < 0) index = o.items.findIndex((item, i) => o.getKey(item, i) === key)
+    if (index < 0) return undefined
+    return layout.looping ? index + n * Math.round((near - index) / n) : index
+  }
+
+  /** Puts the item with `key` at `offset` from the start of the viewport; false if it is not loaded. */
+  function restore(key: Key, offset: number, hint: number, near: number): boolean {
+    const slot = slotOfKey(key, hint, near)
+    const rect = slot === undefined ? undefined : layout.getRect(slot)
+    if (!rect) return false
     resize()
-    if (rect) setPos(domStart(rect) - offset)
-    render()
+    setPos(domStart(rect) - offset)
+    return true
   }
 
   /** Sizes the scrollable content and keeps the view in place when the shift changes. */
@@ -406,11 +481,22 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         drop(cell)
         cell = undefined
       }
-      const adopted = !cell && server.get(rect.slot)
+      let adopted = !cell && server.get(rect.slot)
       if (adopted) {
         server.delete(rect.slot)
+        const key = adopted.dataset.laneflowKey
+        if (key !== undefined && key !== String(rect.key)) {
+          warn(
+            'hydration-mismatch',
+            `Server item "${key}" at position ${rect.index + 1} does not match the client item "${String(rect.key)}"; it was rendered again.`,
+          )
+          adopted.remove()
+          adopted = false
+        }
+      }
+      if (adopted) {
         slotOf.set(adopted, rect.slot)
-        cell = { el: adopted, item, rect }
+        cell = { el: adopted, item, rect: { ...rect, width: -1 }, hydrating: true }
       }
       if (!cell) {
         const el = root.ownerDocument.createElement('div')
@@ -549,7 +635,36 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (sized || cell.item !== item) {
       cell.item = item
       const { key, index, slot, cycle, lane, width, height } = rect
-      o.render(cell.el, item, { key, index, slot, cycle, lane, width, height })
+      const hydrating = cell.hydrating === true
+      cell.hydrating = false
+      o.render(cell.el, item, { key, index, slot, cycle, lane, width, height, hydrating })
+      // Rendering may have added focusable elements to a hidden repetition.
+      if (cell.hidden) conceal(cell.el, true)
+    }
+  }
+
+  /**
+   * Hides a loop repetition from assistive technology and the tab order, or
+   * exposes it again. Unlike `inert`, a hidden repetition still takes clicks.
+   */
+  function conceal(el: HTMLElement, hidden: boolean): void {
+    if (hidden) {
+      el.setAttribute('aria-hidden', 'true')
+      el.tabIndex = -1
+      for (const target of el.querySelectorAll<HTMLElement>(TABBABLE)) {
+        if (target.dataset.laneflowTabindex === undefined)
+          target.dataset.laneflowTabindex = target.getAttribute('tabindex') ?? ''
+        target.tabIndex = -1
+      }
+    } else {
+      el.removeAttribute('aria-hidden')
+      el.tabIndex = 0
+      for (const target of el.querySelectorAll<HTMLElement>('[data-laneflow-tabindex]')) {
+        const value = target.dataset.laneflowTabindex
+        if (value) target.setAttribute('tabindex', value)
+        else target.removeAttribute('tabindex')
+        delete target.dataset.laneflowTabindex
+      }
     }
   }
 
@@ -560,7 +675,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /**
    * Keeps document order equal to item order, and exposes each item to
-   * assistive technology only once: loop repetitions are hidden and inert.
+   * assistive technology only once: loop repetitions are hidden, but clickable.
    * Mounted cells are always in slot order, so only new cells are inserted,
    * and a focused cell is never moved.
    */
@@ -575,15 +690,15 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const size = o.exhausted ? String(o.items.length) : '-1'
     let prev: Element | null = null
     for (const slot of slots) {
-      const { el, rect } = cells.get(slot) as Cell<T>
+      const cell = cells.get(slot) as Cell<T>
+      const { el, rect } = cell
       if (!el.parentNode) content.insertBefore(el, prev ? prev.nextSibling : content.firstChild)
       prev = el
       const repeat = !preferred(slot) && exposed.has(rect.index)
       exposed.add(rect.index)
-      if (el.inert !== repeat) {
-        el.inert = repeat
-        if (repeat) el.setAttribute('aria-hidden', 'true')
-        else el.removeAttribute('aria-hidden')
+      if ((cell.hidden === true) !== repeat) {
+        cell.hidden = repeat
+        conceal(el, repeat)
       }
       if (el.getAttribute('aria-setsize') !== size) el.setAttribute('aria-setsize', size)
     }
@@ -670,14 +785,19 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     requestedFor = last
     pending = true
     content.setAttribute('aria-busy', 'true')
-    const result = o.onEndReached() as Promise<unknown> | undefined
+    const controller = new AbortController()
+    request = controller
+    const result = o.onEndReached({ signal: controller.signal }) as Promise<unknown> | undefined
+    // A cancelled request no longer speaks for the flow's loading state.
     const settle = (): void => {
+      if (request !== controller) return
+      request = undefined
       pending = false
       content.setAttribute('aria-busy', String(busy()))
     }
     // A failed request allows the next one, on the next scroll or resize.
     result?.then?.(settle, () => {
-      if (requestedFor === last) requestedFor = undefined
+      if (request === controller && requestedFor === last) requestedFor = undefined
       settle()
     })
   }
@@ -695,11 +815,54 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     render()
   }
 
+  /** Aborts the pending request for more items, if any. */
+  function cancel(): void {
+    request?.abort()
+    request = undefined
+  }
+
+  /** True if `next` keeps the first and last of the current items and does not shrink. */
+  function appends(prev: readonly T[], next: readonly T[]): boolean {
+    if (next.length < prev.length) return false
+    if (prev.length === 0) return true
+    const same = (i: number): boolean =>
+      next[i] === prev[i] || o.getKey(next[i] as T, i) === o.getKey(prev[i] as T, i)
+    return same(0) && same(prev.length - 1)
+  }
+
+  /** Slot to look near after the items changed: the anchor if still placed, else the placed range. */
+  function nearSlot(slot: number): number {
+    const placed = layout.placedSlots
+    if (!placed) return 0
+    return slot >= placed.first && slot <= placed.last ? slot : placed.first
+  }
+
   function update(partial: Partial<LaneFlowOptions<T>>): void {
     const prev = o
     o = { ...o, ...partial }
     if ('items' in partial || 'exhausted' in partial) pending = false
-    if ('items' in partial) layout.setItems(o.items)
+    if ('exhausted' in partial && o.exhausted) cancel()
+    if ('items' in partial && prev.items !== o.items) {
+      const { anchor, offset } = firstVisible()
+      if (!appends(prev.items, o.items)) {
+        cancel()
+        requestedFor = undefined
+      }
+      layout.setItems(o.items)
+      layout.setExhausted(o.exhausted === true)
+      // Keep the first visible item where it was, or start over if it is gone.
+      if (anchor) {
+        const near = nearSlot(anchor.rect.slot)
+        const first = o.items[0]
+        if (
+          !restore(anchor.rect.key, offset, anchor.rect.index, near) &&
+          !(first !== undefined && restore(o.getKey(first, 0), 0, 0, nearSlot(0)))
+        ) {
+          resize()
+          setPos(0)
+        }
+      }
+    }
     if ('exhausted' in partial) layout.setExhausted(o.exhausted === true)
     if (placement() !== layout.placement) {
       relayout(() => {
@@ -724,6 +887,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       crossSize = -1
     }
     render()
+    checkLoop()
   }
 
   layout.setItems(o.items)
@@ -739,7 +903,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   if (content.parentNode !== root) root.append(content)
   bind()
   render()
+  if (o.initialAnchor) {
+    const { key, offset } = o.initialAnchor
+    if (restore(key, offset, 0, nearSlot(0))) render()
+  }
   configureDrift()
+  checkLoop()
 
   return {
     update,
@@ -757,8 +926,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       return drift.paused
     },
     scrollTo: scrollToItem,
+    getAnchor() {
+      const { anchor, offset } = firstVisible()
+      return anchor ? { key: anchor.rect.key, offset } : undefined
+    },
     inspect,
     destroy() {
+      cancel()
       unbind()
       cancelAnimationFrame(animation)
       cancelAnimationFrame(frame)

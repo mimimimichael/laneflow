@@ -60,7 +60,7 @@ const loadMore = useCallback(async () => {
 }, [photos.length])
 ```
 
-Return a promise from `onEndReached`. While it runs, the flow is `aria-busy` and asks for nothing else. If it rejects, the flow asks again on the next scroll or resize, so show the error and offer a retry. Once you set `exhausted`, it stops asking.
+Return a promise from `onEndReached`, and pass its `signal` to `fetch`. While it runs, the flow is `aria-busy` and asks for nothing else. If it rejects, the flow asks again on the next scroll or resize, so show the error and offer a retry. Once you set `exhausted`, it stops asking.
 
 ## Props that change
 
@@ -83,7 +83,22 @@ flow.current?.scrollTo({ key: 'sku-123' }, { align: 'center' })
 flow.current?.pause()
 ```
 
-The handle has `pause`, `resume`, `paused`, `scrollTo` and `inspect`, the same as the runtime; see [Impressions, scroll-to and debugging](../tools/).
+The handle has `pause`, `resume`, `paused`, `scrollTo`, `getAnchor` and `inspect`, the same as the runtime; see [Impressions, scroll-to and debugging](../tools/).
+
+## Back navigation
+
+Save `getAnchor()` when the user leaves, and pass it as `initialAnchor` when the page mounts again with the same items. The prop is read on mount only.
+
+```tsx
+const anchor = useRef(history.state?.anchor)
+
+<LaneFlow ref={flow} initialAnchor={anchor.current} {...props}>{renderItem}</LaneFlow>
+
+// before navigating away
+history.replaceState({ ...history.state, anchor: flow.current?.getAnchor() }, '')
+```
+
+Filters and sorting are a new `items` array: the first visible item stays in place if it is still there. `onEndReached` receives `{ signal }`, which aborts when the items are replaced, so a late page never lands in a filtered list.
 
 ## Server rendering
 
