@@ -5,6 +5,14 @@ export type Key = string | number
 export type Direction = 'vertical' | 'horizontal'
 
 /**
+ * How slots are assigned to lanes:
+ * - `balanced`: each slot goes to the lane that ends first (masonry)
+ * - `round-robin`: slot `s` goes to lane `s mod lanes`, so lanes are
+ *   independent strips that can drift apart without bound
+ */
+export type Placement = 'balanced' | 'round-robin'
+
+/**
  * Lane configuration: a fixed lane count, or breakpoints that map a minimum
  * cross-axis container size (width for vertical lanes, height for horizontal
  * lanes) in pixels to a lane count.
@@ -44,6 +52,8 @@ export interface LayoutOptions<T> {
    * `Layout.setExhausted`). Defaults to `false`.
    */
   loop?: boolean | undefined
+  /** Default `'balanced'`. Read when the layout is created. */
+  placement?: Placement | undefined
   /** Receives warnings about invalid input. Defaults to `console.warn` in development. */
   onWarning?: ((warning: LayoutWarning) => void) | undefined
 }

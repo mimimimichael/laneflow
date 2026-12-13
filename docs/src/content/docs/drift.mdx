@@ -1,0 +1,66 @@
+---
+title: Drift
+description: Let lanes move on their own, also in opposite directions, for storefront windows and unattended screens.
+---
+
+import Demo from '../../components/Demo.astro'
+
+Drift lets lanes move on their own, without user input. Each lane has its own speed and direction, so neighboring lanes can run against each other.
+
+<Demo kind="signage" label="Signage flow with lanes drifting in opposite directions" height="560px" />
+
+Touch, click or hover over it: the motion stops at once and the content stays where it is. After three seconds without input, it eases back in. The button pauses it for good, until you press it again.
+
+## Turning it on
+
+```js
+const flow = createLaneFlow(element, {
+  // ...items, accessors, lanes
+  loop: true,
+  exhausted: true,
+  drift: {
+    speed: 40, // pixels per second, positive runs toward the start like scrolling forward
+    lanes: [1, -1], // factor per lane, repeated: every second lane runs backward
+    idle: 3000, // ms without input before drift resumes (default 5000)
+  },
+})
+```
+
+`drift: true` uses the defaults: 30 px/s, all lanes forward, 5 seconds idle delay. Factors other than `1` and `-1` work too: `[1, 0.6]` gives a parallax look, `0` keeps a lane still.
+
+## Drift and scrolling
+
+Drift and user scrolling are separate. The position of a lane is its drift offset plus the shared scroll position, so scrolling still moves all lanes together, natively, with momentum and keyboard support. Any user input pauses drift immediately:
+
+- pointer down or touch, wheel, keyboard
+- hovering with a mouse
+- keyboard focus inside the flow
+- scrolling
+
+Once the input ends and the idle delay has passed, drift eases from rest back to full speed instead of jumping.
+
+## Pausing from the app
+
+```js
+flow.pause() // stays paused, whatever the user does
+flow.resume() // eases back in
+flow.paused // true while paused with pause()
+```
+
+Use this for your own pause control. Motion that runs longer than five seconds must be pausable by the user (WCAG 2.2.2), so put one on any page where drift runs while people read.
+
+## Reduced motion
+
+When the operating system asks for reduced motion, drift stays off. If drift is essential to your installation, opt in explicitly with `reducedMotion: 'ignore'`.
+
+## How lanes are filled
+
+When all lanes drift at the same speed, they move as one, and items are placed into the lane that ends first, as in any masonry layout.
+
+When lanes drift at different speeds, they move apart without bound: after a day at 40 px/s in opposite directions, two neighbors are almost 7 million pixels apart. A shared masonry placement would have to keep everything in between. So lanes with different speeds are filled **round-robin** instead: item 1 to lane 1, item 2 to lane 2, and so on. Every lane becomes an independent, endlessly repeating strip whose positions are computed, not stored, so memory stays flat however long a screen runs. In a looping flow the difference is not visible.
+
+You can choose the placement yourself with `placement: 'balanced' | 'round-robin'`.
+
+## Without looping
+
+Drift also works on a list that does not loop: lanes stop at the start or the end, and when drift approaches the end of the loaded items, `onEndReached` asks for more, just like scrolling does.

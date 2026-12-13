@@ -62,3 +62,41 @@ test.describe('the runtime page demo', () => {
     expect(await scroller.evaluate((el) => el.scrollLeft)).toBe(before)
   })
 })
+
+test.describe('the drift page demo', () => {
+  test('drifts lanes in opposite directions and pauses with the button', async ({ page }) => {
+    await page.goto('drift/')
+    const demo = page.getByRole('region', {
+      name: 'Signage flow with lanes drifting in opposite directions',
+    })
+    await expect(demo.locator('.lf-tile').first()).toBeVisible()
+    const lanes = () =>
+      demo.locator('.flow > div > div').evaluateAll((cells) =>
+        cells.map((cell) => ({
+          text: cell.textContent?.trim() ?? '',
+          left: Math.round(cell.getBoundingClientRect().left),
+          top: cell.getBoundingClientRect().top,
+        })),
+      )
+    const before = await lanes()
+    await page.waitForTimeout(800)
+    const after = await lanes()
+    const moved = new Map<number, number>()
+    for (const cell of after) {
+      const prev = before.find((b) => b.text === cell.text && b.left === cell.left)
+      if (prev) moved.set(cell.left, cell.top - prev.top)
+    }
+    const directions = new Set([...moved.values()].map(Math.sign))
+    expect(directions).toEqual(new Set([-1, 1]))
+
+    await page.getByRole('button', { name: 'Pause motion' }).click()
+    await expect(page.getByRole('button', { name: 'Resume motion' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await page.mouse.move(0, 0)
+    const paused = await lanes()
+    await page.waitForTimeout(600)
+    expect(await lanes()).toEqual(paused)
+  })
+})

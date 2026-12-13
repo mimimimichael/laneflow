@@ -35,7 +35,7 @@ A gap SHALL separate neighboring lanes and neighboring items within a lane. An o
 - **THEN** exactly 16px separate them
 
 ### Requirement: Shortest-lane placement
-Each next item SHALL be placed into the lane whose end is closest to the start, ties broken by the lowest lane index. Lane ends SHALL be compared at a reference lane size that depends only on the lane count, so placement is deterministic for a given lane count and independent of the exact container size.
+With `balanced` placement (the default, and whenever all lanes drift at the same speed), each next item SHALL be placed into the lane whose end is closest to the start, ties broken by the lowest lane index. Lane ends SHALL be compared at a reference lane size that depends only on the lane count, so placement is deterministic for a given lane count and independent of the exact container size.
 
 #### Scenario: Even distribution
 - **GIVEN** 3 lanes and items of equal size
@@ -45,6 +45,19 @@ Each next item SHALL be placed into the lane whose end is closest to the start, 
 #### Scenario: Determinism
 - **WHEN** the same items are laid out twice with the same lane count
 - **THEN** every item lands in the same lane both times
+
+### Requirement: Round-robin placement
+With `round-robin` placement (the default when lanes drift at different speeds), slot `s` SHALL be placed into lane `s mod lanes`, and each lane SHALL stack its slots with exact gaps, independently of the other lanes. Positions SHALL be computed rather than stored, so that querying any position, however far away, costs the same and memory does not depend on how far lanes have moved apart.
+
+#### Scenario: Lane assignment
+- **GIVEN** 3 lanes with round-robin placement
+- **WHEN** 7 items are placed
+- **THEN** they land in lanes 0, 1, 2, 0, 1, 2, 0
+
+#### Scenario: Far position
+- **GIVEN** a looping flow with round-robin placement
+- **WHEN** a lane is queried 5 billion pixels from its start
+- **THEN** the result is computed without placing the items in between
 
 ### Requirement: Stable lanes while resizing
 Resizing the container without changing the lane count SHALL NOT move any item to another lane; items SHALL only scale.

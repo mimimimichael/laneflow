@@ -19,6 +19,7 @@ export default defineConfig({
             { label: 'Layout', slug: 'layout' },
             { label: 'Looping', slug: 'looping' },
             { label: 'Rendering a flow', slug: 'runtime' },
+            { label: 'Drift', slug: 'drift' },
           ],
         },
       ],
