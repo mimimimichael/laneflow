@@ -233,10 +233,25 @@ describe('drift holds', () => {
     await wait(30)
     const held = flow.inspect().cells[0]?.offset ?? 0
     for (let i = 0; i < 8; i++) {
-      root.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }))
+      root.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', screenX: i }))
       await wait(100)
     }
     expect(flow.inspect().cells[0]?.offset ?? 0).toBe(held)
+  })
+
+  it('ignores pointer moves without movement, which browsers send when content moves', async () => {
+    const { flow, root } = mount({
+      drift: { speed: 300, idle: 50, easing: 1, maxHold: 200 },
+    })
+    await wait(100)
+    root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await wait(30)
+    const held = flow.inspect().cells[0]?.offset ?? 0
+    for (let i = 0; i < 8; i++) {
+      root.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', screenX: 5 }))
+      await wait(100)
+    }
+    expect(flow.inspect().cells[0]?.offset ?? 0).not.toBe(held)
   })
 })
 

@@ -299,6 +299,19 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       drift.hold(reason, typeof active === 'boolean' ? active : active(event), now())
       animate()
     }
+  // Browsers also send pointer moves when content moves under a resting
+  // cursor; only a changed position is activity.
+  let pointerAt = ''
+  const hover = hold('hover', true)
+  function onPointerMove(event: Event): void {
+    const e = event as PointerEvent
+    if (e.pointerType !== 'mouse') return
+    const at = `${e.screenX},${e.screenY}`
+    if (at === pointerAt) return
+    pointerAt = at
+    hover(event)
+  }
+
   function schedule(): void {
     if (!frame) frame = requestAnimationFrame(render)
   }
@@ -350,7 +363,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       [root, 'pointerenter', hold('hover', true)],
       [root, 'pointerleave', hold('hover', false)],
       // Movement keeps a hover hold alive; a parked cursor lets it expire.
-      [root, 'pointermove', hold('hover', true)],
+      [root, 'pointermove', onPointerMove],
       [root, 'focusin', hold('focus', true)],
       [
         root,

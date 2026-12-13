@@ -82,7 +82,8 @@
     ],
     "Parked mouse cursor": [
       "packages/core/src/drift/drift.test.ts :: ends a hold without activity after maxHold, then waits the idle delay",
-      "packages/core/src/runtime/hardening.browser.test.ts :: lets drift resume after a parked mouse cursor exceeds maxHold"
+      "packages/core/src/runtime/hardening.browser.test.ts :: lets drift resume after a parked mouse cursor exceeds maxHold",
+      "packages/core/src/runtime/hardening.browser.test.ts :: ignores pointer moves without movement, which browsers send when content moves"
     ],
     "Active hover": [
       "packages/core/src/drift/drift.test.ts :: keeps holds while there is activity",
