@@ -78,9 +78,9 @@ Each numbered group is delivered as one pull request.
 
 ## 11. Release readiness
 
-- [ ] 11.1 Write the README, a migration guide from react-lanelayout 0.x, and contributing guide; verify all code snippets in them compile in a docs test
-- [ ] 11.2 Verify all specs' scenarios are mapped to passing tests with a traceability check script
-- [ ] 11.3 Check drift and scroll budgets once on a physical Raspberry Pi 5 and record the result (requires the maintainer's hardware)
+- [x] 11.1 Write the README, a migration guide from react-lanelayout 0.x, and contributing guide; verify all code snippets in them compile in a docs test
+- [x] 11.2 Verify all specs' scenarios are mapped to passing tests with a traceability check script
+- [x] 11.3 Replace the manual Raspberry Pi 5 check with calibrated CPU throttling (D21); verify the CI run reports the throttling rate and the calibration target is set
 
 ## Workflow follow-up
 

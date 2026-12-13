@@ -9,7 +9,7 @@ Performance is part of laneflow's specification, not a goal. Every budget below 
 
 ## Reference conditions
 
-All budgets are measured in Chromium with 4x CPU throttling, which approximates a budget Android phone and a Raspberry Pi 5 class signage player. Before each release, drift and scrolling are also checked once on a physical Raspberry Pi 5.
+All budgets are measured in Chromium on a slowed-down CPU that approximates a budget Android phone or a Raspberry Pi 5 class signage player. CI machines differ from run to run, so a fixed slowdown would not be a fixed speed: every run first times a fixed layout benchmark and then throttles the CPU until that benchmark takes a fixed target time. The throttling rate of each run is reported with its results. The reference is an estimate from typical CI hardware at 4x throttling, not a measurement on a phone or a Pi.
 
 Every scenario runs twice: with the `balanced` placement, where all lanes drift together, and with `round-robin`, where lanes drift at different speeds (here in opposite directions). See [Drift](../drift/) for when each applies.
 

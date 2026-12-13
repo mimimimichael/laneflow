@@ -117,6 +117,29 @@
       }).observe({ type: 'longtask' })
       window.takeLongTasks = () => longTasks.splice(0)
 
+      /**
+       * A fixed amount of layout work, timed in milliseconds. Used to
+       * calibrate CPU throttling, so every run measures on a machine of the
+       * same speed, whatever CPU the CI runner has.
+       */
+      window.benchmark = () => {
+        const list = makeItems(20_000)
+        const start = performance.now()
+        let checksum = 0
+        for (let round = 0; round < 6; round++) {
+          const layout = createLayout({
+            getKey: (item) => item.id,
+            getAspectRatio: (item) => item.ratio,
+            lanes: 5,
+            gap: 8,
+          })
+          layout.setItems(list)
+          layout.setCrossSize(1280 - round)
+          for (let y = 0; y < 2_000_000; y += 5_000) checksum += layout.query(y, y + 800).length
+        }
+        return { time: performance.now() - start, checksum }
+      }
+
       window.scrollFlow = (pixels) => {
         root.scrollTop += pixels
       }

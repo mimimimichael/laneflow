@@ -1,0 +1,368 @@
+{
+  "$comment": "Maps every spec scenario to the tests that verify it: 'path :: test title', 'ci:<package script>' for checks that run as their own CI step, or 'manual:<task>' for checks on hardware. scripts/traceability.test.ts keeps this file complete and correct.",
+  "accessibility": {
+    "User pauses drift": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: pauses drift for good with the ready-made pause button",
+      "e2e/docs.spec.ts :: drifts lanes in opposite directions and pauses with the button"
+    ],
+    "Tabbing through items": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: tabs through items in item order, bringing each into view",
+      "packages/core/src/runtime/a11y.browser.test.ts :: tabs through focusable content inside items, then on to the next item",
+      "packages/core/src/runtime/a11y.browser.test.ts :: lets focus leave the flow after the last item",
+      "packages/core/src/runtime/a11y.browser.test.ts :: does not trap focus in a looping flow"
+    ],
+    "Screen reader reading order": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: keeps document order equal to item order, also with drifting lanes",
+      "packages/core/src/runtime/a11y.browser.test.ts :: exposes a labelled feed of articles with positions"
+    ],
+    "Loading more items": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: marks the feed busy while more items load"
+    ],
+    "Looped repetition": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: exposes every item only once and hides loop repetitions"
+    ],
+    "Accessibility test run": [
+      "e2e/a11y.spec.ts :: has no accessibility violations"
+    ]
+  },
+  "debug-overlay": {
+    "Debug enabled": [
+      "packages/core/src/debug/overlay.browser.test.ts :: draws over the viewport and is hidden from assistive technology"
+    ],
+    "Toggle debug": [
+      "packages/core/src/debug/overlay.browser.test.ts :: does not move or resize anything",
+      "e2e/docs.spec.ts :: counts impressions, jumps to a product and toggles the debug overlay"
+    ],
+    "Production bundle without debug": [
+      "scripts/bundle.test.ts :: keeps the debug overlay out of the main entry point"
+    ]
+  },
+  "drift": {
+    "Opposite lanes": [
+      "packages/core/src/drift/drift.test.ts :: moves opposite lanes by their own speeds",
+      "packages/core/src/runtime/drift.browser.test.ts :: moves opposite lanes in opposite directions at their own speeds"
+    ],
+    "Opposite lanes running for days": [
+      "packages/core/src/layout/strips.test.ts :: keeps opposite lanes covered after a week at 40 px/s without storing anything",
+      "perf/perf.spec.ts :: memory stays flat over an accelerated week of looping drift"
+    ],
+    "Same speed everywhere": [
+      "packages/core/src/drift/drift.test.ts :: knows when lanes move as one",
+      "packages/core/src/runtime/drift.browser.test.ts :: keeps placement bounded while all lanes drift far in the same direction"
+    ],
+    "Touch during drift": [
+      "packages/core/src/drift/drift.test.ts :: stops within one frame on interaction and keeps the content where it was",
+      "packages/core/src/runtime/drift.browser.test.ts :: stops within one frame when touched and keeps the content in place"
+    ],
+    "Resume after idle delay": [
+      "packages/core/src/drift/drift.test.ts :: resumes after the idle delay, smoothly",
+      "packages/core/src/runtime/drift.browser.test.ts :: resumes smoothly after the idle delay"
+    ],
+    "Paused by the host app": [
+      "packages/core/src/drift/drift.test.ts :: stays paused by the host past the idle delay until resumed",
+      "packages/core/src/runtime/drift.browser.test.ts :: stays paused by the app past the idle delay until resumed"
+    ],
+    "Reduced motion preference": [
+      "packages/core/src/drift/drift.test.ts :: is off under reduced motion unless the app opts in",
+      "packages/core/src/runtime/drift.browser.test.ts :: stays off under reduced motion unless the app opts in"
+    ]
+  },
+  "framework-bindings": {
+    "Layout in a non-browser environment": [
+      "docs/src/snippets/compute-layout.test.ts :: the computeLayout docs example produces the documented values"
+    ],
+    "Vanilla usage": [
+      "e2e/docs.spec.ts :: renders a virtualized flow with plain JavaScript"
+    ],
+    "Adding a new binding": [
+      "scripts/bindings.test.ts :: bindings use only the public entry points of laneflow"
+    ],
+    "Supported React versions": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: runs against the React major of this project"
+    ],
+    "React strict mode": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: works in StrictMode: one runtime, one end request, no doubled drift"
+    ],
+    "React server rendering": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: renders on the server and hydrates without errors or layout shift",
+      "e2e/react.spec.ts :: hydrates without errors and without moving the items"
+    ],
+    "Remounts do not repeat load requests": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: works in StrictMode: one runtime, one end request, no doubled drift",
+      "e2e/react.spec.ts :: recovers when the user retries"
+    ],
+    "Props change without a restart": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: keeps one runtime when accessors and callbacks change identity on every render"
+    ],
+    "Framework removes its own server markup": [
+      "packages/core/src/runtime/flow.browser.test.ts :: leaves server content alone and renders into its own content element"
+    ]
+  },
+  "impressions": {
+    "Product seen long enough": [
+      "packages/core/src/impressions/impressions.test.ts :: reports an item that is half visible for 1.2 seconds exactly once",
+      "packages/core/src/runtime/features.browser.test.ts :: reports items that stay visible long enough, once each"
+    ],
+    "Product only flashes by": [
+      "packages/core/src/impressions/impressions.test.ts :: does not report an item that only flashes by",
+      "packages/core/src/runtime/features.browser.test.ts :: does not report items that only flash by"
+    ],
+    "Item stays visible": [
+      "packages/core/src/impressions/impressions.test.ts :: reports one impression for a long visible period, not one per second"
+    ],
+    "Item seen again after looping": [
+      "packages/core/src/impressions/impressions.test.ts :: marks loop repetitions",
+      "packages/core/src/runtime/features.browser.test.ts :: marks loop repetitions"
+    ],
+    "Background tab": [
+      "packages/core/src/impressions/impressions.test.ts :: counts nothing while the document is hidden",
+      "packages/core/src/runtime/features.browser.test.ts :: counts nothing while the document is hidden"
+    ]
+  },
+  "infinite-loading": {
+    "Approaching the end": [
+      "packages/core/src/runtime/flow.browser.test.ts :: requests once when the end comes within the threshold",
+      "packages/core/src/runtime/drift.browser.test.ts :: asks for more items when drift reaches the end"
+    ],
+    "Scrolling back and forth near the end": [
+      "packages/core/src/runtime/flow.browser.test.ts :: makes only one request while the user scrolls back and forth"
+    ],
+    "Leaving the end": [
+      "packages/core/src/runtime/flow.browser.test.ts :: makes only one request while the user scrolls back and forth",
+      "packages/core/src/runtime/flow.browser.test.ts :: allows the next request after a rejected one"
+    ],
+    "Last page loaded": [
+      "packages/core/src/runtime/flow.browser.test.ts :: stops requesting once the source is exhausted",
+      "e2e/react.spec.ts :: loads pages from the API while scrolling and stops when it is empty"
+    ]
+  },
+  "item-sizing": {
+    "Vertical lane, ratio only": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Vertical lane, ratio only"
+    ],
+    "Horizontal lane, ratio only": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Horizontal lane, ratio only"
+    ],
+    "Vertical product tile with caption": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Vertical product tile with caption"
+    ],
+    "Lane width changes": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Lane width changes"
+    ],
+    "Horizontal lane with extra size": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Horizontal lane with extra size"
+    ],
+    "Zero, negative or non-numeric ratio": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Non-numeric ratio from untyped data",
+      "packages/core/src/layout/layout.property.test.ts :: produces finite positions for arbitrary, including invalid, input"
+    ],
+    "Negative extra size": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Negative extra size"
+    ],
+    "Long lane": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Long lane"
+    ]
+  },
+  "lane-layout": {
+    "Switch from vertical to horizontal": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Switch from vertical to horizontal"
+    ],
+    "Container grows past a breakpoint": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Container grows past a breakpoint"
+    ],
+    "No breakpoint matches": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: No breakpoint matches"
+    ],
+    "Gap between items": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Gap between items",
+      "packages/core/src/layout/layout.property.test.ts :: never overlaps items, keeps exact gaps and stays inside the content"
+    ],
+    "Even distribution": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Even distribution"
+    ],
+    "Determinism": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Determinism",
+      "packages/core/src/layout/layout.property.test.ts :: is deterministic and keeps lanes for any size within the same lane range"
+    ],
+    "Lane assignment": [
+      "packages/core/src/layout/strips.test.ts :: puts slot s into lane s mod lanes, stacked with exact gaps"
+    ],
+    "Far position": [
+      "packages/core/src/layout/strips.test.ts :: reaches positions far away without placing anything in between"
+    ],
+    "Resize within a breakpoint": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Resize within a breakpoint"
+    ],
+    "Resize across a breakpoint": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Resize across a breakpoint"
+    ],
+    "Two items, five lanes": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Two items, five lanes"
+    ],
+    "Empty item list": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Empty item list"
+    ],
+    "Next page loaded": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Next page loaded",
+      "packages/core/src/layout/layout.property.test.ts :: appending in any number of steps equals laying out all items at once",
+      "packages/core/src/layout/strips.test.ts :: places the same as a fresh layout, however items arrive and ranges are queried"
+    ]
+  },
+  "looping": {
+    "End of a 500-item catalog": [
+      "packages/core/src/layout/looping.test.ts :: Scenario: End of a 500-item catalog",
+      "e2e/docs.spec.ts :: loads more items and then loops endlessly"
+    ],
+    "Page scrolling limits user loop to forward": [
+      "packages/core/src/runtime/drift.browser.test.ts :: stops the page at its top while lanes drifting backward keep looping"
+    ],
+    "Lane drifting backward": [
+      "packages/core/src/layout/looping.test.ts :: Scenario: Lane drifting backward",
+      "packages/core/src/runtime/drift.browser.test.ts :: loops lanes drifting backward seamlessly"
+    ],
+    "Source still has pages": [
+      "packages/core/src/layout/looping.test.ts :: Scenario: Source still has pages"
+    ],
+    "Screen running for a week": [
+      "packages/core/src/layout/looping.test.ts :: Scenario: Screen running for a week (simulated)",
+      "perf/perf.spec.ts :: memory stays flat over an accelerated week of looping drift"
+    ],
+    "Same item visible twice": [
+      "packages/core/src/layout/looping.test.ts :: Scenario: Same item visible twice"
+    ]
+  },
+  "performance": {
+    "Automated measurement": [
+      "ci:test:perf",
+      "perf/perf.spec.ts :: Emulation.setCPUThrottlingRate"
+    ],
+    "Five drifting lanes": [
+      "perf/perf.spec.ts :: five drifting lanes with 10,000 items drop no frame and run no long task"
+    ],
+    "1,000 versus 100,000 items": [
+      "perf/perf.spec.ts :: per-frame cost does not grow from 1,000 to 100,000 items",
+      "packages/core/src/layout/window.test.ts :: has a per-query cost independent of the item count"
+    ],
+    "Placements": [
+      "perf/perf.spec.ts :: placement: 'balanced'",
+      "perf/perf.spec.ts :: placement: 'round-robin'"
+    ],
+    "Script time per frame": [
+      "perf/perf.spec.ts :: per-frame cost does not grow from 1,000 to 100,000 items"
+    ],
+    "First screen of a 100,000 item flow": [
+      "perf/perf.spec.ts :: the first screen of 100,000 items takes under 4 ms of layout work",
+      "packages/core/src/layout/strips.test.ts :: measures only the items the first screen needs",
+      "packages/core/src/layout/window.test.ts :: places lazily: a query near the start does not place the whole list"
+    ],
+    "Next page arrives while drifting": [
+      "perf/perf.spec.ts :: appending 1,000 items while drifting takes under 8 ms and drops no frame"
+    ],
+    "Size report": [
+      "ci:size"
+    ],
+    "Outlier": [
+      "ci:size",
+      "ci:check:packages"
+    ],
+    "Flow without the debug overlay": [
+      "scripts/bundle.test.ts :: keeps the debug overlay out of the main entry point"
+    ],
+    "Soak test": [
+      "perf/perf.spec.ts :: memory stays flat over an accelerated week of looping drift"
+    ],
+    "Different runner hardware": [
+      "perf/perf.spec.ts :: async function calibrate",
+      "ci:test:perf"
+    ]
+  },
+  "programmatic-scroll": {
+    "Scroll to a loaded item": [
+      "packages/core/src/runtime/features.browser.test.ts :: aligns an item by key to the start of the viewport",
+      "packages/core/src/runtime/features.browser.test.ts :: supports center, end and nearest alignment and indices"
+    ],
+    "Smooth motion with reduced motion preference": [
+      "packages/core/src/runtime/features.browser.test.ts :: scrolls smoothly, and instantly under reduced motion"
+    ],
+    "Index beyond loaded items": [
+      "packages/core/src/runtime/features.browser.test.ts :: reports unknown or unloaded targets and stays put"
+    ],
+    "Scroll to item while drifting": [
+      "packages/core/src/runtime/features.browser.test.ts :: pauses drift like user input, and resumes after the idle delay"
+    ]
+  },
+  "server-rendering": {
+    "Crawler without JavaScript": [
+      "packages/core/src/server/server.test.ts :: puts the first items with their content and links into the HTML, in item order",
+      "e2e/docs.spec.ts :: shows the first items laid out in lanes without JavaScript",
+      "e2e/react.spec.ts :: is in the HTML before any script runs"
+    ],
+    "Unknown container size on the server": [
+      "packages/core/src/server/server.test.ts :: emits one container query per lane range and no motion",
+      "packages/core/src/server/server.browser.test.ts :: positions items exactly like the client layout"
+    ],
+    "Hydration": [
+      "packages/core/src/server/server.browser.test.ts :: takes over server items without moving them",
+      "e2e/docs.spec.ts :: takes over without moving the server-rendered items"
+    ],
+    "Drift configured": [
+      "packages/core/src/server/server.browser.test.ts :: stays still without the runtime, even with drift configured"
+    ]
+  },
+  "user-scroll": {
+    "Scroll while lanes have drifted apart": [
+      "packages/core/src/runtime/drift.browser.test.ts :: pauses on user scrolling and keeps the scroll shared by all lanes"
+    ],
+    "Trackpad sideways swipe in vertical mode": [
+      "packages/core/src/runtime/flow.browser.test.ts :: does not handle the wheel for vertical lanes"
+    ],
+    "Resize changes lane count": [
+      "packages/core/src/runtime/flow.browser.test.ts :: keeps the first visible item in place when the lane count changes"
+    ],
+    "Fullscreen horizontal flow with a mouse wheel": [
+      "packages/core/src/runtime/flow.browser.test.ts :: redirects a mouse wheel when the page cannot scroll vertically",
+      "e2e/docs.spec.ts :: scrolls horizontal lanes with the mouse wheel when the page cannot"
+    ],
+    "Horizontal flow embedded in a scrolling page": [
+      "packages/core/src/runtime/flow.browser.test.ts :: leaves the wheel to a page that scrolls vertically"
+    ],
+    "Trackpad sideways swipe": [
+      "packages/core/src/runtime/flow.browser.test.ts :: keeps sideways trackpad swipes native"
+    ],
+    "Zoom gesture": [
+      "packages/core/src/runtime/flow.browser.test.ts :: never touches zoom gestures"
+    ],
+    "Native mode": [
+      "packages/core/src/runtime/flow.browser.test.ts :: never redirects in native mode"
+    ],
+    "Own element": [
+      "packages/core/src/runtime/flow.browser.test.ts :: scrolls only its own element, not the page",
+      "packages/core/src/runtime/flow.browser.test.ts :: moves every lane by the same amount when the user scrolls"
+    ],
+    "Page scrolling": [
+      "packages/core/src/runtime/flow.browser.test.ts :: scrolls the header away and the items with the page",
+      "packages/core/src/runtime/flow.browser.test.ts :: moves every lane by the same amount when the page scrolls"
+    ],
+    "Horizontal lanes with window scrolling": [
+      "packages/core/src/runtime/flow.browser.test.ts :: falls back to self with a warning for horizontal lanes"
+    ],
+    "Banner above the flow grows": [
+      "packages/core/src/runtime/flow.browser.test.ts :: keeps the rendered items matching the viewport when a banner above grows"
+    ]
+  },
+  "virtualization": {
+    "Large list": [
+      "packages/core/src/runtime/flow.browser.test.ts :: renders only items near the viewport for 100,000 items"
+    ],
+    "Lanes drifted apart": [
+      "packages/core/src/runtime/drift.browser.test.ts :: unmounts what leaves the view in one lane while other lanes keep theirs"
+    ],
+    "Scrolling a long list": [
+      "perf/perf.spec.ts :: per-frame cost does not grow from 1,000 to 100,000 items",
+      "packages/core/src/layout/window.test.ts :: has a per-query cost independent of the item count"
+    ],
+    "Focus scrolls out of view": [
+      "packages/core/src/runtime/flow.browser.test.ts :: keeps a focused item mounted after it leaves the viewport"
+    ]
+  }
+}

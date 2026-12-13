@@ -1,0 +1,62 @@
+---
+title: Migrating from react-lanelayout
+description: Move from react-lanelayout 0.1 to laneflow, prop by prop.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import after from '../../snippets/migration-after.tsx?raw'
+
+laneflow is the successor of react-lanelayout. The core idea is the same: items keep their aspect ratio and fill lanes. Everything around it is new: the layout is computed by a framework-free core, only visible items exist in the DOM, flows can loop endlessly and drift on their own, and React is one binding among several.
+
+## Before and after
+
+react-lanelayout 0.1:
+
+```jsx
+import LaneLayout from 'react-lanelayout'
+
+const items = photos.map((photo) => ({
+  key: photo.id,
+  ratio: photo.width / photo.height,
+  itemProps: photo,
+}))
+
+<div style={{ position: 'relative', height: 600 }}>
+  <LaneLayout
+    items={items}
+    itemRenderer={Photo}
+    lanes={{ vertical: { 0: 1, 480: 2, 720: 3 }, horizontal: { 0: 1, 480: 2 } }}
+    gutter={16}
+    autoScroll={2}
+    onEnd={loadMore}
+  />
+</div>
+```
+
+laneflow:
+
+<Code code={after} lang="tsx" title="migration-after.tsx" />
+
+## Prop by prop
+
+| react-lanelayout | laneflow | Notes |
+| --- | --- | --- |
+| `items` of `{ key, ratio, itemProps }` | `items` of your own objects, with `getKey` and `getAspectRatio` | No wrapping: pass your data as it is and tell laneflow how to read it. |
+| `itemRenderer={Photo}` | `children={(photo, info) => <Photo {...photo} />}` | A function instead of a component, with the item and its cell info (`index`, `lane`, `width`, `height`, ...). |
+| `lanes={{ vertical, horizontal }}` | `lanes={{ 0: 1, 480: 2, 720: 3 }}` | One breakpoint map for the current direction: minimum width (or height, for horizontal lanes) to lane count. |
+| `horizontal` | `direction="horizontal"` | |
+| `gutter` (default 16) | `gap` (default 16) | |
+| `outerGutter` (default `true`) | `padding` (default 0) | Set `padding` to your old `gutter` to keep the space around the items. |
+| `onEnd` | `onEndReached` and `exhausted` | Return a promise: while it runs, nothing else is requested, and a rejection allows the next request. Set `exhausted` once there is nothing more. |
+| `autoScroll={n}` (pixels per frame) | `drift={{ speed: n * 60 }}` (pixels per second) | Drift is independent of the frame rate, pauses while people interact, respects reduced motion, and can loop endlessly with `loop`. |
+| wheel capture in horizontal mode | `wheel` (default `'auto'`) | A vertical wheel scrolls horizontal lanes sideways when nothing around the flow scrolls vertically; `'horizontal'` always redirects it, as react-lanelayout did. See [Rendering a flow](../runtime/). |
+| `debug` | `attachDebugOverlay` from `laneflow/debug` | See [Impressions, scroll-to and debugging](../tools/). |
+| hovered item `z-index` | not needed | Cells never overlap. Style hover states with CSS. |
+
+## New things to know
+
+- **Extra size per item.** A caption below an image has a fixed height, whatever the image's format. Return it from `getExtra` and laneflow adds it to the item's main size. See [Concepts](../concepts/).
+- **Positioning.** As before, the flow fills its nearest positioned parent. Give that parent a size.
+- **Server rendering.** The first items can be rendered on the server and are taken over without a shift. See [Server rendering](../server-rendering/).
+- **Accessibility.** The flow is a feed with articles, keyboard navigation and a pause control for drift. Pass a `label`. See [Accessibility](../accessibility/).
+- **React 18 and 19.** react-lanelayout was a React 16 class component; laneflow's binding supports React 18 and 19, StrictMode included.

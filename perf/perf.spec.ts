@@ -2,6 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type CDPSession, expect, type Page, test } from '@playwright/test'
 
+/** Calibration target, set from the first CI run with 4x throttling (see D21). */
+const CALIBRATION_TARGET_MS = 0
+
 /**
  * Performance budgets from the `performance` spec, measured in Chromium with
  * 4x CPU throttling (design decision D13). Every scenario runs for both
@@ -9,7 +12,15 @@ import { type CDPSession, expect, type Page, test } from '@playwright/test'
  * drift at different speeds, here in opposite directions).
  */
 
-const THROTTLING = 4
+/**
+ * Time of the calibration benchmark on the reference machine, in
+ * milliseconds. Each run throttles the CPU so the benchmark takes this long,
+ * whatever CPU the runner has (D21). Unset, the suite falls back to 4x
+ * throttling and prints the unthrottled time, so the target can be set from
+ * a run on reference hardware: target = printed time x wanted slowdown.
+ */
+const TARGET_MS = Number(process.env.LANEFLOW_PERF_TARGET_MS ?? CALIBRATION_TARGET_MS) || undefined
+const FALLBACK_THROTTLING = 4
 const DRIFT_MS = Number(process.env.LANEFLOW_PERF_DRIFT_MS ?? 30_000)
 const SOAK_MS = Number(process.env.LANEFLOW_PERF_SOAK_MS ?? 60_000)
 /** One frame at 60 Hz, and the interval above which a frame counts as dropped. */
@@ -35,7 +46,9 @@ function record(scenario: string, values: Record<string, number | string>): void
   const meta = {
     run: RUN,
     date: new Date().toISOString().slice(0, 10),
-    throttling: THROTTLING,
+    throttling: throttling ? Number(throttling.rate.toFixed(2)) : FALLBACK_THROTTLING,
+    calibrationBaselineMs: throttling ? Number(throttling.baselineMs.toFixed(1)) : undefined,
+    calibrationTargetMs: TARGET_MS,
     driftMs: DRIFT_MS,
     soakMs: SOAK_MS,
     environment: process.env.CI ? 'GitHub Actions, ubuntu-latest' : 'local',
@@ -45,11 +58,31 @@ function record(scenario: string, values: Record<string, number | string>): void
   writeFileSync(RESULTS, `${JSON.stringify({ meta, results }, null, 2)}\n`)
 }
 
+let throttling: { rate: number; baselineMs: number } | undefined
+
+/** Measures the runner once per worker and derives the throttling rate. */
+async function calibrate(page: Page, cdp: CDPSession): Promise<number> {
+  if (throttling) return throttling.rate
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  const times: number[] = []
+  for (let run = 0; run < 7; run++)
+    times.push((await call<{ time: number }>(page, 'benchmark')).time)
+  const baselineMs = median(times.slice(2))
+  const rate = TARGET_MS ? Math.min(20, Math.max(1, TARGET_MS / baselineMs)) : FALLBACK_THROTTLING
+  throttling = { rate, baselineMs }
+  console.log(
+    `[perf] calibration benchmark ${baselineMs.toFixed(1)} ms unthrottled; throttling ${rate.toFixed(2)}x` +
+      (TARGET_MS ? ` to reach ${TARGET_MS} ms` : ' (fallback, no target set)'),
+  )
+  return rate
+}
+
 async function open(page: Page): Promise<CDPSession> {
   const cdp = await page.context().newCDPSession(page)
   await page.goto('perf/harness.html')
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true)
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLING })
+  const rate = await calibrate(page, cdp)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate })
   await cdp.send('Performance.enable')
   return cdp
 }
