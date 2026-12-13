@@ -8,7 +8,7 @@ Each numbered group is delivered as one pull request.
 - [x] 1.2 Set up the pnpm workspace with `packages/core`, `packages/react`, `docs/` and `examples/`; verify `pnpm install` succeeds from a clean clone
 - [x] 1.3 Configure TypeScript (strict), tsdown (ESM only), Biome, Vitest (node + browser mode for Chromium, Firefox, WebKit) and Playwright; verify `pnpm build`, `pnpm lint`, `pnpm test` and `pnpm typecheck` pass on an empty placeholder export
 - [x] 1.4 Add publint, arethetypeswrong and size-limit with the budgets from the performance spec; verify a build fails when a budget is artificially lowered
-- [ ] 1.5 Add GitHub Actions CI running lint, typecheck, unit, browser, e2e and package checks on every pull request; verify a green run on the PR
+- [x] 1.5 Add GitHub Actions CI running lint, typecheck, unit, browser, e2e and package checks on every pull request; verify a green run on the PR
 - [x] 1.6 Add Changesets and a release workflow with npm provenance (publishing stays disabled until the npm scope is decided); verify `pnpm changeset status` works
 - [x] 1.7 Scaffold the Astro Starlight docs site with a GitHub Pages deploy workflow and an empty "Concepts" page carrying the mental model and vocabulary (D8); verify the site builds and the page renders
 
