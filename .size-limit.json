@@ -31,5 +31,12 @@
     "ignore": ["laneflow", "react", "react-dom"],
     "limit": "3 kB",
     "gzip": true
+  },
+  {
+    "name": "laneflow-vue (binding only)",
+    "path": "packages/vue/dist/index.js",
+    "ignore": ["laneflow", "vue"],
+    "limit": "3 kB",
+    "gzip": true
   }
 ]

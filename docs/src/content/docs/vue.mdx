@@ -1,0 +1,91 @@
+---
+title: Vue
+description: The LaneFlow component for Vue 3.5 and later, with slots, listeners, server rendering and KeepAlive.
+---
+
+import VueStorefront from '../../components/VueStorefront.vue'
+
+`laneflow-vue` wraps the runtime in one component for Vue 3.5 and later. You render each item in the default slot; the runtime decides which items exist in the DOM, where they go and when to load more.
+
+<div class="not-content">
+  <VueStorefront client:load />
+</div>
+
+This demo was rendered on the server with its first 12 products and taken over in the browser without moving them. Scroll down and more products load until the catalog is exhausted.
+
+```vue
+<script setup lang="ts">
+import { LaneFlow } from 'laneflow-vue'
+
+const props = defineProps<{ products: Product[]; exhausted: boolean }>()
+const emit = defineEmits<{ more: [] }>()
+</script>
+
+<template>
+  <div style="position: relative; height: 560px">
+    <LaneFlow
+      label="Products"
+      :items="products"
+      :get-key="(product) => product.id"
+      :get-aspect-ratio="(product) => product.ratio"
+      :get-extra="() => 56"
+      :lanes="{ 0: 2, 640: 3, 960: 4 }"
+      :gap="12"
+      :exhausted="exhausted"
+      @end-reached="emit('more')"
+    >
+      <template #default="{ item, info }">
+        <ProductTile :product="item" :width="info.width" />
+      </template>
+    </LaneFlow>
+  </div>
+</template>
+```
+
+The flow fills its nearest positioned parent and scrolls inside it, so give that parent a size. Every option of `createLaneFlow` is a prop with the same name, written in kebab case in templates; see [Rendering a flow](../runtime/). The default slot replaces `render`: it gets the `item` and its `info`, with the item's `index`, `lane`, `slot`, `cycle` and its `width` and `height` in pixels.
+
+## Listeners
+
+`@end-reached`, `@impression` and `@warning` receive what the runtime's `onEndReached`, `onImpression` and `onWarning` receive. Return a promise from `@end-reached`: while it runs, the flow is busy and asks for nothing else, and if it rejects, the flow asks again on the next scroll or resize.
+
+```vue
+<LaneFlow :items="photos" @end-reached="({ signal }) => loadPage(signal)">
+```
+
+Without a `@warning` listener, warnings go to the console in development.
+
+## Props that change
+
+Change any prop at any time. The component passes only what changed to the runtime, so it never starts over:
+
+- **Accessors and listeners** may be new functions on every render. The runtime always calls the latest one. Each item is measured once, though: when the ratio of an item changes, give it a new key or pass a new `items` array.
+- **Objects** (`lanes`, `drift`, `impressions`, `announce`) are compared by value, so inline objects are fine.
+- **`items`** is compared by identity. Append by assigning a new array that starts with the old items; the flow keeps its scroll position.
+
+To start over, for example with another category, give the component a new `key`.
+
+## Template ref
+
+```vue
+<script setup lang="ts">
+import { LaneFlow, type LaneFlowExposed } from 'laneflow-vue'
+import { useTemplateRef } from 'vue'
+
+const flow = useTemplateRef<LaneFlowExposed>('flow')
+const show = (key: string) => flow.value?.scrollTo({ key }, { align: 'center' })
+</script>
+
+<template>
+  <LaneFlow ref="flow" v-bind="options"><!-- … --></LaneFlow>
+</template>
+```
+
+The ref has `pause`, `resume`, `paused`, `scrollTo`, `getAnchor` and `inspect`, the same as the runtime; see [Impressions, scroll-to and debugging](../tools/). Save `getAnchor()` when the user leaves and pass it as `initial-anchor` when the page mounts again with the same items.
+
+## KeepAlive
+
+Inside `<KeepAlive>`, the flow stops while it is hidden and comes back at the item the user was reading. A load request that was still running when the flow was hidden is not repeated.
+
+## Server rendering
+
+The component renders its first `server-count` items (default 24) on the server, laid out by CSS for every lane count, so the page shows the right layout before any script runs. After hydration the runtime takes over without moving them, and Vue reports no hydration mismatch. Give each flow on a page its own `id` to scope its server CSS. See [Server rendering](../server-rendering/) for how the layout matches.

@@ -238,6 +238,25 @@
     "Server-rendered element": [
       "packages/core/src/element/element.browser.test.ts :: takes over server cells without moving them",
       "packages/core/src/server/server.test.ts :: renders the root as a custom element when given a tag name"
+    ],
+    "Slot content in visible cells": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: renders the slot into the visible cells only"
+    ],
+    "Vue props change without a restart": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: keeps one runtime when accessors and listeners change identity on every render"
+    ],
+    "Listeners for callbacks": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: calls listeners and waits for the promise returned from @end-reached"
+    ],
+    "Vue exposed handle": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: exposes pause, resume, scrollTo, getAnchor and inspect through a template ref"
+    ],
+    "Vue server rendering": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: renders on the server and hydrates without mismatch or layout shift"
+    ],
+    "Vue unmount": [
+      "packages/vue/src/LaneFlow.browser.test.ts :: stops the runtime and leaves no cells behind on unmount",
+      "packages/vue/src/LaneFlow.browser.test.ts :: comes back from KeepAlive at the reading position without repeating the end request"
     ]
   },
   "impressions": {
@@ -580,7 +599,8 @@
   "scroll-restore": {
     "Back navigation": [
       "packages/core/src/runtime/hardening.browser.test.ts :: restores the same item at the same offset in a new flow",
-      "packages/react/src/LaneFlow.browser.test.tsx :: saves the reading position through ref and restores it with initialAnchor"
+      "packages/react/src/LaneFlow.browser.test.tsx :: saves the reading position through ref and restores it with initialAnchor",
+      "packages/core/src/runtime/hardening.browser.test.ts :: restores a position at the very end of the content"
     ],
     "Item no longer loaded": [
       "packages/core/src/runtime/hardening.browser.test.ts :: starts at the first item when the key is not loaded"

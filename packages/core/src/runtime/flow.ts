@@ -811,6 +811,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const slot = slotOfKey(key, hint, near)
     const rect = slot === undefined ? undefined : layout.getRect(slot)
     if (!rect) return false
+    // Place what the view will show, so the content is tall enough for the
+    // position: the estimated size of unplaced items could cut it short.
+    const start = mainStart(rect) - offset
+    layout.query(start, start + viewSize())
     resize()
     setPos(domStart(rect) - offset)
     return true

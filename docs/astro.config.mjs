@@ -1,5 +1,6 @@
 import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
+import vue from '@astrojs/vue'
 import { defineConfig } from 'astro/config'
 
 export default defineConfig({
@@ -33,6 +34,7 @@ export default defineConfig({
           label: 'Frameworks',
           items: [
             { label: 'React', slug: 'react' },
+            { label: 'Vue', slug: 'vue' },
             { label: 'Web Component', slug: 'web-component' },
           ],
         },
@@ -43,5 +45,6 @@ export default defineConfig({
       ],
     }),
     react(),
+    vue(),
   ],
 })
