@@ -1,4 +1,8 @@
 ---
+// Imported here, not in the script: CSS from a client script can end up in a
+// chunk that only another page's island links.
+import 'laneflow-example-vanilla/demo.css'
+
 /**
  * A live demo of `<lane-flow>`: the element configured by attributes,
  * products loaded through `laneflow-end-reached`, and a pause button.
@@ -22,7 +26,6 @@
 </div>
 
 <script>
-  import 'laneflow-example-vanilla/demo.css'
   import { createPauseButton } from 'laneflow'
   import { defineLaneFlow, type LaneFlowElement } from 'laneflow/element'
   import { fetchPage, tile } from 'laneflow-example-vanilla/demo'

@@ -3,6 +3,7 @@
  * The product flow rendered at build time with laneflow/server, then taken
  * over by the client runtime. Works without JavaScript.
  */
+import 'laneflow-example-vanilla/demo.css'
 import { renderToHtml } from 'laneflow/server'
 import { catalogOptions, fetchPage, tile } from 'laneflow-example-vanilla/demo'
 
@@ -28,7 +29,6 @@ const html = renderToHtml(
 </laneflow-ssr-demo>
 
 <script>
-  import 'laneflow-example-vanilla/demo.css'
   import { createDemo } from 'laneflow-example-vanilla/demo'
 
   class LaneflowSsrDemo extends HTMLElement {

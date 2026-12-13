@@ -13,6 +13,8 @@ const pages = [
   'tools/',
   'server-rendering/',
   'react/',
+  'vue/',
+  'web-component/',
   'performance/',
   'migration/',
 ]
