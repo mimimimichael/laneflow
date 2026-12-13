@@ -159,6 +159,17 @@ Alternatives considered:
 
 In a looping flow the difference between the two placements is not visible; in a finite list, round-robin lanes may end at different heights.
 
+### D18: Bindings after v1, in a fixed order; nothing is published yet
+v1 ships the React binding only. After v1, bindings follow in this order, confirmed by the maintainer:
+
+1. A Web Component (`<lane-flow>`), the cheapest way to cover Angular, Lit, Astro, CMS templates and plain HTML, and likely the most common path for unattended screens.
+2. Vue 3 and Svelte 5, both with server rendering (Nuxt, SvelteKit), which storefronts need.
+3. Solid, a native Angular binding and others only on concrete demand; Preact is expected to work through `preact/compat` with the React binding.
+
+Each binding is planned as its own OpenSpec change after v1. The cost of a binding is not its code (the React binding is 1.65 kB gzip) but its tests, server rendering and docs examples per framework.
+
+Nothing is published to npm until the maintainer decides; the npm scope stays open until then.
+
 ## Risks / Trade-offs
 
 - [Seamless looping plus coordinate rebasing is the hardest part of the engine] → Built and tested in the core first with property-based tests; long-running soak test in a real browser.
@@ -170,5 +181,5 @@ In a looping flow the difference between the two placements is not visible; in a
 ## Pending Decisions
 
 These are still under discussion with the maintainer and will be recorded as their own decisions:
-- npm scope and package layout.
+- npm scope and package layout (deferred by the maintainer, see D18).
 - Further feature wishes from the maintainer, each evaluated for complexity.
