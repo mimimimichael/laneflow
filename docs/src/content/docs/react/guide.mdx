@@ -1,0 +1,201 @@
+---
+title: React guide
+description: Every laneflow feature with the React component, from loading and looping to drift, server rendering, accessibility and impressions.
+sidebar:
+  label: Guide
+---
+
+import { Code } from '@astrojs/starlight/components'
+import backNavigation from '../../../snippets/react/back-navigation.tsx?raw'
+import drift from '../../../snippets/react/drift.tsx?raw'
+import loading from '../../../snippets/react/loading.tsx?raw'
+
+This guide covers every feature of laneflow with React. The plain JavaScript, Vue and Web Component guides follow the same outline, so you find each topic in the same place.
+
+## Setup
+
+```tsx
+import { LaneFlow } from 'laneflow-react'
+
+<div style={{ position: 'relative', height: 600 }}>
+  <LaneFlow items={products} getKey={…} getAspectRatio={…}>
+    {(product, info) => <ProductTile product={product} />}
+  </LaneFlow>
+</div>
+```
+
+The component renders a `div` that fills its **nearest positioned parent** and scrolls inside it: give that parent a size. `className` and `style` go to that `div`. Mounting starts laneflow, unmounting stops it and removes every listener. Props can change at any time; the component passes only what changed and never starts over.
+
+## Items and sizing
+
+```tsx
+<LaneFlow
+  items={products}
+  getKey={(product) => product.sku}
+  getAspectRatio={(product) => product.image.width / product.image.height}
+  getExtra={(product, index, { rem }) => 3.5 * rem} // caption below the image
+  lanes={{ 0: 2, 640: 3, 960: 4 }}
+  gap={12}
+  padding={12}
+  direction="vertical"
+>
+```
+
+- **`getKey`** returns a stable, unique key. Items are measured once per key and cached.
+- **`getAspectRatio`** returns width divided by height. In vertical lanes an item is as wide as the lane and `laneWidth / aspectRatio + extra` tall; in horizontal lanes it is as tall as the lane and `laneHeight × aspectRatio + extra` wide.
+- **`getExtra`** returns pixels that do not scale with the lane, such as a caption or a price. It receives the root font size as `rem`, so text space can grow when people enlarge text; laneflow lays out again when the size changes.
+- **`lanes`** is a count or breakpoints from a minimum container size to a count. The container size is the flow's width for vertical lanes and its height for horizontal lanes. Inline objects are fine: they are compared by value.
+- **`gap`** (default 16) separates lanes and items, **`padding`** (default 0) surrounds the content, **`direction`** is `"vertical"` (default) or `"horizontal"`.
+
+Invalid values never break the layout: a missing ratio counts as `1`, a negative extra as `0`, and in development laneflow warns once per item. See [Layout](../../layout/) for how items are placed and why resizing is calm.
+
+## Rendering items
+
+```tsx
+<LaneFlow {...props} overscan={400}>
+  {(product, info) => (
+    <img src={imageUrl(product, info.width)} alt="" width={info.width} height={info.height} />
+  )}
+</LaneFlow>
+```
+
+`children` is a function from an item and its cell info to React content. laneflow creates one cell element per rendered item, positions and sizes it, and renders your content into it with a portal, before the browser paints. `info` holds the item's `index`, `lane`, `slot`, `cycle`, and the cell's `width` and `height` in pixels.
+
+A cell renders again only when its item, its info or `children` changes. Define `children` outside the component or wrap it in `useCallback`, and appending items renders only the new cells; an inline function is fine too, it just renders every visible cell when the parent renders.
+
+Only items within the viewport plus `overscan` pixels on each side are rendered, however long the list. An item that contains keyboard focus stays mounted while it is out of view, so focus is never lost.
+
+## Loading more
+
+<Code code={loading} lang="tsx" title="Catalog.tsx" />
+
+`onEndReached` fires once when the end of the loaded items comes within `endThreshold` viewports (default 1). It fires again only after the last item changed, so scrolling back and forth near the end makes exactly one request.
+
+- **Return a promise.** While it is pending, the feed is marked busy and nothing else is requested. If it rejects, the next scroll or resize may request again, so show the error and let people retry by scrolling.
+- **`signal`** is an `AbortSignal`. It aborts when `items` is replaced, when `exhausted` is set and when the component unmounts. Pass it to `fetch` so a late page never lands in a filtered list.
+- **`exhausted`** says no more items exist. Requests stop, and with `loop` the flow starts repeating.
+
+## Replacing items
+
+Filters, sorting, edits and deletes are just a new `items` array. An array that starts with the old items appends: the scroll position stays and nothing moves. Any other array replaces the items: the first visible item stays exactly where it is if it is still in the list, otherwise the flow starts at the first item. To start over completely, for example with another category, give the component a new `key`.
+
+## Looping
+
+```tsx
+<LaneFlow {...props} loop exhausted>
+```
+
+With `loop`, the items repeat seamlessly in both directions once `exhausted` is true; until then, the end is a real end and `onEndReached` can load the next page. Each repetition has its own `info.slot` and an `info.cycle` above 0, so the same product can be on screen twice without key conflicts. Repetitions are hidden from screen readers and the tab order, but take clicks. A looping flow has no end, so put footers elsewhere. See [Looping](../../looping/) for the details.
+
+## Drift and pausing
+
+<Code code={drift} lang="tsx" title="Screen.tsx" />
+
+`drift` lets lanes move on their own. `drift` alone (`true`) uses the defaults (30 px/s, all lanes forward, 5 seconds idle delay); an object sets `speed`, per-lane factors in `lanes`, `idle`, `maxHold`, `easing`, `pauseControl`, `engine` and `reducedMotion`, all listed in the [API reference](../api/#drift-options).
+
+- **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
+- **Pause control.** Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2). Call `pause()` and `resume()` on the ref from a button before the flow, as above, and set `pauseControl: 'custom'`; on a screen nobody touches, set `'none'`. Without either, laneflow warns in development.
+- **Reduced motion.** When the system asks for reduced motion, drift stays off, unless you set `reducedMotion: 'ignore'` for an installation where motion is essential.
+- **Placement.** Lanes with different speeds are filled round-robin, so they can drift apart forever while memory stays flat.
+
+Drift runs on the browser's compositor by default, so the main thread stays nearly idle. See [Drift](../../drift/) for how it works.
+
+## Horizontal lanes and the mouse wheel
+
+```tsx
+<LaneFlow {...props} direction="horizontal" lanes={{ 0: 1, 360: 2 }} wheel="auto">
+```
+
+Breakpoints now refer to the flow's height. Most mice scroll only vertically: `wheel` decides what a vertical wheel does over horizontal lanes. `"auto"` (default) scrolls the flow sideways only if nothing around it can scroll vertically, `"native"` never interferes, `"horizontal"` always scrolls sideways. Trackpad swipes and zoom gestures are never touched.
+
+## Scrolling with the page
+
+```tsx
+<LaneFlow {...props} scroller="window">
+```
+
+With `scroller="window"`, the flow is part of the page: it grows with its content and the page scrolls, so headers scroll away and mobile browsers keep their native behavior, such as the collapsing address bar. It supports vertical lanes only; horizontal lanes fall back to `"self"` with a warning. While looping, scrolling back up eventually reaches the top of the flow, because the page content above it sits there.
+
+## Server rendering
+
+```tsx
+<LaneFlow {...props} serverCount={24} id="catalog">
+  {(product) => <ProductTile product={product} />}
+</LaneFlow>
+```
+
+The component renders its first `serverCount` items (default 24) with `renderToString`, `renderToPipeableStream` or a framework such as Next.js, positioned with CSS container queries for every lane count, so the page shows the right layout before any script runs. After hydration laneflow takes over before the first paint, without moving anything, and React reports no hydration mismatch.
+
+- Use the same props on the server and the client.
+- Give each flow on a page its own `id`, so their server CSS does not collide.
+- Set `serverCount={0}` when the data loads on the client anyway.
+
+See [Server rendering](../../server-rendering/) for how the CSS matches the client exactly.
+
+## Accessibility
+
+laneflow makes the flow a `feed` of `article`s in item order, with positions, a busy state while loading, keyboard navigation (Tab, Page Up and Down, Ctrl+Home and End) and focus that is never lost. Your part:
+
+```tsx
+<LaneFlow
+  {...props}
+  label="Products" // name of the feed
+  getLabel={(product) => product.title} // name of each item
+  getExtra={(product, index, { rem }) => 3 * 1.5 * rem} // text space that grows with text size
+  announce // optional: "Loading more items", "20 items loaded", ...
+>
+```
+
+- Add a pause control before any drifting flow (see above).
+- Give images alternative text and links meaningful names in `children`.
+- Translate the announcements with an object: `announce={{ loading, loaded: (count) => …, end, failed }}`.
+
+See [Accessibility](../../accessibility/) for the full list of guarantees and the key table.
+
+## Scroll to an item and back navigation
+
+```tsx
+const flow = useRef<LaneFlowHandle>(null)
+
+flow.current?.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow.current?.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+`align` is `'start'` (default), `'center'`, `'end'` or `'nearest'`. Smooth scrolling becomes instant under reduced motion. `scrollTo` returns `false` and leaves the position unchanged when no loaded item matches; in a looping flow, the nearest repetition is used.
+
+<Code code={backNavigation} lang="tsx" title="Catalog.tsx" />
+
+`getAnchor()` returns the reading position: the key of the first visible item and its offset. Pass it back as `initialAnchor` when the component mounts again with the same items, and the same item appears at the same offset. The prop is read on mount only.
+
+## Impressions
+
+```tsx
+<LaneFlow
+  {...props}
+  onImpression={({ item, key, index, repeat, duration }) =>
+    analytics.track('product_impression', { sku: key, position: index + 1, repeat })
+  }
+  impressions={{ minTime: 1000, minShare: 0.5 }} // the defaults
+>
+```
+
+An item counts when at least `minShare` of it has been visible for `minTime` milliseconds. Each continuous visible period counts once, items that flash by while scrolling do not count, and nothing counts while the page is hidden. `repeat` is true for loop repetitions. Tracking runs only while `onImpression` is set.
+
+## Debugging
+
+```tsx
+import { attachDebugOverlay } from 'laneflow/debug'
+
+useEffect(() => {
+  if (flow.current) return attachDebugOverlay(flow.current)
+}, [])
+```
+
+The overlay draws lanes, gaps, each cell's index and lane, loop repetitions and a minimap of the viewport and overscan. It lives in its own entry point, so it adds nothing to your bundle unless you import it. `flow.current.inspect()` returns the same information as data. Warnings go to `console.warn`, or to your `onWarning`; the [API reference](../api/#warnings) lists every code.
+
+## Specific to React
+
+- **StrictMode.** StrictMode mounts every component twice in development. The component creates one runtime per mount and destroys it on unmount, so there is never a second scroll listener or drift loop. A remount does not repeat a pending `onEndReached` for the same `items`.
+- **Accessors and callbacks** may be new functions on every render; laneflow always calls the latest one, so you need no `useCallback` for them. Each item is measured once, though: when an item's ratio changes, give it a new key or pass a new `items` array.
+- **Objects** (`lanes`, `drift`, `impressions`, `announce`) are compared by value. **`items`** is compared by identity.
+- **`initialAnchor`** and **`serverCount`** are read on mount.

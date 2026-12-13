@@ -1,0 +1,38 @@
+---
+title: Web Component
+description: Quick start for the lane-flow custom element, for plain HTML, CMS templates, signage players and any framework.
+sidebar:
+  label: Quick start
+---
+
+import { Code } from '@astrojs/starlight/components'
+import ElementDemo from '../../../components/ElementDemo.astro'
+import quickStart from '../../../snippets/element/quick-start.ts?raw'
+
+`laneflow/element` is a custom element that wraps laneflow. It needs no framework, so it works in plain HTML, in CMS templates, on signage players that load one script, and inside any framework that renders DOM elements.
+
+<ElementDemo />
+
+The products drift slowly while nobody touches the flow, load page by page through an event, and loop once all are loaded. The button before the flow pauses the motion.
+
+## Install
+
+```sh
+npm install laneflow
+```
+
+The element ships in the `laneflow` package as `laneflow/element`. laneflow is not on npm yet: the package name is a placeholder until the npm scope is decided. Until then, build it from the [repository](https://github.com/mimimimichael/laneflow).
+
+## Your first flow
+
+<Code code={quickStart} lang="ts" title="products.ts" />
+
+`defineLaneFlow()` registers `<lane-flow>`; importing the module alone registers nothing. The flow starts once the element is in the document and has `items`, `getKey`, `getAspectRatio` and `render`. It fills its **nearest positioned parent** and scrolls inside it, so give that parent a size.
+
+Every item needs a stable key, its aspect ratio, and how to render it. laneflow computes every position from the aspect ratio and the lane size, so it never measures the DOM. `getExtra` adds pixels that do not scale, such as a caption.
+
+## Next steps
+
+- The [guide](guide/) covers every feature with the element: loading, looping, drift, server rendering, accessibility, scroll-to, impressions and debugging.
+- The [API reference](api/) lists every property, attribute, event and method.
+- [Concepts](../concepts/) explains the vocabulary in one page.

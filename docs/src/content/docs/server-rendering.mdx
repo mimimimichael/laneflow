@@ -35,6 +35,8 @@ Pass the same layout options on the server and the client: `getKey`, `getAspectR
 
 ## Taking over on the client
 
+The React and Vue components render the server markup themselves and take it over on their own, and the custom element does with `renderToHtml(…, { tagName: 'lane-flow' })`; see the server rendering section of the [React](../react/guide/#server-rendering), [Vue](../vue/guide/#server-rendering) and [Web Component](../web-component/guide/#server-rendering) guides. With plain JavaScript:
+
 ```js
 import { createLaneFlow } from 'laneflow'
 

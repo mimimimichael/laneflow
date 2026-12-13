@@ -1,0 +1,27 @@
+---
+import { inline } from '../data/inline'
+import { warnings } from '../data/options'
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      Object.entries(warnings).map(([code, text]) => (
+        <tr>
+          <td>
+            <code>{code}</code>
+          </td>
+          <td>
+            <Fragment set:html={inline(text)} />
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

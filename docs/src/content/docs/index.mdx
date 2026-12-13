@@ -10,6 +10,23 @@ hero:
       icon: right-arrow
 ---
 
-laneflow places items with known aspect ratios into vertical or horizontal lanes, renders only what is near the viewport, loads more on demand, loops endlessly and lets lanes drift on their own. It renders on the server without layout shift and works with any framework; a React binding is included.
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
 
-laneflow is in active development (0.x). Every behavior is specified in [OpenSpec](https://github.com/mimimimichael/laneflow/tree/main/openspec) and covered by tests. Start with the [Concepts](concepts/), then [Rendering a flow](runtime/).
+laneflow places items with known aspect ratios into vertical or horizontal lanes, renders only what is near the viewport, loads more on demand, loops endlessly and lets lanes drift on their own. It renders on the server without layout shift and works with any framework.
+
+laneflow is in active development (0.x). Every behavior is specified in [OpenSpec](https://github.com/mimimimichael/laneflow/tree/main/openspec) and covered by tests. Pick your framework below, or start with the [Concepts](concepts/).
+
+## Choose your framework
+
+Each track has a quick start, a guide with every feature and a complete API reference, written for that framework.
+
+<CardGrid>
+  <LinkCard title="Plain JavaScript" description="createLaneFlow, for any page or your own binding." href="js/" />
+  <LinkCard title="React" description="The LaneFlow component for React 18 and 19." href="react/" />
+  <LinkCard title="Vue" description="The LaneFlow component for Vue 3.5 and later." href="vue/" />
+  <LinkCard title="Web Component" description="The lane-flow element, for plain HTML and any framework." href="web-component/" />
+</CardGrid>
+
+## For AI agents
+
+Every page is also available as Markdown, and [llms.txt](llms.txt) lists them all. See [Docs for AI agents](agents/).

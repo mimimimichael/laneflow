@@ -16,7 +16,7 @@ pnpm build
 | `packages/core` | Framework-agnostic core and DOM runtime (`laneflow`) |
 | `packages/react` | React binding (`laneflow-react`) |
 | `packages/vue` | Vue binding (`laneflow-vue`) |
-| `docs` | Documentation site (Astro Starlight), with live demos |
+| `docs` | Documentation site (Astro Starlight), with live demos, and its Markdown versions for agents (`docs/agents`) |
 | `examples` | Runnable examples, also used by the docs and the end-to-end tests |
 | `e2e` | End-to-end and accessibility tests against the docs |
 | `perf` | Performance suite |
@@ -30,6 +30,7 @@ pnpm typecheck
 pnpm test              # unit tests in Node
 pnpm test:browser      # runtime and React tests in Chromium, Firefox and WebKit
 pnpm docs:build && pnpm test:e2e   # end-to-end and axe tests against the docs
+pnpm docs:package      # docs as Markdown into packages/*/docs (needs docs:build)
 pnpm test:perf         # performance budgets, Chromium with 4x CPU throttling
 pnpm check:packages    # publint and arethetypeswrong
 pnpm check:changesets  # no major bumps while below 1.0
@@ -47,7 +48,13 @@ CI runs all of these on every pull request.
 - The layout engine has property-based tests (fast-check); prefer an invariant over a single example where you can.
 - Runtime and binding tests run in real browsers, never in jsdom: layout, scrolling and motion cannot be faked.
 - A failing test is fixed, never skipped. A flaky test has a cause; find it.
-- Code in the README and the docs lives in `docs/src/snippets` and is type-checked. The README quotes snippets between `<!-- snippet: path -->` markers, and a test keeps the quotes in sync.
+- Code in the README and the docs lives in `docs/src/snippets` and is type-checked (Vue files are compiled). The README quotes snippets between `<!-- snippet: path -->` markers, and a test keeps the quotes in sync.
+
+## Docs
+
+The docs have one track per framework (plain JavaScript, React, Vue, Web Component), each with a quick start, a guide and an API reference. The guides share one outline, so a feature is documented in all four. Option tables come from `docs/src/data/options.ts`, whose types make a missing option a type error. Shared pages (`How it works`) use framework tabs with `syncKey="framework"`.
+
+Every build also writes a Markdown version of each page, `llms.txt`, `llms-full.txt` and one bundle per framework (`docs/agents`). `AGENTS.md` here is for agents working on laneflow; each package has its own `AGENTS.md` for agents using it.
 
 ## Design decisions with OpenSpec
 

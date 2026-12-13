@@ -1,0 +1,107 @@
+---
+title: Plain JavaScript API
+description: Every option, method and type of createLaneFlow, createPauseButton, laneflow/server and laneflow/debug.
+sidebar:
+  label: API reference
+---
+
+import OptionTable from '../../../components/OptionTable.astro'
+import WarningTable from '../../../components/WarningTable.astro'
+
+## createLaneFlow
+
+```ts
+import { createLaneFlow } from 'laneflow'
+
+function createLaneFlow<T>(root: HTMLElement, options: LaneFlowOptions<T>): LaneFlow<T>
+```
+
+Renders a flow into `root` and returns its handle. `T` is your item type; TypeScript infers it from `items`.
+
+## Options
+
+<OptionTable framework="js" />
+
+### Drift options
+
+The object form of `drift`:
+
+<OptionTable framework="js" of="drift" />
+
+### Impression options
+
+<OptionTable framework="js" of="impressions" />
+
+### Announcements
+
+The object form of `announce`; each text replaces the English default:
+
+<OptionTable framework="js" of="announce" />
+
+## The flow handle
+
+<OptionTable framework="js" of="handle" />
+
+## Cell info
+
+`render` receives the cell element, the item and this object:
+
+<OptionTable framework="js" of="cellInfo" />
+
+## Impression
+
+`onImpression` receives:
+
+<OptionTable framework="js" of="impression" />
+
+## createPauseButton
+
+```ts
+import { createPauseButton } from 'laneflow'
+
+function createPauseButton(
+  flow: { pause(): void; resume(): void; readonly paused: boolean },
+  options?: { pauseLabel?: string; resumeLabel?: string },
+): HTMLButtonElement & { sync(): void }
+```
+
+A button that pauses and resumes drift, labelled with what it does next ("Pause motion", "Resume motion"), at least 24 by 24 pixels. Put it before the flow. Call `sync()` after your code called `pause` or `resume`, so the label follows.
+
+## laneflow/server
+
+```ts
+import { renderServerLayout, renderToHtml } from 'laneflow/server'
+
+function renderToHtml<T>(items: readonly T[], options: ServerOptions<T>, renderItem: (item: T, index: number) => string): string
+function renderServerLayout<T>(items: readonly T[], options: ServerOptions<T>): ServerLayout<T>
+```
+
+`ServerOptions` takes the layout options (`getKey`, `getAspectRatio`, `getExtra`, `lanes`, `gap`, `padding`, `direction`, `loop`, `placement`) and the options that decide placement and semantics on the client (`scroller`, `drift`, `label`, `getLabel`, `exhausted`), plus:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `count` | `number` | `24` | Items rendered into the HTML. |
+| `id` | `string` | `'lf'` | Scopes the CSS; unique per flow on a page. |
+| `tagName` | `string` | `'div'` | Element name of the root in `renderToHtml`, such as `'lane-flow'` for the custom element. |
+
+`renderServerLayout` returns `{ css, rootAttributes, contentAttributes, cells }`, where each cell has `item`, `index`, `key` and `attributes`, for rendering the same markup with a template engine.
+
+## laneflow/debug
+
+```ts
+import { attachDebugOverlay } from 'laneflow/debug'
+
+function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => void
+```
+
+Draws lanes, gaps, cell indices, loop repetitions and a minimap over the flow. Accepts anything with `inspect()`: the runtime handle, a React or Vue ref, or the custom element. Returns a function that removes it.
+
+## Layout engine
+
+`computeLayout` and `createLayout` compute positions without a DOM, for workers, servers or your own renderer. See [Layout](../../layout/).
+
+## Warnings
+
+Warnings reach `onWarning`, or `console.warn` in development builds. Each has a `code`, a `message` and, for item problems, the item's `key` and `index`.
+
+<WarningTable />

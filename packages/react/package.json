@@ -19,7 +19,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs",
+    "AGENTS.md"
   ],
   "scripts": {
     "build": "tsdown",

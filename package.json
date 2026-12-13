@@ -18,6 +18,7 @@
     "size": "size-limit",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
+    "docs:package": "node scripts/package-docs.mjs",
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
     "test:e2e": "playwright test",

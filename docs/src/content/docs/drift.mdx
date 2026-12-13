@@ -3,6 +3,7 @@ title: Drift
 description: Let lanes move on their own, also in opposite directions, for storefront windows and unattended screens.
 ---
 
+import { TabItem, Tabs } from '@astrojs/starlight/components'
 import Demo from '../../components/Demo.astro'
 
 Drift lets lanes move on their own, without user input. Each lane has its own speed and direction, so neighboring lanes can run against each other.
@@ -12,6 +13,9 @@ Drift lets lanes move on their own, without user input. Each lane has its own sp
 Touch, click or hover over it: the motion stops at once and the content stays where it is. After three seconds without input, it eases back in. The button pauses it for good, until you press it again.
 
 ## Turning it on
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 const flow = createLaneFlow(element, {
@@ -25,6 +29,49 @@ const flow = createLaneFlow(element, {
   },
 })
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow
+  {...props}
+  loop
+  exhausted
+  drift={{
+    speed: 40, // pixels per second, positive runs toward the start like scrolling forward
+    lanes: [1, -1], // factor per lane, repeated: every second lane runs backward
+    idle: 3000, // ms without input before drift resumes (default 5000)
+  }}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow
+  v-bind="props"
+  loop
+  exhausted
+  :drift="{ speed: 40, lanes: [1, -1], idle: 3000 }"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+// <lane-flow loop exhausted></lane-flow>
+flow.drift = {
+  speed: 40, // pixels per second, positive runs toward the start like scrolling forward
+  lanes: [1, -1], // factor per lane, repeated: every second lane runs backward
+  idle: 3000, // ms without input before drift resumes (default 5000)
+}
+```
+
+  </TabItem>
+</Tabs>
 
 `drift: true` uses the defaults: 30 px/s, all lanes forward, 5 seconds idle delay. Factors other than `1` and `-1` work too: `[1, 0.6]` gives a parallax look, `0` keeps a lane still.
 
@@ -51,11 +98,49 @@ drift: {
 
 ## Pausing from the app
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 flow.pause() // stays paused, whatever the user does
 flow.resume() // eases back in
 flow.paused // true while paused with pause()
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+const flow = useRef<LaneFlowHandle>(null)
+// <LaneFlow ref={flow} ... />
+flow.current?.pause() // stays paused, whatever the user does
+flow.current?.resume() // eases back in
+flow.current?.paused // true while paused with pause()
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```ts
+const flow = useTemplateRef<LaneFlowExposed>('flow')
+// <LaneFlow ref="flow" ... />
+flow.value?.pause() // stays paused, whatever the user does
+flow.value?.resume() // eases back in
+flow.value?.paused // true while paused with pause()
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+const flow = document.querySelector('lane-flow')
+flow.pause() // stays paused, whatever the user does; also before the flow starts
+flow.resume() // eases back in
+flow.paused // true while paused with pause()
+```
+
+  </TabItem>
+</Tabs>
 
 Use this for your own pause control, or use the ready-made `createPauseButton` (see [Accessibility](../accessibility/)). Motion that runs longer than five seconds must be pausable by the user (WCAG 2.2.2), so put one before the flow on any page where drift runs while people read. In development, laneflow warns when drift moves without one; tell it about your own control, or about a screen nobody touches:
 

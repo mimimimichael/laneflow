@@ -608,5 +608,33 @@
     "Looping flow": [
       "packages/core/src/runtime/hardening.browser.test.ts :: restores in a looping flow without placing the repetitions in between"
     ]
+  },
+  "documentation": {
+    "Same guide outline in every track": [
+      "scripts/docs.test.ts :: give every guide the same sections in the same order"
+    ],
+    "Every option in every reference": [
+      "ci:typecheck",
+      "scripts/docs.test.ts :: render the whole option catalog in every API reference",
+      "e2e/agents.spec.ts :: keeps option tables as Markdown tables"
+    ],
+    "Broken example": [
+      "ci:typecheck",
+      "docs/src/snippets/vue/compile.test.ts :: finds the examples",
+      "scripts/docs.test.ts :: are all used by a docs page or the README, so every checked example is shown"
+    ],
+    "Markdown mirror of a page": [
+      "e2e/agents.spec.ts :: every page links a Markdown version without demos or navigation",
+      "docs/agents/markdown.test.ts :: leaves out demos, scripts, navigation and copy buttons",
+      "docs/agents/markdown.test.ts :: labels every tab, or keeps only the chosen framework"
+    ],
+    "llms.txt": [
+      "e2e/agents.spec.ts :: llms.txt links every page and the bundles",
+      "e2e/agents.spec.ts :: framework bundles hold only their framework’s code",
+      "docs/agents/markdown.test.ts :: follows the llms.txt format: title, summary, details, sections of links with notes"
+    ],
+    "Installed package": [
+      "e2e/agents.spec.ts :: packed packages contain AGENTS.md and their docs"
+    ]
   }
 }
