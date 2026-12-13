@@ -29,7 +29,7 @@ Every scenario runs twice: with the `balanced` placement, where all lanes drift 
 | Input | ten clicks on drifting image tiles | each reaches its next frame within 100 ms |
 | Memory | a looping flow drifting at 60 px/s for an accelerated week | heap flat within 1 MB or 10 %, no growth in event listeners |
 | Server CSS | first items for four lane-count ranges | at most 300 bytes per item and range |
-| Bundle size | minified and gzipped, reported on every run | 12 kB core and runtime, 3 kB per binding |
+| Bundle size | minified and gzipped, reported on every run | 13 kB core and runtime, 3 kB per binding |
 
 A frame counts as dropped when it takes more than 1.5 times the measured frame interval, so the gate means the same on 60 Hz and 120 Hz displays. Image tiles show a decoded JPEG and a caption, like a product card.
 

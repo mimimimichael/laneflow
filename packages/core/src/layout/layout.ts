@@ -386,6 +386,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       const sizingChanged =
         prev.getAspectRatio !== next.getAspectRatio ||
         prev.getExtra !== next.getExtra ||
+        prev.rem !== next.rem ||
         prev.getKey !== next.getKey
       if (sizingChanged) {
         measures.clear()

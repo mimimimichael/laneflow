@@ -90,10 +90,7 @@ test.describe('the drift page demo', () => {
     expect(directions).toEqual(new Set([-1, 1]))
 
     await page.getByRole('button', { name: 'Pause motion' }).click()
-    await expect(page.getByRole('button', { name: 'Resume motion' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await expect(page.getByRole('button', { name: 'Resume motion' })).toBeVisible()
     await page.mouse.move(0, 0)
     const paused = await lanes()
     await page.waitForTimeout(600)

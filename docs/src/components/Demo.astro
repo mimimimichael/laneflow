@@ -13,10 +13,11 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
 ---
 
 <laneflow-demo class="not-content" data-kind={kind} data-direction={direction}>
+  {/* The pause control comes before the moving content (WCAG 2.2.2). */}
+  {kind === 'signage' && <div class="lf-controls" />}
   <div class={`frame ${kind}`} style={`height:${height}`} role="region" aria-label={label}>
     <div class="flow"></div>
   </div>
-  {kind === 'signage' && <div class="lf-controls" />}
   {
     kind === 'tools' && (
       <div class="lf-controls">

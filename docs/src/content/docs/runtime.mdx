@@ -20,7 +20,9 @@ const flow = createLaneFlow(document.querySelector('#flow'), {
   items: products,
   getKey: (product) => product.id,
   getAspectRatio: (product) => product.image.width / product.image.height,
-  getExtra: () => 56, // caption below the image, in pixels
+  getExtra: (product, index, { rem }) => 3.5 * rem, // caption below the image
+  getLabel: (product) => product.title,
+  label: 'Products',
   lanes: { 0: 2, 640: 3, 960: 4 },
   gap: 12,
   render(cell, product, { width, height }) {
@@ -32,6 +34,8 @@ const flow = createLaneFlow(document.querySelector('#flow'), {
 flow.update({ items: moreProducts })
 flow.destroy()
 ```
+
+`getExtra` returns the pixels below (or beside) the image that do not scale with it, here written in rem so the caption grows when people enlarge text (see [Accessibility](../accessibility/)). `label` and `getLabel` name the feed and each item for screen readers.
 
 laneflow creates one cell element per rendered item, positions and sizes it, and hands it to `render`. `render` runs when a cell mounts and again when its item object or its size changes. Use `release` to clean up what `render` set up before a cell is removed.
 

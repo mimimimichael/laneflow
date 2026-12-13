@@ -2,6 +2,7 @@ import {
   type CellInfo,
   createLaneFlow,
   type EndReachedContext,
+  type ExtraContext,
   type LaneFlow as Flow,
   type FlowAnchor,
   type FlowSnapshot,
@@ -101,7 +102,7 @@ function createCellStore<T>() {
 const useClientLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect
 
 /** Options passed to the runtime only when they change by value, not by identity. */
-const VALUE_KEYS = ['lanes', 'drift', 'impressions'] as const
+const VALUE_KEYS = ['lanes', 'drift', 'impressions', 'announce'] as const
 const PLAIN_KEYS = [
   'items',
   'gap',
@@ -140,7 +141,9 @@ function LaneFlowInner<T>(
   const [stable] = useState(() => ({
     getKey: (item: T, index: number) => latest.current.getKey(item, index),
     getAspectRatio: (item: T, index: number) => latest.current.getAspectRatio(item, index),
-    getExtra: (item: T, index: number) => latest.current.getExtra?.(item, index) ?? 0,
+    getExtra: (item: T, index: number, context: ExtraContext) =>
+      latest.current.getExtra?.(item, index, context) ?? 0,
+    getLabel: (item: T, index: number) => latest.current.getLabel?.(item, index),
     onEndReached: (context: EndReachedContext) => {
       const items = latest.current.items
       const prev = ended.current
@@ -180,6 +183,8 @@ function LaneFlowInner<T>(
       wheel: p.wheel,
       endThreshold: p.endThreshold,
       label: p.label,
+      announce: p.announce,
+      getLabel: p.getLabel ? stable.getLabel : undefined,
       initialAnchor: p.initialAnchor,
       lanes: p.lanes,
       drift: p.drift,

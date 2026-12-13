@@ -16,8 +16,15 @@ export interface ServerOptions<T> extends LayoutOptions<T> {
   drift?: DriftOptions | boolean | undefined
   /** Accessible name of the feed. */
   label?: string | undefined
+  /** Accessible name of each item, such as its title. Must match the client's `getLabel`. */
+  getLabel?: ((item: T, index: number) => string | undefined) | undefined
   /** Must match the client's `exhausted`. */
   exhausted?: boolean | undefined
+}
+
+function labelOf<T>(options: ServerOptions<T>, item: T, index: number): Record<string, string> {
+  const label = options.getLabel?.(item, index)
+  return label ? { 'aria-label': label } : {}
 }
 
 export interface ServerCell<T> {
@@ -154,6 +161,7 @@ export function renderServerLayout<T>(
           'aria-posinset': String(index + 1),
           'aria-setsize': setSize,
           tabindex: '0',
+          ...labelOf(options, item, index),
         },
       }
     }),

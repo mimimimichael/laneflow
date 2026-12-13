@@ -37,6 +37,64 @@
     ],
     "Focus moves into a repetition by pointer": [
       "packages/core/src/runtime/a11y.browser.test.ts :: lets a pointer use links in repetitions, but keeps them out of the tab order"
+    ],
+    "Drift without a pause control": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: warns about drift without a pause control"
+    ],
+    "Declared custom control or no users": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: warns about drift without a pause control"
+    ],
+    "Ready-made button pattern": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: gives the ready-made pause button a changing label and a 24 px target"
+    ],
+    "Pause button after the feed": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: warns about drift without a pause control"
+    ],
+    "Page keys move between items": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: moves between items with Page Down and Page Up"
+    ],
+    "Page keys inside an editable element": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: leaves Page Up and Page Down to editable elements inside items"
+    ],
+    "Leaving the feed with Ctrl+End and Ctrl+Home": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: leaves the feed with Ctrl+End and Ctrl+Home"
+    ],
+    "One pass through a loop from the entry item": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: passes once through a loop starting at the entry item"
+    ],
+    "Entering a loop backward": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: passes once through a loop starting at the entry item, forward and backward"
+    ],
+    "Focused item under a sticky header": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: keeps a focused item below a sticky header"
+    ],
+    "Focused item filtered out": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: moves focus to the item now in place"
+    ],
+    "All items removed": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: moves focus to the item now in place"
+    ],
+    "Items after the visible area": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: keeps the five items after the last visible one mounted"
+    ],
+    "Labeled articles": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: names articles with getLabel",
+      "packages/core/src/server/server.test.ts :: names each article with getLabel"
+    ],
+    "Loading and loaded": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: announces loading, loaded items"
+    ],
+    "End of list and failure": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: announces loading, loaded items, the end and failures"
+    ],
+    "Off by default": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: announces loading, loaded items, the end and failures when asked to"
+    ],
+    "400 % zoom": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: fits a 320 px wide viewport without horizontal scrolling"
+    ],
+    "Larger root font size": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: grows rem extras with the root font size"
     ]
   },
   "debug-overlay": {
@@ -209,6 +267,12 @@
     ],
     "Long lane": [
       "packages/core/src/layout/layout.test.ts :: Scenario: Long lane"
+    ],
+    "Extra in rem": [
+      "packages/core/src/layout/layout.test.ts :: Scenario: Extra in rem"
+    ],
+    "Root font size changes at runtime": [
+      "packages/core/src/runtime/a11y-hardening.browser.test.ts :: grows rem extras with the root font size"
     ]
   },
   "lane-layout": {

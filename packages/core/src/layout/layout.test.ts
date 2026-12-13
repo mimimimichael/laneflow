@@ -36,6 +36,19 @@ describe('spec: item-sizing', () => {
     })
   })
 
+  describe('Requirement: Extras that follow the root font size', () => {
+    it('Scenario: Extra in rem', () => {
+      const options = {
+        ...base,
+        getExtra: (_: Item, __: number, { rem }: { rem: number }) => 1.5 * rem,
+      }
+      expect(computeLayout(items([1]), options, 300).rects[0]).toMatchObject({ height: 324 })
+      expect(computeLayout(items([1]), { ...options, rem: 20 }, 300).rects[0]).toMatchObject({
+        height: 330,
+      })
+    })
+  })
+
   describe('Requirement: Extra size', () => {
     it('Scenario: Vertical product tile with caption', () => {
       const { rects } = computeLayout(items([1], 72), base, 300)

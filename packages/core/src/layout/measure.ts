@@ -55,7 +55,7 @@ export function readMeasure<T>(
     })
     aspectRatio = 1
   }
-  let fixed = options.getExtra ? options.getExtra(item, index) : 0
+  let fixed = options.getExtra ? options.getExtra(item, index, { rem: options.rem ?? 16 }) : 0
   if (!isValidExtra(fixed)) {
     warn({
       code: 'invalid-extra',

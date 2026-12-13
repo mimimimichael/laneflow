@@ -141,6 +141,32 @@ describe(`LaneFlow on React ${version}`, () => {
     expect(first?.width).toBeGreaterThan(100)
   })
 
+  it('passes getLabel, announce and the rem context of getExtra to the runtime', async () => {
+    const container = host()
+    const root = mountRoot(container)
+    const rems: number[] = []
+    await act(async () => {
+      root.render(
+        <LaneFlow
+          {...base}
+          getLabel={(p) => `Product ${p.id}`}
+          getExtra={(_, __, { rem }) => {
+            rems.push(rem)
+            return rem
+          }}
+          announce
+        >
+          {(p: Product) => <Tile product={p} />}
+        </LaneFlow>,
+      )
+    })
+    await settle()
+    const first = container.querySelector('[role="article"][aria-posinset="1"]')
+    expect(first?.getAttribute('aria-label')).toBe('Product 0')
+    expect(container.querySelector('[role="status"]')).not.toBe(null)
+    expect(rems.at(-1)).toBeGreaterThan(0)
+  })
+
   it('renders new items after the items prop changes', async () => {
     const container = host()
     const root = mountRoot(container)

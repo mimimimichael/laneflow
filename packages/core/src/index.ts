@@ -11,6 +11,7 @@ export type { Layout, LayoutResult } from './layout/layout.ts'
 export { computeLayout, createLayout } from './layout/layout.ts'
 export type {
   Direction,
+  ExtraContext,
   ItemRect,
   Key,
   Lanes,
@@ -19,6 +20,7 @@ export type {
   Placement,
 } from './layout/types.ts'
 export type {
+  Announcements,
   CellInfo,
   EndReachedContext,
   FlowAnchor,

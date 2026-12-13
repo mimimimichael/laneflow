@@ -17,6 +17,13 @@ export interface DriftOptions {
   maxHold?: number | undefined
   /** Milliseconds drift takes to ease from rest to full speed. Default 1200. */
   easing?: number | undefined
+  /**
+   * Who lets users pause drift (WCAG 2.2.2). `'auto'` (default) expects
+   * `createPauseButton` and warns in development when drift moves for five
+   * seconds without one. `'custom'`: the app has its own control. `'none'`:
+   * nobody interacts with the screen, such as unattended signage.
+   */
+  pauseControl?: 'auto' | 'custom' | 'none' | undefined
   /** `'respect'` (default) keeps drift off when the system asks for reduced motion. */
   reducedMotion?: 'respect' | 'ignore' | undefined
 }

@@ -41,6 +41,21 @@ export interface FlowAnchor {
   offset: number
 }
 
+/** Texts for `announce`. Each one replaces the English default. */
+export interface Announcements {
+  /** Default "Loading more items". */
+  loading?: string | undefined
+  /** Default `${count} items loaded`. */
+  loaded?: ((count: number) => string) | undefined
+  /** Default "End of list". */
+  end?: string | undefined
+  /** Default "Could not load more items". */
+  failed?: string | undefined
+}
+
+/** Flows that have a ready-made pause button, set by `createPauseButton`. */
+export const pauseControls: WeakMap<object, HTMLElement> = new WeakMap()
+
 /** What `onEndReached` receives. */
 export interface EndReachedContext {
   /** Aborted when the items are replaced, the source is exhausted or the flow is destroyed. */
@@ -79,6 +94,13 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
   drift?: DriftOptions | boolean | undefined
   /** Accessible name of the feed, such as "Products". */
   label?: string | undefined
+  /** Accessible name of each item, such as its title. Applied when an item renders. */
+  getLabel?: ((item: T, index: number) => string | undefined) | undefined
+  /**
+   * Announces loading, loaded items, the end of the list and failed requests
+   * in a polite live region. `true` uses English texts. Off by default.
+   */
+  announce?: boolean | Announcements | undefined
   /** Called once per visible period when an item has been seen long enough. */
   onImpression?: ((impression: Impression<T>) => void) | undefined
   /** Thresholds for `onImpression`. */
@@ -164,6 +186,8 @@ const SPAN = 1_000_000
 const hasScrollEnd = typeof window !== 'undefined' && 'onscrollend' in window
 /** Scroll idle time in ms before the coordinate space may be rebased, without `scrollend`. */
 const IDLE = 150
+/** Items kept mounted after the last visible one, for screen reader browse mode. */
+const READ_AHEAD = 5
 
 const LAYOUT_KEYS = [
   'getKey',
@@ -191,7 +215,14 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     o.drift === true ? {} : o.drift === false ? undefined : o.drift
   const placement = (): LaneFlowOptions<T>['placement'] =>
     o.placement ?? (isUniform(driftOptions()) ? 'balanced' : 'round-robin')
-  let layout = createLayout<T>({ ...o, placement: placement() })
+  // Root font size, for extras in rem; kept current by a probe below.
+  let rem = Number.parseFloat(getComputedStyle(root.ownerDocument.documentElement).fontSize) || 16
+  const layoutOptions = (): LayoutOptions<T> => ({
+    ...o,
+    placement: placement(),
+    rem: o.rem ?? rem,
+  })
+  let layout = createLayout<T>(layoutOptions())
   const drift = createDrift()
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let animation = 0
@@ -297,6 +328,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   function tick(time: number): void {
     animation = 0
     const moving = drift.advance(time)
+    checkPauseControl(time)
     const start = getPos() - shift
     if (layout.looping) {
       // Balanced layouts place every slot between the lanes' views; fold the
@@ -316,6 +348,36 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     render()
     if (moving) next()
+  }
+
+  // Development check that users can pause drift (WCAG 2.2.2).
+  let movingSince = Number.NaN
+  let pauseChecked = false
+  function checkPauseControl(time: number): void {
+    if (pauseChecked) return
+    if (drift.restingUntil(time) > time) {
+      movingSince = Number.NaN
+      return
+    }
+    if (Number.isNaN(movingSince)) movingSince = time
+    if (time - movingSince < 5000) return
+    pauseChecked = true
+    if ((driftOptions()?.pauseControl ?? 'auto') !== 'auto') return
+    const button = pauseControls.get(api)
+    if (!button) {
+      warn(
+        'no-pause-control',
+        "Drift moves for more than five seconds, but users cannot pause it (WCAG 2.2.2). Add `createPauseButton`, or set `drift.pauseControl` to 'custom' or 'none'.",
+      )
+    } else if (
+      button.isConnected &&
+      content.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING
+    ) {
+      warn(
+        'pause-control-after-feed',
+        'The pause button comes after the feed: place it before, so keyboard and screen reader users reach it before the moving content.',
+      )
+    }
   }
 
   const interact = (): void => {
@@ -525,6 +587,20 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         rects.push(...layout.queryLane(lane, from - offset, to - offset))
       }
     }
+    // Screen readers in browse mode read ahead without moving focus: keep
+    // the next items in reading order after the last visible one mounted.
+    let lastVisible = Number.NEGATIVE_INFINITY
+    for (const rect of rects) {
+      const s = mainStart(rect) + drift.offset(rect.lane)
+      if (rect.slot > lastVisible && s < end && s + mainSize(rect) > start) lastVisible = rect.slot
+    }
+    if (lastVisible > Number.NEGATIVE_INFINITY) {
+      for (let slot = lastVisible + 1; slot <= lastVisible + READ_AHEAD; slot++) {
+        if (rects.some((rect) => rect.slot === slot)) continue
+        const rect = layout.getRect(slot)
+        if (rect) rects.push(rect)
+      }
+    }
     // A render callback that updates the flow renders in the next frame,
     // so the reused collections are never in use twice.
     if (rendering) {
@@ -710,6 +786,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       const { key, index, slot, cycle, lane, width, height } = rect
       const hydrating = cell.hydrating === true
       cell.hydrating = false
+      if (o.getLabel) {
+        const name = o.getLabel(item, rect.index)
+        if (name) cell.el.setAttribute('aria-label', name)
+        else cell.el.removeAttribute('aria-label')
+      }
       o.render(cell.el, item, { key, index, slot, cycle, lane, width, height, hydrating })
       // Rendering may have added focusable elements to a hidden repetition.
       if (cell.hidden) conceal(cell.el, true)
@@ -802,8 +883,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const end = start + mainSize(rect)
     const pos = getPos()
     const view = viewSize()
-    if (start < pos) setPos(start)
-    else if (end > pos + view) setPos(Math.min(start, end - view))
+    // Sticky headers and footers declare themselves with scroll-padding.
+    const padding = getComputedStyle(win ? root.ownerDocument.documentElement : root)
+    const px = (value: string): number => Number.parseFloat(value) || 0
+    const before = px(vertical() ? padding.scrollPaddingTop : padding.scrollPaddingLeft)
+    const after = px(vertical() ? padding.scrollPaddingBottom : padding.scrollPaddingRight)
+    if (start < pos + before) setPos(start - before)
+    else if (end > pos + view - after) setPos(Math.min(start - before, end - view + after))
     render()
   }
 
@@ -826,19 +912,63 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     return undefined
   }
 
+  // Where keyboard focus entered the feed, for one pass through a loop.
+  let entry: { slot: number; back: boolean } | undefined
+
   function onFocus(event: Event): void {
     const el = cellOf(event.target)
-    if (el) reveal(slotOf.get(el) as number)
+    if (!el) return
+    const slot = slotOf.get(el) as number
+    const from = (event as FocusEvent).relatedTarget as Node | null
+    if (!from || !root.contains(from)) {
+      const back =
+        !!from && !!(root.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING)
+      entry = { slot, back }
+    }
+    reveal(slot)
+  }
+
+  const editable = (node: EventTarget | null): boolean => {
+    const el = node as HTMLElement | null
+    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+  }
+
+  /** Moves focus to the first tab stop after the feed, or the last one before it. */
+  function leave(dir: 1 | -1): boolean {
+    const stops = [...root.ownerDocument.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !root.contains(el) &&
+        el.getClientRects().length > 0 &&
+        !!(
+          root.compareDocumentPosition(el) &
+          (dir > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING)
+        ),
+    )
+    const target = dir > 0 ? stops[0] : stops[stops.length - 1]
+    target?.focus()
+    return !!target
   }
 
   /** Moves focus between items in item order, also to items that are not mounted yet. */
   function onKey(event: KeyboardEvent): void {
     const el = cellOf(event.target)
-    if (!el || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!el) return
+    if (
+      event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      (event.key === 'End' || event.key === 'Home')
+    ) {
+      if (leave(event.key === 'End' ? 1 : -1)) event.preventDefault()
+      return
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const slot = slotOf.get(el) as number
     let dir = 0
-    if (event.key === 'PageDown') dir = 1
-    else if (event.key === 'PageUp') dir = -1
+    const paging = !editable(event.target)
+    if (event.key === 'PageDown' && paging) dir = 1
+    else if (event.key === 'PageUp' && paging) dir = -1
     else if (event.key === 'Tab') {
       const stops = [el, ...el.querySelectorAll(TABBABLE)]
       const at = stops.indexOf(event.target as Element)
@@ -848,11 +978,16 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (!dir) return
     const target = slot + dir
     const n = o.items.length
-    // One pass through the items; at either end, focus leaves the flow.
+    // One pass through the items from where focus entered; then focus leaves the flow.
+    const pass = entry ?? { slot, back: false }
     const inCycle = layout.looping
-      ? Math.floor(target / n) === Math.floor(slot / n)
+      ? pass.back
+        ? target <= pass.slot && target > pass.slot - n
+        : target >= pass.slot && target < pass.slot + n
       : target >= 0 && target < n
-    if (inCycle && focusSlot(target)) event.preventDefault()
+    if (inCycle) {
+      if (focusSlot(target)) event.preventDefault()
+    } else if (event.key === 'Tab' && leave(dir > 0 ? 1 : -1)) event.preventDefault()
   }
 
   function loadMore(end: number, view: number): void {
@@ -866,6 +1001,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     requestedFor = last
     pending = true
     setBusy(true)
+    say(message('loading'))
     const controller = new AbortController()
     request = controller
     const result = o.onEndReached({ signal: controller.signal }) as Promise<unknown> | undefined
@@ -878,7 +1014,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     // A failed request allows the next one, on the next scroll or resize.
     result?.then?.(settle, () => {
-      if (request === controller && requestedFor === last) requestedFor = undefined
+      if (request !== controller) return
+      if (requestedFor === last) requestedFor = undefined
+      say(message('failed'))
       settle()
     })
   }
@@ -918,9 +1056,74 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     return slot >= placed.first && slot <= placed.last ? slot : placed.first
   }
 
+  /** Slot and item index of the cell that has keyboard focus, if any. */
+  function focused(): { slot: number; index: number } | undefined {
+    const active = root.ownerDocument.activeElement
+    const el = active && active !== content && content.contains(active) ? cellOf(active) : undefined
+    const slot = el && slotOf.get(el)
+    const index = slot === undefined ? undefined : layout.getRect(slot)?.index
+    return slot === undefined || index === undefined ? undefined : { slot, index }
+  }
+
+  /** Focus fell to the page because its item was removed: move it to the item now there. */
+  function recoverFocus(index: number, slot: number): void {
+    const n = o.items.length
+    if (n === 0) {
+      content.tabIndex = -1
+      content.focus({ preventScroll: true })
+      return
+    }
+    const target = Math.min(index, n - 1)
+    for (const cell of cells.values()) {
+      if (cell.rect.index === target && !cell.hidden) {
+        cell.el.focus({ preventScroll: true })
+        return
+      }
+    }
+    focusSlot(layout.looping ? Math.floor(slot / n) * n + target : target)
+  }
+
+  // Polite live region for `announce`.
+  let status: HTMLElement | undefined
+  function setupAnnounce(): void {
+    if (o.announce && !status) {
+      status = root.ownerDocument.createElement('div')
+      status.setAttribute('role', 'status')
+      status.setAttribute('data-laneflow-status', '')
+      status.style.cssText =
+        'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap'
+      content.after(status)
+    } else if (!o.announce && status) {
+      status.remove()
+      status = undefined
+    }
+  }
+  /** The announcement text for an event, from `announce` or the English default. */
+  function message(kind: keyof Announcements, count = 0): string {
+    const texts = typeof o.announce === 'object' ? o.announce : {}
+    if (kind === 'loaded') return (texts.loaded ?? ((c: number) => `${c} items loaded`))(count)
+    const defaults = {
+      loading: 'Loading more items',
+      end: 'End of list',
+      failed: 'Could not load more items',
+    }
+    return texts[kind] ?? defaults[kind]
+  }
+  function say(text: string): void {
+    if (!status) return
+    // A repeated message must still change the region to be announced again.
+    status.textContent = status.textContent === text ? `${text}\u00a0` : text
+  }
+
   function update(partial: Partial<LaneFlowOptions<T>>): void {
     const prev = o
+    const focus = 'items' in partial ? focused() : undefined
     o = { ...o, ...partial }
+    if ('announce' in partial) setupAnnounce()
+    const added =
+      'items' in partial && prev.items !== o.items && appends(prev.items, o.items)
+        ? o.items.length - prev.items.length
+        : 0
     if ('items' in partial || 'exhausted' in partial) pending = false
     if ('exhausted' in partial && o.exhausted) cancel()
     if ('items' in partial && prev.items !== o.items) {
@@ -947,7 +1150,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if ('exhausted' in partial) layout.setExhausted(o.exhausted === true)
     if (placement() !== layout.placement) {
       relayout(() => {
-        layout = createLayout<T>({ ...o, placement: placement() })
+        layout = createLayout<T>(layoutOptions())
         layout.setItems(o.items)
         layout.setExhausted(o.exhausted === true)
         layout.setCrossSize(crossSize)
@@ -958,7 +1161,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
           key in partial && prev[key as keyof typeof prev] !== partial[key as keyof typeof partial],
       )
     ) {
-      relayout(() => layout.setOptions({ ...o, placement: placement() }))
+      relayout(() => layout.setOptions(layoutOptions()))
     }
     if ('drift' in partial) configureDrift()
     if ('label' in partial) label()
@@ -969,6 +1172,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     render()
     checkLoop()
+    if (focus && !content.contains(root.ownerDocument.activeElement))
+      recoverFocus(focus.index, focus.slot)
+    // One message per update, so a second one does not cut off the first.
+    const ended = o.exhausted === true && !prev.exhausted
+    const texts = [added > 0 && message('loaded', added), ended && message('end')]
+    const text = texts.filter(Boolean).join('. ')
+    if (text) say(text)
   }
 
   layout.setItems(o.items)
@@ -982,6 +1192,21 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
   label()
   if (content.parentNode !== root) root.append(content)
+  setupAnnounce()
+  // A 1rem probe: text-only zoom and user styles change the root font size.
+  const probe = root.ownerDocument.createElement('div')
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText =
+    'position:absolute;top:0;left:0;width:1rem;height:0;visibility:hidden;pointer-events:none'
+  root.append(probe)
+  const remObserver = new ResizeObserver(() => {
+    const next = Number.parseFloat(getComputedStyle(probe).width)
+    if (next > 0 && next !== rem) {
+      rem = next
+      if (o.rem === undefined && o.getExtra) relayout(() => layout.setOptions(layoutOptions()))
+    }
+  })
+  remObserver.observe(probe)
   bind()
   render()
   if (o.initialAnchor) {
@@ -991,7 +1216,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   configureDrift()
   checkLoop()
 
-  return {
+  const api: LaneFlow<T> = {
     update,
     get layout() {
       return layout
@@ -1023,7 +1248,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       for (const cell of cells.values()) drop(cell)
       cells.clear()
       content.remove()
+      status?.remove()
+      remObserver.disconnect()
+      probe.remove()
       root.style.cssText = rootStyle
     },
   }
+  return api
 }

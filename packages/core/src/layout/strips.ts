@@ -212,6 +212,7 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       if (
         prev.getAspectRatio !== next.getAspectRatio ||
         prev.getExtra !== next.getExtra ||
+        prev.rem !== next.rem ||
         prev.getKey !== next.getKey
       ) {
         measures.clear()

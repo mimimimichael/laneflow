@@ -23,6 +23,12 @@ const options = {
 }
 
 describe('server rendering', () => {
+  it('names each article with getLabel', () => {
+    const { cells } = renderServerLayout(products, { ...options, getLabel: (p) => p.name })
+    expect(cells[0]?.attributes['aria-label']).toBe('Product <0>')
+    expect(renderServerLayout(products, options).cells[0]?.attributes['aria-label']).toBe(undefined)
+  })
+
   it('marks an empty feed busy unless the source is exhausted', () => {
     expect(renderServerLayout([], options).contentAttributes['aria-busy']).toBe('true')
     expect(

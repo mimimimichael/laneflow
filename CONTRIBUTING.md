@@ -67,3 +67,4 @@ Keep a pull request to one topic. Describe what changes for users and how you te
 Before the maintainer declares 1.0:
 
 - Run the performance suite on a real low-end device, a budget Android phone or a Raspberry Pi class signage player, and publish the results with the release. The CI suite is a main-thread regression gate; it does not model a GPU or a specific device.
+- Check the demos by hand with screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari on macOS and on iOS, and TalkBack with Chrome on Android. For each: read the feed in browse mode past the first screen, tab through items and leave the feed with Ctrl+End, pause and resume drift with the pause button, and hear the announcements of the infinite-loading demo with `announce` on. Record the versions and findings with the release.
