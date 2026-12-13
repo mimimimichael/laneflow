@@ -1,0 +1,15 @@
+[
+  {
+    "name": "laneflow (core + runtime)",
+    "path": "packages/core/dist/index.js",
+    "limit": "6 kB",
+    "gzip": true
+  },
+  {
+    "name": "laneflow-react (binding only)",
+    "path": "packages/react/dist/index.js",
+    "ignore": ["laneflow", "react", "react-dom"],
+    "limit": "1.5 kB",
+    "gzip": true
+  }
+]

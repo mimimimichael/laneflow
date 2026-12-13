@@ -1,0 +1,39 @@
+name: Release
+
+# Opens or updates a "Version packages" pull request from pending changesets.
+# Publishing to npm stays disabled until the npm scope is decided; once it is,
+# add `publish: pnpm changeset publish` below, remove `private: true` from the
+# packages and configure npm trusted publishing (provenance) for this workflow.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: changesets/action@v2.1.2
+        with:
+          version: pnpm changeset version
+          title: Version packages
+          commit: Version packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
