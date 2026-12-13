@@ -30,12 +30,12 @@ Each numbered group is delivered as one pull request.
 
 ## 4. DOM runtime: scrolling, virtualization and loading
 
-- [ ] 4.1 Implement the runtime with the `self` scroll source, resize handling and scroll anchoring on relayout; verify `user-scroll` scenarios for shared scroll, native behavior and anchoring pass in all three browsers
-- [ ] 4.2 Implement per-lane virtualization with overscan and the focused-item-stays-mounted rule; verify `virtualization` scenarios pass in browser tests
-- [ ] 4.3 Implement infinite loading (threshold, one request per end, exhausted source); verify `infinite-loading` scenarios pass, including scrolling back and forth during a pending request
-- [ ] 4.4 Implement wheel handling (`auto`, `native`, `horizontal`); verify all wheel scenarios pass in browser tests
-- [ ] 4.5 Implement the `window` scroll source (vertical only, forward user loop, `overflow-anchor` handling); verify every scroll scenario also passes in `window` mode
-- [ ] 4.6 Add a vanilla example and docs page for the runtime; verify the example works with JavaScript and no framework
+- [x] 4.1 Implement the runtime with the `self` scroll source, resize handling and scroll anchoring on relayout; verify `user-scroll` scenarios for shared scroll, native behavior and anchoring pass in all three browsers
+- [x] 4.2 Implement per-lane virtualization with overscan and the focused-item-stays-mounted rule; verify `virtualization` scenarios pass in browser tests
+- [x] 4.3 Implement infinite loading (threshold, one request per end, exhausted source); verify `infinite-loading` scenarios pass, including scrolling back and forth during a pending request
+- [x] 4.4 Implement wheel handling (`auto`, `native`, `horizontal`); verify all wheel scenarios pass in browser tests
+- [x] 4.5 Implement the `window` scroll source (vertical only, forward user loop, `overflow-anchor` handling); verify every scroll scenario also passes in `window` mode
+- [x] 4.6 Add a vanilla example and docs page for the runtime; verify the example works with JavaScript and no framework
 
 ## 5. Drift
 

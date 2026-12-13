@@ -1,0 +1,55 @@
+---
+/**
+ * A live laneflow demo, built from the vanilla example. Plain JavaScript,
+ * no framework.
+ */
+interface Props {
+  direction?: 'vertical' | 'horizontal'
+  height?: string
+  label: string
+}
+const { direction = 'vertical', height = '520px', label } = Astro.props
+---
+
+<laneflow-demo class="not-content" data-direction={direction}>
+  <div class="frame" style={`height:${height}`} role="region" aria-label={label}>
+    <div class="flow"></div>
+  </div>
+  <p class="lf-status" aria-live="polite"></p>
+</laneflow-demo>
+
+<script>
+  import 'laneflow-example-vanilla/demo.css'
+  import { createDemo } from 'laneflow-example-vanilla/demo'
+
+  class LaneflowDemo extends HTMLElement {
+    connectedCallback(): void {
+      const flow = this.querySelector<HTMLElement>('.flow')
+      const status = this.querySelector<HTMLElement>('.lf-status')
+      if (!flow || !status) return
+      createDemo(flow, {
+        direction: this.dataset.direction === 'horizontal' ? 'horizontal' : 'vertical',
+        onStatus: (text: string) => {
+          status.textContent = text
+        },
+      })
+    }
+  }
+  if (!customElements.get('laneflow-demo')) customElements.define('laneflow-demo', LaneflowDemo)
+</script>
+
+<style>
+  laneflow-demo {
+    display: block;
+    margin-block: 1.5rem;
+  }
+  .frame {
+    position: relative;
+    border-radius: 12px;
+    background: #ececf1;
+    overflow: hidden;
+  }
+  .lf-status {
+    margin-top: 0.5rem;
+  }
+</style>

@@ -239,6 +239,19 @@ importers:
       laneflow:
         specifier: workspace:*
         version: link:../packages/core
+      laneflow-example-vanilla:
+        specifier: workspace:*
+        version: link:../examples/vanilla
+
+  examples/vanilla:
+    dependencies:
+      laneflow:
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
 
   packages/core: {}
 

@@ -18,6 +18,7 @@ export default defineConfig({
             { label: 'Concepts', slug: 'concepts' },
             { label: 'Layout', slug: 'layout' },
             { label: 'Looping', slug: 'looping' },
+            { label: 'Rendering a flow', slug: 'runtime' },
           ],
         },
       ],
