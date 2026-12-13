@@ -61,3 +61,9 @@ Every user-facing change comes with a changeset (`pnpm changeset`). laneflow sta
 ## Pull requests
 
 Keep a pull request to one topic. Describe what changes for users and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`.
+
+## Releasing 1.0
+
+Before the maintainer declares 1.0:
+
+- Run the performance suite on a real low-end device, a budget Android phone or a Raspberry Pi class signage player, and publish the results with the release. The CI suite is a main-thread regression gate; it does not model a GPU or a specific device.

@@ -1,8 +1,8 @@
 {
   "meta": {
     "date": "2026-12-13",
-    "throttling": 5.64,
-    "calibrationBaselineMs": 40.4,
+    "throttling": 5.91,
+    "calibrationBaselineMs": 38.6,
     "calibrationTargetMs": 228,
     "driftMs": 30000,
     "soakMs": 60000,
@@ -11,57 +11,163 @@
   "results": {
     "balanced: smooth motion": {
       "frames": 1800,
+      "frameMs": 16.7,
       "dropped": 0,
       "longTasks": 0,
       "worstFrameMs": 16.8
     },
+    "balanced: full frame (core, image tiles)": {
+      "frames": 300,
+      "mainThreadMsPerFrame (total)": 3.87,
+      "FunctionCallMs": 1.48,
+      "UpdateLayoutTreeMs": 1.03,
+      "PrePaintMs": 0.35,
+      "LayerizeMs": 0.87,
+      "LayoutMs": 0.05,
+      "PaintMs": 0.08,
+      "paintFrames": 16,
+      "framesWithNewCells": 6,
+      "longTasks": 0
+    },
+    "balanced: full frame (react, image tiles)": {
+      "frames": 300,
+      "mainThreadMsPerFrame (total)": 4.07,
+      "FunctionCallMs": 1.69,
+      "UpdateLayoutTreeMs": 1.05,
+      "PrePaintMs": 0.4,
+      "LayerizeMs": 0.83,
+      "LayoutMs": 0.05,
+      "PaintMs": 0.05,
+      "paintFrames": 14,
+      "framesWithNewCells": 6,
+      "longTasks": 0
+    },
+    "balanced: no forced style or layout (self, impressions)": {
+      "frames": 180,
+      "styleRecalcs": 182,
+      "layouts": 8,
+      "mainThreadMsPerFrame (total)": 3.54
+    },
+    "balanced: no forced style or layout (window, impressions)": {
+      "frames": 180,
+      "styleRecalcs": 181,
+      "layouts": 8,
+      "mainThreadMsPerFrame (total)": 2.91
+    },
+    "balanced: append (react)": {
+      "appendMs (median)": 5.2,
+      "appendMs (max)": 8.1,
+      "dropped": 0
+    },
+    "balanced: input": {
+      "interactions": 10,
+      "latencyMs (median)": 0,
+      "latencyMs (max)": 16
+    },
     "balanced: per-frame cost": {
-      "scriptMsPerFrame (1,000 items)": 0.497,
-      "scriptMsPerFrame (100,000 items)": 0.398,
-      "difference": "-20.0%"
+      "scriptMsPerFrame (1,000 items)": 0.97,
+      "scriptMsPerFrame (100,000 items)": 0.687,
+      "difference": "-29.1%"
     },
     "balanced: first screen": {
-      "layoutMs (median)": 2.4,
-      "createLaneFlowMs (median, informational)": 7.9
+      "layoutMs (median)": 1.9,
+      "createLaneFlowMs (median, informational)": 18.7
     },
     "balanced: append": {
-      "appendMs (median)": 1,
-      "appendMs (max)": 1.8,
+      "appendMs (median)": 4.5,
+      "appendMs (max)": 8.7,
       "dropped": 0
     },
     "balanced: soak": {
-      "heapMB (start)": 2.05,
-      "heapMB (end)": 2.06,
-      "heapMB (max)": 2.06,
+      "heapMB (start)": 2.29,
+      "heapMB (end)": 2.4,
+      "heapMB (max)": 2.4,
       "pixelsDrifted": 39312000,
-      "mountedCells": 36
+      "mountedCells": 36,
+      "domNodes (start)": 251,
+      "domNodes (max)": 253,
+      "listeners (start)": 29,
+      "listeners (max)": 29
     },
     "round-robin: smooth motion": {
       "frames": 1800,
+      "frameMs": 16.7,
       "dropped": 0,
       "longTasks": 0,
       "worstFrameMs": 16.8
     },
+    "round-robin: full frame (core, image tiles)": {
+      "frames": 299,
+      "mainThreadMsPerFrame (total)": 2.87,
+      "UpdateLayoutTreeMs": 0.69,
+      "PrePaintMs": 0.28,
+      "LayerizeMs": 0.73,
+      "FunctionCallMs": 1.1,
+      "LayoutMs": 0.03,
+      "PaintMs": 0.05,
+      "paintFrames": 5,
+      "framesWithNewCells": 4,
+      "longTasks": 0
+    },
+    "round-robin: full frame (react, image tiles)": {
+      "frames": 300,
+      "mainThreadMsPerFrame (total)": 3.08,
+      "FunctionCallMs": 1.18,
+      "UpdateLayoutTreeMs": 0.8,
+      "PrePaintMs": 0.28,
+      "LayerizeMs": 0.75,
+      "LayoutMs": 0.03,
+      "PaintMs": 0.03,
+      "paintFrames": 5,
+      "framesWithNewCells": 4,
+      "longTasks": 0
+    },
+    "round-robin: no forced style or layout (self, impressions)": {
+      "frames": 180,
+      "styleRecalcs": 181,
+      "layouts": 2,
+      "mainThreadMsPerFrame (total)": 2.02
+    },
+    "round-robin: no forced style or layout (window, impressions)": {
+      "frames": 180,
+      "styleRecalcs": 181,
+      "layouts": 2,
+      "mainThreadMsPerFrame (total)": 1.9
+    },
+    "round-robin: append (react)": {
+      "appendMs (median)": 4.9,
+      "appendMs (max)": 14.5,
+      "dropped": 0
+    },
+    "round-robin: input": {
+      "interactions": 10,
+      "latencyMs (median)": 0,
+      "latencyMs (max)": 56
+    },
     "round-robin: per-frame cost": {
-      "scriptMsPerFrame (1,000 items)": 0.582,
-      "scriptMsPerFrame (100,000 items)": 0.691,
-      "difference": "18.7%"
+      "scriptMsPerFrame (1,000 items)": 0.577,
+      "scriptMsPerFrame (100,000 items)": 0.595,
+      "difference": "3.2%"
     },
     "round-robin: first screen": {
-      "layoutMs (median)": 1.8,
-      "createLaneFlowMs (median, informational)": 6.8
+      "layoutMs (median)": 1.2,
+      "createLaneFlowMs (median, informational)": 6.1
     },
     "round-robin: append": {
-      "appendMs (median)": 0.1,
-      "appendMs (max)": 4.1,
+      "appendMs (median)": 1.9,
+      "appendMs (max)": 4.9,
       "dropped": 0
     },
     "round-robin: soak": {
-      "heapMB (start)": 1.99,
-      "heapMB (end)": 2,
-      "heapMB (max)": 2.01,
+      "heapMB (start)": 2.24,
+      "heapMB (end)": 2.29,
+      "heapMB (max)": 2.35,
       "pixelsDrifted": 39312000,
-      "mountedCells": 41
+      "mountedCells": 38,
+      "domNodes (start)": 245,
+      "domNodes (max)": 251,
+      "listeners (start)": 29,
+      "listeners (max)": 29
     }
   }
 }

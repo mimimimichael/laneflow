@@ -151,6 +151,8 @@ interface Cell<T> {
   hidden?: boolean
   /** Server element on its first render. */
   hydrating?: boolean
+  /** The transform last written, to skip writes that change nothing. */
+  transform?: string
 }
 
 /**
@@ -158,7 +160,9 @@ interface Cell<T> {
  * reach an edge between rebases, small enough for every browser's limits.
  */
 const SPAN = 1_000_000
-/** Scroll idle time in ms before the coordinate space may be rebased. */
+/** True where the browser reports the end of scrolling with `scrollend`. */
+const hasScrollEnd = typeof window !== 'undefined' && 'onscrollend' in window
+/** Scroll idle time in ms before the coordinate space may be rebased, without `scrollend`. */
 const IDLE = 150
 
 const LAYOUT_KEYS = [
@@ -204,6 +208,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const rootStyle = root.style.cssText
   const style = content.style
   let cells = new Map<number, Cell<T>>()
+  // Reused every frame, so steady drift allocates as little as possible.
+  let spare = new Map<number, Cell<T>>()
+  const slotBuffer: number[] = []
+  const exposed = new Set<number>()
+  let rendering = false
   const slotOf = new WeakMap<Element, number>()
   let pending = false
   let focusing: number | undefined
@@ -260,8 +269,29 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     animate()
   }
 
+  // While drift rests (idle delay, holds), a timer replaces the frame loop:
+  // nothing moves, so there is nothing to render.
+  let sleep: ReturnType<typeof setTimeout> | undefined
+
   function animate(): void {
+    if (sleep !== undefined) {
+      clearTimeout(sleep)
+      sleep = undefined
+    }
     if (!animation && drift.enabled && !drift.paused) animation = requestAnimationFrame(tick)
+  }
+
+  /** Continues the frame loop now, or sleeps until drift can move again. */
+  function next(): void {
+    const wait = drift.restingUntil(now()) - now()
+    if (wait <= 50) animate()
+    else if (Number.isFinite(wait)) {
+      sleep = setTimeout(() => {
+        sleep = undefined
+        animate()
+      }, wait)
+    }
+    // Infinite: a hold without a time limit; its end calls `animate`.
   }
 
   function tick(time: number): void {
@@ -285,7 +315,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       }
     }
     render()
-    if (moving) animate()
+    if (moving) next()
   }
 
   const interact = (): void => {
@@ -321,8 +351,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (!(Math.abs(getPos() - expected) <= 1)) interact()
     expected = Number.NaN
     render()
-    clearTimeout(idleTimer)
-    idleTimer = setTimeout(rebase, IDLE)
+    // Browsers without `scrollend` get a timer that guesses the end.
+    if (!hasScrollEnd) {
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(rebase, IDLE)
+    }
   }
 
   function bind(): void {
@@ -352,6 +385,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     observer.observe(root)
     if (win) observer.observe(root.ownerDocument.documentElement)
     target.addEventListener('scroll', onScroll, { passive: true })
+    if (hasScrollEnd) target.addEventListener('scrollend', rebase, { passive: true })
     if (win) addEventListener('resize', schedule)
     const wheel = vertical() || o.wheel === 'native' ? undefined : createWheelHandler(root, o.wheel)
     if (wheel) root.addEventListener('wheel', wheel, { passive: false })
@@ -381,6 +415,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     unbind = () => {
       observer.disconnect()
       target.removeEventListener('scroll', onScroll)
+      target.removeEventListener('scrollend', rebase)
       removeEventListener('resize', schedule)
       if (wheel) root.removeEventListener('wheel', wheel)
       for (const [t, type, fn] of listeners) t.removeEventListener(type, fn)
@@ -450,7 +485,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   function resize(): void {
     const looping = layout.looping
     const next = looping && !win ? SPAN / 2 : 0
-    style[vertical() ? 'height' : 'width'] = `${looping ? SPAN : layout.contentSize}px`
+    const size = `${looping ? SPAN : layout.contentSize}px`
+    const axis = vertical() ? 'height' : 'width'
+    if (style[axis] !== size) style[axis] = size
     if (next !== shift) {
       const pos = getPos()
       setPos(pos + next - shift)
@@ -470,7 +507,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     const view = viewSize()
     const overscan = o.overscan ?? 400
-    const start = getPos() - shift
+    // Read once, before any write in this frame: a read after a write forces layout.
+    const pos = getPos()
+    const startShift = shift
+    const start = pos - shift
     const end = start + view
     const from = start - overscan
     const to = end + overscan
@@ -485,54 +525,68 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         rects.push(...layout.queryLane(lane, from - offset, to - offset))
       }
     }
-    const next = new Map<number, Cell<T>>()
-    for (const rect of rects) {
-      const item = o.items[rect.index] as T
-      let cell = cells.get(rect.slot)
-      cells.delete(rect.slot)
-      if (cell && cell.rect.key !== rect.key) {
-        drop(cell)
-        cell = undefined
-      }
-      let adopted = !cell && server.get(rect.slot)
-      if (adopted) {
-        server.delete(rect.slot)
-        const key = adopted.dataset.laneflowKey
-        if (key !== undefined && key !== String(rect.key)) {
-          warn(
-            'hydration-mismatch',
-            `Server item "${key}" at position ${rect.index + 1} does not match the client item "${String(rect.key)}"; it was rendered again.`,
-          )
-          adopted.remove()
-          adopted = false
+    // A render callback that updates the flow renders in the next frame,
+    // so the reused collections are never in use twice.
+    if (rendering) {
+      schedule()
+      return
+    }
+    rendering = true
+    const next = spare
+    try {
+      next.clear()
+      for (const rect of rects) {
+        const item = o.items[rect.index] as T
+        let cell = cells.get(rect.slot)
+        cells.delete(rect.slot)
+        if (cell && cell.rect.key !== rect.key) {
+          drop(cell)
+          cell = undefined
         }
+        let adopted = !cell && server.get(rect.slot)
+        if (adopted) {
+          server.delete(rect.slot)
+          const key = adopted.dataset.laneflowKey
+          if (key !== undefined && key !== String(rect.key)) {
+            warn(
+              'hydration-mismatch',
+              `Server item "${key}" at position ${rect.index + 1} does not match the client item "${String(rect.key)}"; it was rendered again.`,
+            )
+            adopted.remove()
+            adopted = false
+          }
+        }
+        if (adopted) {
+          slotOf.set(adopted, rect.slot)
+          cell = { el: adopted, item, rect: { ...rect, width: -1 }, hydrating: true }
+        }
+        if (!cell) {
+          const el = root.ownerDocument.createElement('div')
+          el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
+          el.setAttribute('role', 'article')
+          el.setAttribute('aria-posinset', String(rect.index + 1))
+          el.setAttribute('data-laneflow-slot', String(rect.slot))
+          el.tabIndex = 0
+          slotOf.set(el, rect.slot)
+          cell = { el, item, rect: { ...rect, width: -1 } }
+        }
+        place(cell, rect, item)
+        next.set(rect.slot, cell)
       }
-      if (adopted) {
-        slotOf.set(adopted, rect.slot)
-        cell = { el: adopted, item, rect: { ...rect, width: -1 }, hydrating: true }
+      // Cells that left the view, except one that holds keyboard focus.
+      for (const [slot, cell] of cells) {
+        const rect = cell.el.contains(root.ownerDocument.activeElement) && layout.getRect(slot)
+        if (rect && o.items[rect.index] !== undefined) {
+          place(cell, rect, o.items[rect.index] as T)
+          next.set(slot, cell)
+        } else drop(cell)
       }
-      if (!cell) {
-        const el = root.ownerDocument.createElement('div')
-        el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
-        el.setAttribute('role', 'article')
-        el.setAttribute('aria-posinset', String(rect.index + 1))
-        el.setAttribute('data-laneflow-slot', String(rect.slot))
-        el.tabIndex = 0
-        slotOf.set(el, rect.slot)
-        cell = { el, item, rect: { ...rect, width: -1 } }
-      }
-      place(cell, rect, item)
-      next.set(rect.slot, cell)
+      spare = cells
+      spare.clear()
+      cells = next
+    } finally {
+      rendering = false
     }
-    // Cells that left the view, except one that holds keyboard focus.
-    for (const [slot, cell] of cells) {
-      const rect = cell.el.contains(root.ownerDocument.activeElement) && layout.getRect(slot)
-      if (rect && o.items[rect.index] !== undefined) {
-        place(cell, rect, o.items[rect.index] as T)
-        next.set(slot, cell)
-      } else drop(cell)
-    }
-    cells = next
     for (const el of server.values()) el.remove()
     server.clear()
     order()
@@ -543,12 +597,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     loadMore(furthest, view)
     if (o.onImpression) {
-      const pos = getPos()
+      // A shift change in `resize` moved the scroll position by the same amount.
+      const viewPos = pos + shift - startShift
       sightings = []
       for (const { rect, item } of cells.values()) {
         const start = domStart(rect)
         const size = mainSize(rect)
-        const visible = Math.min(start + size, pos + view) - Math.max(start, pos)
+        const visible = Math.min(start + size, viewPos + view) - Math.max(start, viewPos)
         if (visible > 0) {
           const { key, index, slot, cycle } = rect
           sightings.push({ item, key, index, slot, cycle, share: size > 0 ? visible / size : 0 })
@@ -638,7 +693,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const prev = cell.rect
     const v = vertical()
     const main = domStart(rect)
-    s.transform = `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`
+    const transform = `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`
+    // Unchanged values are not written: every write invalidates style.
+    if (cell.transform !== transform) {
+      cell.transform = transform
+      s.transform = transform
+    }
     const sized = prev.width !== rect.width || prev.height !== rect.height
     if (sized) {
       s.width = `${rect.width}px`
@@ -693,8 +753,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
    * and a focused cell is never moved.
    */
   function order(): void {
-    const slots = [...cells.keys()].sort((a, b) => a - b)
-    const exposed = new Set<number>()
+    const slots = slotBuffer
+    slots.length = 0
+    for (const slot of cells.keys()) slots.push(slot)
+    slots.sort((a, b) => a - b)
+    exposed.clear()
     const active = root.ownerDocument.activeElement
     const preferred = (slot: number): boolean =>
       slot === focusing || (cells.get(slot) as Cell<T>).el.contains(active)
@@ -715,7 +778,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       }
       if (el.getAttribute('aria-setsize') !== size) el.setAttribute('aria-setsize', size)
     }
-    content.setAttribute('aria-busy', String(busy()))
+    setBusy(busy())
+  }
+
+  function setBusy(value: boolean): void {
+    const text = String(value)
+    if (content.getAttribute('aria-busy') !== text) content.setAttribute('aria-busy', text)
   }
 
   /**
@@ -797,7 +865,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (!layout.complete || layout.contentSize > reach) return
     requestedFor = last
     pending = true
-    content.setAttribute('aria-busy', 'true')
+    setBusy(true)
     const controller = new AbortController()
     request = controller
     const result = o.onEndReached({ signal: controller.signal }) as Promise<unknown> | undefined
@@ -806,7 +874,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       if (request !== controller) return
       request = undefined
       pending = false
-      content.setAttribute('aria-busy', String(busy()))
+      setBusy(busy())
     }
     // A failed request allows the next one, on the next scroll or resize.
     result?.then?.(settle, () => {
@@ -949,6 +1017,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       unbind()
       cancelAnimationFrame(animation)
       cancelAnimationFrame(frame)
+      clearTimeout(sleep)
       clearTimeout(idleTimer)
       clearTimeout(impressionTimer)
       for (const cell of cells.values()) drop(cell)

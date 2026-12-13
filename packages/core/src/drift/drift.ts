@@ -38,6 +38,13 @@ export interface Drift {
   readonly enabled: boolean
   /** Advances to `now` (ms). Returns true while further frames can change offsets. */
   advance(now: number): boolean
+  /**
+   * Earliest time (ms) at which drift can move again: `now` or earlier while
+   * it moves, a later time while it rests (idle delay, holds), `Infinity`
+   * while paused, disabled or held without a time limit. Lets the caller
+   * sleep instead of rendering identical frames.
+   */
+  restingUntil(now: number): number
   /** Offset of a lane along the main axis, in pixels. */
   offset(lane: number): number
   /** Adds `delta` to every lane offset. */
@@ -129,7 +136,14 @@ export function createDrift(): Drift {
         return false
       }
       const limit = maxHold()
-      for (const [reason, since] of holds) if (now - since >= limit) holds.delete(reason)
+      const idle = finite(options?.idle, 5000)
+      for (const [reason, since] of holds) {
+        if (now - since < limit) continue
+        holds.delete(reason)
+        // The idle delay starts when the hold ended, also if no frame ran then.
+        factor = 0
+        restUntil = Math.max(restUntil, since + limit + idle)
+      }
       if (holds.size > 0) {
         settle(now, finite(options?.idle, 5000))
         return true
@@ -139,6 +153,15 @@ export function createDrift(): Drift {
         offsets[lane] = (offsets[lane] as number) - (speeds[lane] as number) * factor * dt
       }
       return true
+    },
+    restingUntil(now) {
+      if (!enabled || paused) return Number.POSITIVE_INFINITY
+      if (holds.size > 0) {
+        let until = Number.POSITIVE_INFINITY
+        for (const since of holds.values()) until = Math.min(until, since + maxHold())
+        return until
+      }
+      return Number.isNaN(restUntil) ? now : Math.max(now, restUntil)
     },
     offset(lane) {
       return offsets[lane] ?? 0

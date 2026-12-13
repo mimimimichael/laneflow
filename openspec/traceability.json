@@ -326,6 +326,34 @@
     "Different runner hardware": [
       "perf/perf.spec.ts :: async function calibrate",
       "ci:test:perf"
+    ],
+    "Release 1.0": [
+      "CONTRIBUTING.md :: Run the performance suite on a real low-end device"
+    ],
+    "Image tiles drifting": [
+      "perf/perf.spec.ts :: image tiles stay within the full frame budget and are not repainted while moving"
+    ],
+    "Paint share": [
+      "perf/perf.spec.ts :: expect(trace.paintFrames).toBeLessThan(trace.frames * 0.15)"
+    ],
+    "Next page arrives in React": [
+      "perf/perf.spec.ts :: react: appending 1,000 items while drifting takes under 16 ms and drops no frame"
+    ],
+    "Clicks while drifting": [
+      "perf/perf.spec.ts :: a click during drift gets its next frame within 100 ms"
+    ],
+    "Four lane-count ranges": [
+      "packages/core/src/server/server.test.ts :: keeps the server CSS under 300 bytes per item and lane-count range"
+    ],
+    "Hover holds drift": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: writes nothing to the DOM while a hover holds drift",
+      "packages/core/src/drift/drift.test.ts :: tells when it can move again, so callers can sleep instead of rendering"
+    ],
+    "Idle delay after input": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: writes nothing during the idle delay after an interaction"
+    ],
+    "Impressions and page scrolling": [
+      "perf/perf.spec.ts :: impressions and page scrolling force no style or layout work in drift frames"
     ]
   },
   "programmatic-scroll": {
@@ -366,6 +394,9 @@
     "Changed data": [
       "packages/core/src/server/server.browser.test.ts :: renders a server item again when the client item differs",
       "packages/core/src/server/server.test.ts :: names each server item by key, so the client can check it takes over the same item"
+    ],
+    "Layout Instability": [
+      "packages/core/src/server/server.browser.test.ts :: causes no layout shift when the runtime takes over"
     ]
   },
   "user-scroll": {

@@ -31,6 +31,14 @@ describe('server rendering', () => {
     expect(renderServerLayout(products, options).contentAttributes['aria-busy']).toBe('false')
   })
 
+  it('keeps the server CSS under 300 bytes per item and lane-count range', () => {
+    const lanes = { 0: 2, 480: 3, 720: 4, 1200: 5 }
+    for (const count of [12, 24, 48]) {
+      const css = renderServerLayout(products, { ...options, lanes, count }).css
+      expect(css.length).toBeLessThan(300 * count * 4 + 1000)
+    }
+  })
+
   it('names each server item by key, so the client can check it takes over the same item', () => {
     const cells = renderServerLayout(products, options).cells
     expect(cells.map((c) => c.attributes['data-laneflow-key'])).toEqual(

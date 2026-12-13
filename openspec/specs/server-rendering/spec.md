@@ -22,11 +22,15 @@ Server-rendered items SHALL be positioned for every configured lane count using 
 - **THEN** items appear in the 3-lane layout at the same positions the client runtime would compute
 
 ### Requirement: Hydration without layout shift
-When the client runtime takes over server-rendered items, no item SHALL change position or size.
+When the client runtime takes over server-rendered items, no item SHALL change position or size, and the browser SHALL report no layout shift.
 
 #### Scenario: Hydration
 - **WHEN** the runtime hydrates a server-rendered flow
 - **THEN** every server-rendered item keeps its position and size within one device pixel
+
+#### Scenario: Layout Instability
+- **WHEN** the runtime takes over server-rendered items in a browser that reports layout shifts
+- **THEN** the reported layout shift is zero
 
 ### Requirement: Server rendering without motion
 Server-rendered output SHALL be static; drift, looping and loading SHALL start only once the client runtime is active.

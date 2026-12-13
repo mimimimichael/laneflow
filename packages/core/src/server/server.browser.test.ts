@@ -141,6 +141,28 @@ describe('hydration', () => {
     })
   }
 
+  it('causes no layout shift when the runtime takes over', async () => {
+    if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return
+    const root = serve(base, 800)
+    await frames()
+    let shift = 0
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) shift += (entry as unknown as { value: number }).value
+    })
+    observer.observe({ type: 'layout-shift' })
+    const flow = createLaneFlow<Product>(root, {
+      ...base,
+      items: products,
+      render: (cell, p, info) => {
+        if (!info.hydrating) cell.innerHTML = `<span>${p.id}</span>`
+      },
+    })
+    cleanups.unshift(() => flow.destroy())
+    await frames(4)
+    observer.disconnect()
+    expect(shift).toBe(0)
+  })
+
   it('renders a server item again when the client item differs', async () => {
     const root = serve(base, 600)
     const server = root.querySelector('[data-laneflow-slot="3"]')
