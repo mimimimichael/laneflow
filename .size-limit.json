@@ -6,6 +6,13 @@
     "gzip": true
   },
   {
+    "name": "laneflow/debug (overlay only)",
+    "path": "packages/core/dist/debug.js",
+    "ignore": ["laneflow"],
+    "limit": "3 kB",
+    "gzip": true
+  },
+  {
     "name": "laneflow-react (binding only)",
     "path": "packages/react/dist/index.js",
     "ignore": ["laneflow", "react", "react-dom"],

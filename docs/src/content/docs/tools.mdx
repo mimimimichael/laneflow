@@ -1,0 +1,55 @@
+---
+title: Impressions, scroll-to and debugging
+description: Measure which items were seen, move to an item, and see what a flow is doing.
+---
+
+import Demo from '../../components/Demo.astro'
+
+<Demo kind="tools" label="Product flow with debugging tools" height="520px" />
+
+Turn on the debug overlay, scroll, and watch the impressions counter: an item counts once it has been at least half visible for a second.
+
+## Impressions
+
+```js
+const flow = createLaneFlow(element, {
+  // ...
+  onImpression({ item, key, index, repeat, duration }) {
+    analytics.track('product_impression', { sku: key, position: index + 1, repeat })
+  },
+  impressions: { minTime: 1000, minShare: 0.5 }, // the defaults
+})
+```
+
+`onImpression` fires when an item has been visible with at least `minShare` of its size for at least `minTime` milliseconds. Each continuous visible period counts once: an item that stays on screen for a minute is one impression, an item that leaves and comes back is two. Items that only flash by while scrolling fast do not count.
+
+- `repeat` is true when the impression came from a loop repetition, so you can report first views and repeated views separately.
+- `duration` is how long the item had been visible when the impression was reported.
+- Nothing counts while the page is hidden, for example in a background tab or with the screen off.
+
+## Scroll to an item
+
+```js
+flow.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+`align` is `'start'` (default), `'center'`, `'end'` or `'nearest'` (scrolls only if the item is not fully visible). Smooth motion becomes an instant jump when the system asks for reduced motion. In a looping flow, the repetition closest to the current position is used.
+
+`scrollTo` returns `false` and leaves the position unchanged when no loaded item matches, for example an index beyond the loaded items. It pauses drift like user input does; drift resumes after the idle delay.
+
+## Debug overlay
+
+```js
+import { attachDebugOverlay } from 'laneflow/debug'
+
+const detach = attachDebugOverlay(flow)
+// later
+detach()
+```
+
+The overlay shows lane boundaries in blue, gaps in red, and each rendered item's index and lane, with loop repetitions marked `↻` and their cycle. The strip at the edge is a minimap: the viewport in green, the overscan area in yellow, and the mounted items in white.
+
+The overlay never moves or resizes anything and is hidden from assistive technology. It lives in its own entry point, `laneflow/debug`, so it adds nothing to your bundle unless you import it.
+
+`flow.inspect()` returns the same information as data, if you want to build your own tools.

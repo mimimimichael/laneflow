@@ -32,11 +32,15 @@ function tile(product, overlay) {
  * Mounts a product flow into `element`: loads pages while you scroll, and
  * loops endlessly once the catalog is exhausted. Returns the flow and a
  * `status` callback target for showing what happens.
+ * Further options are passed on to `createLaneFlow`.
  *
  * @param {HTMLElement} element
- * @param {{ direction?: 'vertical' | 'horizontal', onStatus?: (text: string) => void }} [options]
+ * @param {{ direction?: 'vertical' | 'horizontal', onStatus?: (text: string) => void } & Record<string, unknown>} [options]
  */
-export function createDemo(element, { direction = 'vertical', onStatus = () => {} } = {}) {
+export function createDemo(
+  element,
+  { direction = 'vertical', onStatus = () => {}, ...extra } = {},
+) {
   let items = fetchPage(0)
   const horizontal = direction === 'horizontal'
 
@@ -70,6 +74,7 @@ export function createDemo(element, { direction = 'vertical', onStatus = () => {
         )
       })
     },
+    ...extra,
   })
   onStatus(`${items.length} items loaded.`)
   return flow

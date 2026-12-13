@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-const pages = ['', 'concepts/', 'layout/', 'looping/', 'runtime/', 'drift/', 'accessibility/']
+const pages = [
+  '',
+  'concepts/',
+  'layout/',
+  'looping/',
+  'runtime/',
+  'drift/',
+  'accessibility/',
+  'tools/',
+]
 
 for (const path of pages) {
   test(`${path || 'home'} has no accessibility violations`, async ({ page }) => {
