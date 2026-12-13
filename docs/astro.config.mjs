@@ -2,10 +2,19 @@ import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
 import vue from '@astrojs/vue'
 import { defineConfig } from 'astro/config'
+import { agentDocs } from './agents/integration.mjs'
+import { sidebar } from './sidebar.mjs'
 
 export default defineConfig({
   site: 'https://mimimimichael.github.io',
   base: '/laneflow',
+  // Pages that moved when the docs got one track per framework.
+  redirects: { '/runtime': '/laneflow/js/guide/' },
+  vite: {
+    // Starlight's tabs parse Markdown with satteri, whose native binding must be
+    // loaded from node_modules, not from a bundled chunk.
+    ssr: { external: ['satteri'] },
+  },
   integrations: [
     starlight({
       title: 'laneflow',
@@ -15,36 +24,10 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
       ],
-      sidebar: [
-        {
-          label: 'Start here',
-          items: [
-            { label: 'Concepts', slug: 'concepts' },
-            { label: 'Layout', slug: 'layout' },
-            { label: 'Looping', slug: 'looping' },
-            { label: 'Rendering a flow', slug: 'runtime' },
-            { label: 'Drift', slug: 'drift' },
-            { label: 'Server rendering', slug: 'server-rendering' },
-            { label: 'Accessibility', slug: 'accessibility' },
-            { label: 'Impressions, scroll-to and debugging', slug: 'tools' },
-            { label: 'Performance', slug: 'performance' },
-          ],
-        },
-        {
-          label: 'Frameworks',
-          items: [
-            { label: 'React', slug: 'react' },
-            { label: 'Vue', slug: 'vue' },
-            { label: 'Web Component', slug: 'web-component' },
-          ],
-        },
-        {
-          label: 'Guides',
-          items: [{ label: 'Migrating from react-lanelayout', slug: 'migration' }],
-        },
-      ],
+      sidebar,
     }),
     react(),
     vue(),
+    agentDocs({ sidebar }),
   ],
 })

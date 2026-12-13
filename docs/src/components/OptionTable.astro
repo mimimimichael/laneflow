@@ -1,0 +1,136 @@
+---
+import { inline } from '../data/inline'
+/**
+ * Renders the option catalog for one framework, in that framework's spelling.
+ * `of` picks the main options (default) or a nested option object.
+ */
+import {
+  announcements,
+  cellInfo,
+  driftOptions,
+  elementMembers,
+  type Framework,
+  groups,
+  handle,
+  impressionFields,
+  impressionOptions,
+  type OptionDoc,
+  options,
+  type SubOptionDoc,
+  spell,
+} from '../data/options'
+
+interface Props {
+  framework: Framework
+  of?:
+    | 'options'
+    | 'drift'
+    | 'impressions'
+    | 'announce'
+    | 'cellInfo'
+    | 'impression'
+    | 'handle'
+    | 'elementMembers'
+}
+const { framework, of = 'options' } = Astro.props
+
+const subs: Record<string, Record<string, SubOptionDoc>> = {
+  drift: driftOptions,
+  impressions: impressionOptions,
+  announce: announcements,
+  cellInfo,
+  impression: impressionFields,
+  handle,
+  elementMembers,
+}
+const noDefaults =
+  of === 'cellInfo' || of === 'impression' || of === 'handle' || of === 'elementMembers'
+const entries = Object.entries(options) as Array<[string, OptionDoc]>
+const replaced = entries.filter(([, doc]) => doc.replacedIn?.[framework])
+const element = framework === 'element'
+const nameHeader = { js: 'Option', react: 'Prop', vue: 'Prop', element: 'Property' }[framework]
+const read = framework === 'js' ? 'is created' : framework === 'element' ? 'starts' : 'mounts'
+---
+
+{
+  of === 'options' ? (
+    <>
+      {groups.map((group) => {
+        const rows = entries.filter(([, doc]) => doc.group === group && !doc.replacedIn?.[framework])
+        if (rows.length === 0) return null
+        return (
+          <>
+            <h3 id={`options-${group.toLowerCase()}`}>{group}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>{nameHeader}</th>
+                  {element && <th>Attribute</th>}
+                  <th>Type</th>
+                  <th>Default</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(([name, doc]) => (
+                  <tr>
+                    <td>
+                      <code>{spell(name, framework)}</code>
+                      {doc.required && <> (required)</>}
+                    </td>
+                    {element && <td>{doc.attribute ? <code>{doc.attribute}</code> : '–'}</td>}
+                    <td>
+                      <code>{doc.type}</code>
+                    </td>
+                    <td>{doc.default ? <code>{doc.default}</code> : '–'}</td>
+                    <td>
+                      <Fragment set:html={inline(doc.description)} />
+                      {doc.startOnly && <> Read when the flow {read}.</>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )
+      })}
+      {replaced.length > 0 && (
+        <p>
+          {replaced.map(([name, doc], i) => (
+            <>
+              {i > 0 && ' '}
+              <code>{name}</code> is replaced by <Fragment set:html={inline(doc.replacedIn?.[framework] ?? '')} />.
+            </>
+          ))}
+        </p>
+      )}
+    </>
+  ) : (
+    <table>
+      <thead>
+        <tr>
+          <th>{of === 'handle' || of === 'elementMembers' ? 'Member' : 'Field'}</th>
+          <th>Type</th>
+          {!noDefaults && <th>Default</th>}
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(subs[of] ?? {}).map(([name, doc]) => (
+          <tr>
+            <td>
+              <code>{name}</code>
+            </td>
+            <td>
+              <code>{doc.type}</code>
+            </td>
+            {!noDefaults && <td>{doc.default ? <code>{doc.default}</code> : '–'}</td>}
+            <td>
+              <Fragment set:html={inline(doc.description)} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

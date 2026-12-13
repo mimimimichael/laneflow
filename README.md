@@ -27,7 +27,7 @@ laneflow is in development and not published to npm yet. Versions stay at 0.x un
 
 Plain JavaScript or TypeScript:
 
-<!-- snippet: docs/src/snippets/quick-start.ts -->
+<!-- snippet: docs/src/snippets/js/quick-start.ts -->
 ```ts
 import { createLaneFlow } from 'laneflow'
 
@@ -65,7 +65,7 @@ flow.update({ items: products })
 
 React:
 
-<!-- snippet: docs/src/snippets/quick-start-react.tsx -->
+<!-- snippet: docs/src/snippets/react/quick-start.tsx -->
 ```tsx
 import { LaneFlow } from 'laneflow-react'
 

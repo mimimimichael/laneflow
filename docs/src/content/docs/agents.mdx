@@ -1,0 +1,39 @@
+---
+title: Docs for AI agents
+description: The laneflow docs as Markdown and plain text, for coding agents and LLM tools.
+---
+
+Coding agents work best with plain text. Every page of these docs exists as Markdown too, generated from the same source on every build, so it never falls behind.
+
+## What is available
+
+| File | Contents |
+| --- | --- |
+| [`llms.txt`](../llms.txt) | An index of every page with a one-line description, following the [llms.txt proposal](https://llmstxt.org/). |
+| [`llms-full.txt`](../llms-full.txt) | All pages in one file. |
+| [`llms-js.txt`](../llms-js.txt) | Plain JavaScript track plus the shared pages. |
+| [`llms-react.txt`](../llms-react.txt) | React track plus the shared pages. |
+| [`llms-vue.txt`](../llms-vue.txt) | Vue track plus the shared pages. |
+| [`llms-web-component.txt`](../llms-web-component.txt) | Web Component track plus the shared pages. |
+| `<page>/index.md` | Any page as Markdown: add `index.md` to its address, such as [`react/api/index.md`](../react/api/index.md). |
+
+Each HTML page also points to its Markdown version with a `<link rel="alternate" type="text/markdown">` element in its head, so tools that follow links find it on their own.
+
+The framework bundles are the best choice for an agent working in one codebase: they hold everything for one framework without the code of the other three. Tabbed examples on the shared pages keep only the matching tab.
+
+## In your project
+
+The installed packages carry the docs as well, so agents find them offline and matching the installed version:
+
+- `node_modules/laneflow/AGENTS.md`, `node_modules/laneflow-react/AGENTS.md` and `node_modules/laneflow-vue/AGENTS.md` say what the package is and where to look.
+- `node_modules/<package>/docs/` holds the Markdown pages for that package.
+
+To point your agent at them, add a line like this to your project's `AGENTS.md` or `CLAUDE.md`:
+
+```md
+For the laneflow API, read node_modules/laneflow-react/AGENTS.md before writing code.
+```
+
+## In the repository
+
+The laneflow repository has an [`AGENTS.md`](https://github.com/mimimimichael/laneflow/blob/main/AGENTS.md) for agents that work on laneflow itself: the commands, the layout of the monorepo, and how changes are specified with OpenSpec and tested.

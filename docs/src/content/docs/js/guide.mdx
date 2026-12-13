@@ -1,0 +1,216 @@
+---
+title: Plain JavaScript guide
+description: Every laneflow feature with createLaneFlow, from loading and looping to drift, server rendering, accessibility and impressions.
+sidebar:
+  label: Guide
+---
+
+import { Code } from '@astrojs/starlight/components'
+import Demo from '../../../components/Demo.astro'
+import backNavigation from '../../../snippets/js/back-navigation.ts?raw'
+import drift from '../../../snippets/js/drift.ts?raw'
+import hydrate from '../../../snippets/js/hydrate.ts?raw'
+import loading from '../../../snippets/js/loading.ts?raw'
+import server from '../../../snippets/js/server.ts?raw'
+
+This guide covers every feature of laneflow with plain JavaScript. The React, Vue and Web Component guides follow the same outline, so you find each topic in the same place.
+
+## Setup
+
+```js
+import { createLaneFlow } from 'laneflow'
+
+const flow = createLaneFlow(element, options)
+// later
+flow.update({ items: moreItems }) // change some options
+flow.destroy() // remove cells and listeners
+```
+
+`createLaneFlow` turns `element` into the flow's scroller. With the default `scroller: 'self'`, the element fills its **nearest positioned ancestor** and scrolls inside it: give that ancestor a size, for example `position: relative; height: 100vh`. `update` changes any option later; options you leave out keep their values. `destroy` removes every cell and listener and restores the element's inline style.
+
+## Items and sizing
+
+```js
+createLaneFlow(element, {
+  items: products,
+  getKey: (product) => product.sku,
+  getAspectRatio: (product) => product.image.width / product.image.height,
+  getExtra: (product, index, { rem }) => 3.5 * rem, // caption below the image
+  lanes: { 0: 2, 640: 3, 960: 4 },
+  gap: 12,
+  padding: 12,
+  direction: 'vertical',
+  render, // see below
+})
+```
+
+- **`getKey`** returns a stable, unique key. Items are measured once per key and cached.
+- **`getAspectRatio`** returns width divided by height. In vertical lanes an item is as wide as the lane and `laneWidth / aspectRatio + extra` tall; in horizontal lanes it is as tall as the lane and `laneHeight × aspectRatio + extra` wide.
+- **`getExtra`** returns pixels that do not scale with the lane, such as a caption or a price. It receives the root font size as `rem`, so text space can grow when people enlarge text; laneflow lays out again when the size changes.
+- **`lanes`** is a count or breakpoints from a minimum container size to a count. The container size is the flow's width for vertical lanes and its height for horizontal lanes.
+- **`gap`** (default 16) separates lanes and items, **`padding`** (default 0) surrounds the content, **`direction`** is `'vertical'` (default) or `'horizontal'`.
+
+Invalid values never break the layout: a missing ratio counts as `1`, a negative extra as `0`, and in development laneflow warns once per item. See [Layout](../../layout/) for how items are placed and why resizing is calm.
+
+## Rendering items
+
+```js
+createLaneFlow(element, {
+  // ...
+  render(cell, product, info) {
+    cell.innerHTML = `<img src="${product.image.url}" alt="" width="${info.width}">`
+  },
+  release(cell, product) {
+    // clean up what render set up, such as listeners or observers
+  },
+  overscan: 400, // pixels rendered beyond each edge of the viewport
+})
+```
+
+laneflow creates one cell element per rendered item, positions and sizes it, and hands it to `render`. `render` runs when a cell mounts and again when its item object or its size changes, so keep it idempotent. `info` holds the item's `index`, `lane`, `slot`, `cycle`, and the cell's `width` and `height` in pixels, for example to pick an image size. `release` runs before a cell is removed.
+
+Only items within the viewport plus `overscan` pixels on each side are rendered, however long the list. An item that contains keyboard focus stays mounted while it is out of view, so focus is never lost.
+
+## Loading more
+
+<Code code={loading} lang="ts" title="loading.ts" />
+
+`onEndReached` fires once when the end of the loaded items comes within `endThreshold` viewports (default 1). It fires again only after the last item changed, so scrolling back and forth near the end makes exactly one request.
+
+- **Return a promise.** While it is pending, the feed is marked busy and nothing else is requested. If it rejects, the next scroll or resize may request again, so show the error and let people retry by scrolling.
+- **`signal`** is an `AbortSignal`. It aborts when the items are replaced, when `exhausted` is set and on `destroy()`. Pass it to `fetch` so a late page never lands in a filtered list.
+- **`exhausted: true`** says no more items exist. Requests stop, and with `loop: true` the flow starts repeating.
+
+## Replacing items
+
+Filters, sorting, edits and deletes are just new items:
+
+```js
+flow.update({ items: filtered })
+flow.scrollTo({ index: 0 }) // only if you want to start at the top
+```
+
+An array that starts with the old items appends: the scroll position stays and nothing moves. Any other array replaces the items: the first visible item stays exactly where it is if it is still in the list, otherwise the flow starts at the first item. Cells whose key and item object did not change are not rendered again.
+
+## Looping
+
+```js
+createLaneFlow(element, {
+  // ...
+  loop: true,
+  exhausted: true, // looping starts once the source has no more items
+})
+```
+
+With `loop: true`, the items repeat seamlessly in both directions once `exhausted` is true; until then, the end is a real end and `onEndReached` can load the next page. Each repetition has its own `slot` and a `cycle` above 0, so the same product can be on screen twice without key conflicts. Repetitions are hidden from screen readers and the tab order, but take clicks. A looping flow has no end, so put footers elsewhere. See [Looping](../../looping/) for the details.
+
+## Drift and pausing
+
+<Demo kind="signage" label="Signage flow with lanes drifting in opposite directions" height="480px" />
+
+<Code code={drift} lang="ts" title="screen.ts" />
+
+`drift` lets lanes move on their own. `drift: true` uses the defaults (30 px/s, all lanes forward, 5 seconds idle delay); an object sets `speed`, per-lane factors in `lanes`, `idle`, `maxHold`, `easing`, `pauseControl`, `engine` and `reducedMotion`, all listed in the [API reference](../api/#drift-options).
+
+- **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
+- **Pause control.** Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2). `createPauseButton(flow)` makes a button that pauses and resumes; put it before the flow. With your own control, call `flow.pause()`, `flow.resume()` and read `flow.paused`, and set `drift.pauseControl: 'custom'`; on a screen nobody touches, set `'none'`. Without either, laneflow warns in development.
+- **Reduced motion.** When the system asks for reduced motion, drift stays off, unless you set `reducedMotion: 'ignore'` for an installation where motion is essential.
+- **Placement.** Lanes with different speeds are filled round-robin, so they can drift apart forever while memory stays flat.
+
+Drift runs on the browser's compositor by default, so the main thread stays nearly idle. See [Drift](../../drift/) for how it works.
+
+## Horizontal lanes and the mouse wheel
+
+<Demo label="Horizontal product flow" direction="horizontal" height="420px" />
+
+```js
+createLaneFlow(element, {
+  // ...
+  direction: 'horizontal',
+  lanes: { 0: 1, 360: 2 }, // breakpoints now refer to the height
+  wheel: 'auto',
+})
+```
+
+Most mice scroll only vertically. `wheel` decides what a vertical wheel does over horizontal lanes: `'auto'` (default) scrolls the flow sideways only if nothing around it can scroll vertically, `'native'` never interferes, `'horizontal'` always scrolls sideways. Trackpad swipes and zoom gestures are never touched.
+
+## Scrolling with the page
+
+```js
+createLaneFlow(element, { ...options, scroller: 'window' })
+```
+
+With `scroller: 'window'`, the flow is part of the page: it grows with its content and the page scrolls, so headers scroll away and mobile browsers keep their native behavior, such as the collapsing address bar. It supports vertical lanes only; horizontal lanes fall back to `'self'` with a warning. While looping, scrolling back up eventually reaches the top of the flow, because the page content above it sits there.
+
+## Server rendering
+
+<Code code={server} lang="ts" title="server.ts" />
+
+`renderToHtml` from `laneflow/server` returns a `<style>` element and the root element with the first `count` items (default 24), positioned with CSS container queries for every lane count, so the page shows the right layout before any script runs. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML: escape untrusted content yourself. For templates, `renderServerLayout` returns the same as data.
+
+<Code code={hydrate} lang="ts" title="client.ts" />
+
+Pass the same layout options on both sides. The runtime keeps the server elements in place and calls `render` once for each with `info.hydrating`, so attach behavior instead of replacing markup. If the data changed in between and a server cell holds another item, it is rendered again and a `hydration-mismatch` warning tells you. See [Server rendering](../../server-rendering/) for how the CSS matches the client exactly.
+
+## Accessibility
+
+laneflow makes the flow a `feed` of `article`s in item order, with positions, a busy state while loading, keyboard navigation (Tab, Page Up and Down, Ctrl+Home and End) and focus that is never lost. Your part:
+
+```js
+createLaneFlow(element, {
+  // ...
+  label: 'Products', // name of the feed
+  getLabel: (product) => product.title, // name of each item
+  getExtra: (product, index, { rem }) => 3 * 1.5 * rem, // text space that grows with text size
+  announce: true, // optional: "Loading more items", "20 items loaded", ...
+})
+```
+
+- Add a pause button before any drifting flow (see above).
+- Give images alternative text and links meaningful names inside `render`.
+- Translate the announcements with an object: `announce: { loading, loaded: (count) => …, end, failed }`.
+
+See [Accessibility](../../accessibility/) for the full list of guarantees and the key table.
+
+## Scroll to an item and back navigation
+
+```js
+flow.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+`align` is `'start'` (default), `'center'`, `'end'` or `'nearest'`. Smooth scrolling becomes instant under reduced motion. `scrollTo` returns `false` and leaves the position unchanged when no loaded item matches; in a looping flow, the nearest repetition is used.
+
+<Code code={backNavigation} lang="ts" title="back-navigation.ts" />
+
+`getAnchor()` returns the reading position: the key of the first visible item and its offset. Pass it back as `initialAnchor` when you create the flow again with the same items, and the same item appears at the same offset.
+
+## Impressions
+
+```js
+createLaneFlow(element, {
+  // ...
+  onImpression({ item, key, index, repeat, duration }) {
+    analytics.track('product_impression', { sku: key, position: index + 1, repeat })
+  },
+  impressions: { minTime: 1000, minShare: 0.5 }, // the defaults
+})
+```
+
+An item counts when at least `minShare` of it has been visible for `minTime` milliseconds. Each continuous visible period counts once, items that flash by while scrolling do not count, and nothing counts while the page is hidden. `repeat` is true for loop repetitions.
+
+## Debugging
+
+```js
+import { attachDebugOverlay } from 'laneflow/debug'
+
+const detach = attachDebugOverlay(flow)
+```
+
+The overlay draws lanes, gaps, each cell's index and lane, loop repetitions and a minimap of the viewport and overscan. It lives in its own entry point, so it adds nothing to your bundle unless you import it. `flow.inspect()` returns the same information as data. Warnings go to `console.warn` in development, or to your `onWarning`; the [API reference](../api/#warnings) lists every code.
+
+## Specific to plain JavaScript
+
+- **`update` merges.** Pass only what changed. Objects such as `lanes` or `drift` replace the previous value as a whole.
+- **Accessors are read when an item is placed.** A new `getAspectRatio` applies to items placed from then on; to re-measure everything, pass a new `items` array with new keys.
+- **One flow per element.** Call `destroy()` before you create another flow on the same element.

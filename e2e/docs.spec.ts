@@ -18,9 +18,9 @@ test('the looping page explains slots and limits', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Limits' })).toBeVisible()
 })
 
-test.describe('the runtime page demo', () => {
+test.describe('the plain JavaScript demos', () => {
   test('renders a virtualized flow with plain JavaScript', async ({ page }) => {
-    await page.goto('runtime/')
+    await page.goto('js/')
     const demo = page.getByRole('region', { name: 'Vertical product flow' })
     await expect(demo.locator('.lf-tile').first()).toBeVisible()
     const rendered = await demo.locator('.lf-tile').count()
@@ -29,7 +29,7 @@ test.describe('the runtime page demo', () => {
   })
 
   test('loads more items and then loops endlessly', async ({ page }) => {
-    await page.goto('runtime/')
+    await page.goto('js/')
     const demo = page.getByRole('region', { name: 'Vertical product flow' })
     const scroller = demo.locator('.flow')
     await expect(demo.locator('.lf-tile').first()).toBeVisible()
@@ -50,7 +50,7 @@ test.describe('the runtime page demo', () => {
   })
 
   test('scrolls horizontal lanes with the mouse wheel when the page cannot', async ({ page }) => {
-    await page.goto('runtime/')
+    await page.goto('js/guide/')
     const demo = page.getByRole('region', { name: 'Horizontal product flow' })
     await expect(demo.locator('.lf-tile').first()).toBeVisible()
     const scroller = demo.locator('.flow')
@@ -186,4 +186,9 @@ test.describe('the server rendering page', () => {
     expect(matched).toBeGreaterThanOrEqual(4)
     await live.close()
   })
+})
+
+test('old page addresses redirect to their new place', async ({ page }) => {
+  await page.goto('runtime/')
+  await expect(page).toHaveURL(/\/js\/guide\/$/)
 })

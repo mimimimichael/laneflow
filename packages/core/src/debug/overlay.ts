@@ -1,4 +1,4 @@
-import type { FlowSnapshot, LaneFlow } from '../runtime/flow.ts'
+import type { FlowSnapshot } from '../runtime/flow.ts'
 
 const MINIMAP = 72
 
@@ -9,7 +9,7 @@ const MINIMAP = 72
  * changes a position or size and is hidden from assistive technology.
  * Returns a function that removes it.
  */
-export function attachDebugOverlay<T>(flow: LaneFlow<T>): () => void {
+export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => void {
   const { root } = flow.inspect()
   const doc = root.ownerDocument
   const layer = doc.createElement('div')

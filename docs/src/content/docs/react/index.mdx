@@ -1,0 +1,50 @@
+---
+title: React
+description: Quick start for laneflow in React 18 and 19 with the LaneFlow component.
+sidebar:
+  label: Quick start
+---
+
+import 'laneflow-example-react/styles.css'
+import { Code } from '@astrojs/starlight/components'
+import { PhotoStream } from 'laneflow-example-react/photo-stream'
+import { Storefront } from 'laneflow-example-react/storefront'
+import quickStart from '../../../snippets/react/quick-start.tsx?raw'
+
+`laneflow-react` wraps laneflow in one component for React 18 and 19. You render each item with a function as `children`; laneflow decides which items exist in the DOM, where they go and when to load more. It works in StrictMode and renders the first items on the server.
+
+## A storefront category page
+
+<div class="not-content">
+  <Storefront client:load />
+</div>
+
+This page was rendered on the server with the first 12 products of each category, then taken over in the browser without moving them. Switch categories, scroll down and more products load until the category is exhausted.
+
+## Install
+
+```sh
+npm install laneflow-react
+```
+
+laneflow is not on npm yet: the package names are placeholders until the npm scope is decided. Until then, build it from the [repository](https://github.com/mimimimichael/laneflow).
+
+## Your first flow
+
+<Code code={quickStart} lang="tsx" title="Products.tsx" />
+
+The flow fills its **nearest positioned parent** and scrolls inside it, so give that parent a size. Every item needs a stable key, its aspect ratio, and the `children` function that renders it. laneflow computes every position from the aspect ratio and the lane size, so it never measures the DOM. `getExtra` adds pixels that do not scale, such as a caption.
+
+## Infinite loading from a real API
+
+<div class="not-content">
+  <PhotoStream client:only="react" />
+</div>
+
+These photos come from [Lorem Picsum](https://picsum.photos), page by page while you scroll. The API reports each photo's real size, so every photo keeps its own format, and `info.width` picks an image of the right size.
+
+## Next steps
+
+- The [guide](guide/) covers every feature in React: loading, looping, drift, server rendering, accessibility, scroll-to, impressions and debugging.
+- The [API reference](api/) lists every prop, the ref handle and the types.
+- [Concepts](../concepts/) explains the vocabulary in one page.

@@ -1,0 +1,38 @@
+---
+title: Vue
+description: Quick start for laneflow in Vue 3.5 and later with the LaneFlow component.
+sidebar:
+  label: Quick start
+---
+
+import { Code } from '@astrojs/starlight/components'
+import VueStorefront from '../../../components/VueStorefront.vue'
+import quickStart from '../../../snippets/vue/QuickStart.vue?raw'
+
+`laneflow-vue` wraps laneflow in one component for Vue 3.5 and later. You render each item in the default slot; laneflow decides which items exist in the DOM, where they go and when to load more. It renders the first items on the server and works inside `KeepAlive`.
+
+<div class="not-content">
+  <VueStorefront client:load />
+</div>
+
+This demo was rendered on the server with its first 12 products and taken over in the browser without moving them. Scroll down and more products load until the catalog is exhausted.
+
+## Install
+
+```sh
+npm install laneflow-vue
+```
+
+laneflow is not on npm yet: the package names are placeholders until the npm scope is decided. Until then, build it from the [repository](https://github.com/mimimimichael/laneflow).
+
+## Your first flow
+
+<Code code={quickStart} lang="vue" title="Products.vue" />
+
+The flow fills its **nearest positioned parent** and scrolls inside it, so give that parent a size. Every item needs a stable key, its aspect ratio, and the slot that renders it. laneflow computes every position from the aspect ratio and the lane size, so it never measures the DOM. `get-extra` adds pixels that do not scale, such as a caption.
+
+## Next steps
+
+- The [guide](guide/) covers every feature in Vue: loading, looping, drift, server rendering, accessibility, scroll-to, impressions and debugging.
+- The [API reference](api/) lists every prop, listener, the exposed methods and the types.
+- [Concepts](../concepts/) explains the vocabulary in one page.

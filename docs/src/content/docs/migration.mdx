@@ -49,7 +49,7 @@ laneflow:
 | `outerGutter` (default `true`) | `padding` (default 0) | Set `padding` to your old `gutter` to keep the space around the items. |
 | `onEnd` | `onEndReached` and `exhausted` | Return a promise: while it runs, nothing else is requested, and a rejection allows the next request. Set `exhausted` once there is nothing more. |
 | `autoScroll={n}` (pixels per frame) | `drift={{ speed: n * 60 }}` (pixels per second) | Drift is independent of the frame rate, pauses while people interact, respects reduced motion, and can loop endlessly with `loop`. |
-| wheel capture in horizontal mode | `wheel` (default `'auto'`) | A vertical wheel scrolls horizontal lanes sideways when nothing around the flow scrolls vertically; `'horizontal'` always redirects it, as react-lanelayout did. See [Rendering a flow](../runtime/). |
+| wheel capture in horizontal mode | `wheel` (default `'auto'`) | A vertical wheel scrolls horizontal lanes sideways when nothing around the flow scrolls vertically; `'horizontal'` always redirects it, as react-lanelayout did. See the [React guide](../react/guide/#horizontal-lanes-and-the-mouse-wheel). |
 | `debug` | `attachDebugOverlay` from `laneflow/debug` | See [Impressions, scroll-to and debugging](../tools/). |
 | hovered item `z-index` | not needed | Cells never overlap. Style hover states with CSS. |
 

@@ -3,7 +3,16 @@
   "compilerOptions": {
     "types": ["node"],
     "isolatedDeclarations": false,
-    "declaration": false
+    "declaration": false,
+    "allowJs": true
   },
-  "include": ["*.config.ts", "e2e", "perf", "scripts", "docs/src/snippets"]
+  "include": [
+    "*.config.ts",
+    "e2e",
+    "perf",
+    "scripts",
+    "docs/src/snippets",
+    "docs/src/data",
+    "docs/agents"
+  ]
 }

@@ -12,3 +12,6 @@ __screenshots__/
 .env.*
 .vitest/
 perf/results.json
+
+# Generated from the built docs by scripts/package-docs.mjs
+packages/*/docs/

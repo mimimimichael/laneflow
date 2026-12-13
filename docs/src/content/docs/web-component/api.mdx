@@ -1,0 +1,116 @@
+---
+title: Web Component API
+description: Every property, attribute, event and method of the lane-flow custom element, and defineLaneFlow.
+sidebar:
+  label: API reference
+---
+
+import OptionTable from '../../../components/OptionTable.astro'
+import WarningTable from '../../../components/WarningTable.astro'
+
+## defineLaneFlow
+
+```ts
+import { defineLaneFlow, LaneFlowElement } from 'laneflow/element'
+
+function defineLaneFlow(name?: string): typeof LaneFlowElement
+```
+
+Registers the element under `name` (default `'lane-flow'`) and returns its class. Calling it again with the same name returns the same class; importing the module registers nothing. It also adds a zero-specificity rule that makes the element a block.
+
+`LaneFlowElement<T>` is the element's class. `T` is your item type; cast the element to `LaneFlowElement<Product>` to type its properties.
+
+## Properties and attributes
+
+Every option of laneflow is a property with the same name. Options that are strings, numbers or booleans are also attributes, listed in the second column. A property and its attribute set the same option, and the last write wins. Boolean attributes are `true` when present. `lanes` as an attribute takes a count (`lanes="3"`) or `min:count` pairs (`lanes="0:2 640:3 960:4"`).
+
+Callback properties (`onEndReached`, `onImpression`, `onWarning`) work as in plain JavaScript; each also has an [event](#events).
+
+<OptionTable framework="element" />
+
+### Drift options
+
+The object form of `drift`, set as a property:
+
+<OptionTable framework="element" of="drift" />
+
+### Impression options
+
+<OptionTable framework="element" of="impressions" />
+
+### Announcements
+
+The object form of `announce`, set as a property; each text replaces the English default:
+
+<OptionTable framework="element" of="announce" />
+
+## Events
+
+The events do not bubble: listen on the element itself.
+
+| Event | `detail` | Fires |
+| --- | --- | --- |
+| `laneflow-end-reached` | `{ signal, waitUntil(promise) }` | When the end of the loaded items comes within `endThreshold` viewports and more items may exist. Hand the loading promise to `waitUntil`: while it is pending, the feed is busy; if it rejects, the flow asks again on the next scroll or resize. |
+| `laneflow-impression` | the [impression](#impression) | When an item has been seen long enough. |
+| `laneflow-warning` | the [warning](#warnings) | On invalid input. Cancel it with `preventDefault()` to keep it out of the console. |
+
+Loading and impressions run only while something wants them: a listener for the event or the callback property. Types: `LaneFlowElementEventMap<T>` and `EndReachedDetail`.
+
+## Methods and state
+
+<OptionTable framework="element" of="elementMembers" />
+
+`update`, `layout` and `destroy` of the plain JavaScript handle are not part of the element: setting properties, and removing the element, take their place. The native `scrollTo` still scrolls the element.
+
+## Lifecycle
+
+- The flow starts when the element is connected and has `items`, `getKey`, `getAspectRatio` and `render`.
+- Changes made in one task reach laneflow as one update; the flow never starts over for them.
+- Removing the element destroys the flow. Connecting it again, or moving it, brings it back at the item the user was reading.
+- Properties set before `defineLaneFlow` runs are picked up when the element is upgraded.
+- `initialAnchor` and `hydrate` are read when the flow starts.
+
+## Cell info
+
+`render` receives the cell element, the item and this object:
+
+<OptionTable framework="element" of="cellInfo" />
+
+## Impression
+
+`laneflow-impression` carries, as `detail`:
+
+<OptionTable framework="element" of="impression" />
+
+## createPauseButton
+
+```ts
+import { createPauseButton } from 'laneflow'
+
+function createPauseButton(
+  flow: { pause(): void; resume(): void; readonly paused: boolean },
+  options?: { pauseLabel?: string; resumeLabel?: string },
+): HTMLButtonElement & { sync(): void }
+```
+
+Pass the element. The button pauses and resumes drift, is labelled with what it does next ("Pause motion", "Resume motion") and counts as the flow's pause control, also after the element was removed and connected again. Put it before the element. Call `sync()` after your code called `pause` or `resume`, so the label follows.
+
+## Server rendering
+
+```ts
+import { renderToHtml } from 'laneflow/server'
+
+renderToHtml(items, { ...layoutOptions, tagName: 'lane-flow', id, count }, renderItem)
+```
+
+With `tagName: 'lane-flow'`, the root of the server HTML is the element itself. All options of `laneflow/server` are listed in the [plain JavaScript API](../../js/api/#laneflowserver).
+
+## Debug overlay
+
+`attachDebugOverlay(element)` from `laneflow/debug` accepts the element. It returns a function that removes the overlay.
+
+## Warnings
+
+Warnings fire `laneflow-warning`, or reach the `onWarning` property, or go to `console.warn` in development when nobody cancels them. Each has a `code`, a `message` and, for item problems, the item's `key` and `index`.
+
+<WarningTable />

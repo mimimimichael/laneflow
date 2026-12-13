@@ -30,6 +30,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # The packages carry the docs as Markdown for coding agents.
+      - run: pnpm docs:build
+      - run: pnpm docs:package
       - uses: changesets/action@v2.1.2
         with:
           version-script: pnpm changeset version

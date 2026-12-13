@@ -1,0 +1,84 @@
+---
+title: React API
+description: Every prop of the LaneFlow component, its ref handle and the types of laneflow-react.
+sidebar:
+  label: API reference
+---
+
+import OptionTable from '../../../components/OptionTable.astro'
+import WarningTable from '../../../components/WarningTable.astro'
+
+## LaneFlow
+
+```tsx
+import { LaneFlow, type LaneFlowHandle, type LaneFlowProps } from 'laneflow-react'
+
+<LaneFlow<T> ref={handleRef} {...props}>
+  {(item: T, info: CellInfo) => ReactNode}
+</LaneFlow>
+```
+
+`T` is your item type; TypeScript infers it from `items`. React 18 and 19 are supported.
+
+## Props
+
+<OptionTable framework="react" />
+
+### Component props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` (required) | `(item: T, info: CellInfo) => ReactNode` | – | Renders an item into its cell. A cell renders again only when its item, its info or `children` changes. |
+| `serverCount` | `number` | `24` | Items rendered on the server and in the first client render; `0` turns server rendering off. Read on mount. |
+| `id` | `string` | `'lf'` | Scopes the server CSS; unique per flow on a page. |
+| `className` | `string` | – | Class of the flow's element. |
+| `style` | `CSSProperties` | – | Style of the flow's element. |
+| `ref` | `Ref<LaneFlowHandle>` | – | The handle below. |
+
+### Drift options
+
+The object form of `drift`:
+
+<OptionTable framework="react" of="drift" />
+
+### Impression options
+
+<OptionTable framework="react" of="impressions" />
+
+### Announcements
+
+The object form of `announce`; each text replaces the English default:
+
+<OptionTable framework="react" of="announce" />
+
+## Ref handle
+
+`LaneFlowHandle` has `pause`, `resume`, `paused`, `scrollTo`, `getAnchor` and `inspect`. `update`, `layout` and `destroy` of the runtime handle are not part of it: props and unmounting take their place.
+
+<OptionTable framework="react" of="handle" />
+
+## Cell info
+
+`children` receives the item and this object:
+
+<OptionTable framework="react" of="cellInfo" />
+
+## Impression
+
+`onImpression` receives:
+
+<OptionTable framework="react" of="impression" />
+
+## Types
+
+`laneflow-react` re-exports the runtime types that appear in props and the handle: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
+
+## Debug overlay
+
+`attachDebugOverlay(handle)` from `laneflow/debug` accepts the ref handle. It returns a function that removes the overlay.
+
+## Warnings
+
+Warnings reach `onWarning`, or `console.warn` without it. Each has a `code`, a `message` and, for item problems, the item's `key` and `index`.
+
+<WarningTable />

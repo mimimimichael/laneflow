@@ -1,0 +1,93 @@
+---
+title: Vue API
+description: Every prop and listener of the LaneFlow component, its exposed methods and the types of laneflow-vue.
+sidebar:
+  label: API reference
+---
+
+import OptionTable from '../../../components/OptionTable.astro'
+import WarningTable from '../../../components/WarningTable.astro'
+
+## LaneFlow
+
+```vue
+<script setup lang="ts">
+import { LaneFlow, type LaneFlowExposed } from 'laneflow-vue'
+</script>
+
+<template>
+  <LaneFlow ref="flow" v-bind="props">
+    <template #default="{ item, info }">…</template>
+  </LaneFlow>
+</template>
+```
+
+`T`, the item type, is inferred from `items`. Vue 3.5 and later are supported. In templates, write props in kebab case (`get-aspect-ratio`) or camel case (`getAspectRatio`); both work.
+
+## Props and listeners
+
+Callback options are listeners: `@end-reached` is the runtime's `onEndReached`, and so on. They receive the same arguments, and a promise returned from `@end-reached` counts.
+
+<OptionTable framework="vue" />
+
+### Component props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `server-count` | `number` | `24` | Items rendered on the server and in the first client render; `0` turns server rendering off. Read on mount. |
+| `id` | `string` | `'lf'` | Scopes the server CSS; unique per flow on a page. |
+
+`class`, `style` and other attributes go to the flow's element.
+
+### Default slot
+
+| Slot prop | Type | Description |
+| --- | --- | --- |
+| `item` | `T` | The item. |
+| `info` | `CellInfo` | Index, lane, slot, cycle and size of the cell; see below. |
+
+### Drift options
+
+The object form of `drift`:
+
+<OptionTable framework="vue" of="drift" />
+
+### Impression options
+
+<OptionTable framework="vue" of="impressions" />
+
+### Announcements
+
+The object form of `announce`; each text replaces the English default:
+
+<OptionTable framework="vue" of="announce" />
+
+## Exposed methods
+
+Through a template ref (`LaneFlowExposed`): `pause`, `resume`, `paused`, `scrollTo`, `getAnchor` and `inspect`. `update`, `layout` and `destroy` of the runtime handle are not part of it: props and unmounting take their place.
+
+<OptionTable framework="vue" of="handle" />
+
+## Cell info
+
+<OptionTable framework="vue" of="cellInfo" />
+
+## Impression
+
+`@impression` receives:
+
+<OptionTable framework="vue" of="impression" />
+
+## Types
+
+`laneflow-vue` exports `LaneFlowProps`, `LaneFlowSlotProps` and `LaneFlowExposed`, and re-exports the runtime types that appear in props and listeners: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
+
+## Debug overlay
+
+`attachDebugOverlay(flow.value)` from `laneflow/debug` accepts the template ref. It returns a function that removes the overlay.
+
+## Warnings
+
+Warnings reach `@warning`, or `console.warn` without a listener. Each has a `code`, a `message` and, for item problems, the item's `key` and `index`.
+
+<WarningTable />

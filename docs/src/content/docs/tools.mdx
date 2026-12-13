@@ -3,6 +3,7 @@ title: Impressions, scroll-to and debugging
 description: Measure which items were seen, move to an item, and see what a flow is doing.
 ---
 
+import { TabItem, Tabs } from '@astrojs/starlight/components'
 import Demo from '../../components/Demo.astro'
 
 <Demo kind="tools" label="Product flow with debugging tools" height="520px" />
@@ -10,6 +11,9 @@ import Demo from '../../components/Demo.astro'
 Turn on the debug overlay, scroll, and watch the impressions counter: an item counts once it has been at least half visible for a second.
 
 ## Impressions
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 const flow = createLaneFlow(element, {
@@ -21,6 +25,44 @@ const flow = createLaneFlow(element, {
 })
 ```
 
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow
+  {...props}
+  onImpression={({ item, key, index, repeat, duration }) =>
+    analytics.track('product_impression', { sku: key, position: index + 1, repeat })
+  }
+  impressions={{ minTime: 1000, minShare: 0.5 }} // the defaults
+/>
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow
+  v-bind="props"
+  :impressions="{ minTime: 1000, minShare: 0.5 }"
+  @impression="({ key, index, repeat }) => track('product_impression', { sku: key, position: index + 1, repeat })"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.impressions = { minTime: 1000, minShare: 0.5 } // the defaults
+flow.addEventListener('laneflow-impression', (event) => {
+  const { key, index, repeat } = event.detail
+  analytics.track('product_impression', { sku: key, position: index + 1, repeat })
+})
+```
+
+  </TabItem>
+</Tabs>
+
 `onImpression` fires when an item has been visible with at least `minShare` of its size for at least `minTime` milliseconds. Each continuous visible period counts once: an item that stays on screen for a minute is one impression, an item that leaves and comes back is two. Items that only flash by while scrolling fast do not count.
 
 - `repeat` is true when the impression came from a loop repetition, so you can report first views and repeated views separately.
@@ -29,21 +71,52 @@ const flow = createLaneFlow(element, {
 
 ## Scroll to an item
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 flow.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
 flow.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
 ```
 
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+flow.current?.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow.current?.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```ts
+flow.value?.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow.value?.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+// elements already have a native scrollTo, so this one is scrollToItem
+flow.scrollToItem({ key: 'sku-123' })
+flow.scrollToItem({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+  </TabItem>
+</Tabs>
+
 `align` is `'start'` (default), `'center'`, `'end'` or `'nearest'` (scrolls only if the item is not fully visible). Smooth motion becomes an instant jump when the system asks for reduced motion. In a looping flow, the repetition closest to the current position is used.
 
-`scrollTo` returns `false` and leaves the position unchanged when no loaded item matches, for example an index beyond the loaded items. It pauses drift like user input does; drift resumes after the idle delay.
+`scrollTo` (`scrollToItem` on the element) returns `false` and leaves the position unchanged when no loaded item matches, for example an index beyond the loaded items. It pauses drift like user input does; drift resumes after the idle delay.
 
 ## Debug overlay
 
 ```js
 import { attachDebugOverlay } from 'laneflow/debug'
 
-const detach = attachDebugOverlay(flow)
+const detach = attachDebugOverlay(flow) // a handle, a React or Vue ref, or the element
 // later
 detach()
 ```
