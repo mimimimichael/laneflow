@@ -4,7 +4,7 @@ Each numbered group is delivered as one pull request.
 
 ## 1. Repository reset and tooling
 
-- [ ] 1.1 Remove the v0 code, CRA setup and committed `docs/` build output; keep the git history and verify the tree only holds `openspec/`, license and readme
+- [ ] 1.1 Add `.gitignore`, `.editorconfig` and a pinned Node version (`.nvmrc` / `engines`); verify a clean clone installs with the pinned version
 - [ ] 1.2 Set up the pnpm workspace with `packages/core`, `packages/react`, `docs/` and `examples/`; verify `pnpm install` succeeds from a clean clone
 - [ ] 1.3 Configure TypeScript (strict), tsdown (ESM only), Biome, Vitest (node + browser mode for Chromium, Firefox, WebKit) and Playwright; verify `pnpm build`, `pnpm lint`, `pnpm test` and `pnpm typecheck` pass on an empty placeholder export
 - [ ] 1.4 Add publint, arethetypeswrong and size-limit with the budgets from the performance spec; verify a build fails when a budget is artificially lowered
@@ -85,5 +85,5 @@ Each numbered group is delivered as one pull request.
 ## Workflow follow-up
 
 - Decide the npm scope with the maintainer before enabling publishing.
-- Deprecate the `react-lanelayout` npm package with a pointer to laneflow (maintainer action).
+- Deprecate the `react-lanelayout` npm package and archive its repository with a pointer to laneflow (maintainer action).
 - Archive the change after review once all groups are merged.

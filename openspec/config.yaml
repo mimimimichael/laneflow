@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Write all OpenSpec artifacts (proposals, specs, designs, tasks) in English.
-  This is a full rewrite of react-lanelayout v0.1.8 (2018). Only the core principle is kept:
+  laneflow is the successor of react-lanelayout v0.1.8 (2018, separate repository). Only the core principle is kept:
   items with known aspect ratios are distributed into vertical or horizontal lanes (masonry).
   Everything else (tooling, React version, language, build, public API) may change.
   Quality bar: flagship open-source library. Every edge case is specified as a scenario and covered by tests;

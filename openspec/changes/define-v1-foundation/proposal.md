@@ -17,7 +17,7 @@ react-lanelayout v0.1.8 (2018) proved the idea of ratio-based lanes but never ga
 - Impression events, scroll-to-item and a debug overlay.
 - Accessibility is a requirement, not an add-on: pausing (WCAG 2.2.2), reduced motion, keyboard focus, feed semantics.
 - Layered architecture: a framework-agnostic core and DOM runtime with thin framework bindings. v1 ships a React binding; bindings for other common frameworks MUST be possible without changes to the core.
-- Removed: unconditional wheel hijacking (v0 `preventDefault`ed every wheel event), progress-ratio scroll restore, the CRA/Babel 6/Enzyme toolchain and the committed `docs/` build output.
+- Dropped from v0: unconditional wheel hijacking (v0 `preventDefault`ed every wheel event), progress-ratio scroll restore and the CRA/Babel 6/Enzyme toolchain.
 
 The project is renamed to **laneflow** (see design D7). The mental model and vocabulary are fixed in design D8.
 
@@ -44,6 +44,6 @@ The project is renamed to **laneflow** (see design D7). The mental model and voc
 
 ## Impact
 
-- Replaces all code in `src/`, the build, the test setup and the demo site.
+- Lives in the new `laneflow` repository; the react-lanelayout repository stays as the v0 archive.
 - New published packages under the name laneflow; the npm scope is still open.
 - Zero runtime dependencies is the target.
