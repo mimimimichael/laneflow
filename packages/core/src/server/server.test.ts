@@ -23,6 +23,21 @@ const options = {
 }
 
 describe('server rendering', () => {
+  it('marks an empty feed busy unless the source is exhausted', () => {
+    expect(renderServerLayout([], options).contentAttributes['aria-busy']).toBe('true')
+    expect(
+      renderServerLayout([], { ...options, exhausted: true }).contentAttributes['aria-busy'],
+    ).toBe('false')
+    expect(renderServerLayout(products, options).contentAttributes['aria-busy']).toBe('false')
+  })
+
+  it('names each server item by key, so the client can check it takes over the same item', () => {
+    const cells = renderServerLayout(products, options).cells
+    expect(cells.map((c) => c.attributes['data-laneflow-key'])).toEqual(
+      products.slice(0, 12).map((p) => p.id),
+    )
+  })
+
   it('puts the first items with their content and links into the HTML, in item order', () => {
     const html = renderToHtml(
       products,

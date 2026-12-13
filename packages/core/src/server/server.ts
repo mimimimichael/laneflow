@@ -140,18 +140,23 @@ export function renderServerLayout<T>(
       'aria-busy': String(first.length === 0 && !options.exhausted),
       ...(options.label ? { 'aria-label': options.label } : {}),
     },
-    cells: first.map((item, index) => ({
-      item,
-      index,
-      key: options.getKey(item, index),
-      attributes: {
-        'data-laneflow-slot': String(index),
-        role: 'article',
-        'aria-posinset': String(index + 1),
-        'aria-setsize': setSize,
-        tabindex: '0',
-      },
-    })),
+    cells: first.map((item, index) => {
+      const key = options.getKey(item, index)
+      return {
+        item,
+        index,
+        key,
+        attributes: {
+          'data-laneflow-slot': String(index),
+          // Lets the client check that it takes over the same item.
+          'data-laneflow-key': String(key),
+          role: 'article',
+          'aria-posinset': String(index + 1),
+          'aria-setsize': setSize,
+          tabindex: '0',
+        },
+      }
+    }),
   }
 }
 

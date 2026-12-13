@@ -9,15 +9,15 @@ laneflow is built for public websites, not only for unattended screens. These gu
 
 **Feed semantics.** The flow is a `feed` with one `article` per rendered item. Each article carries its position (`aria-posinset`) and the total (`aria-setsize`, `-1` while more items may load). Give the feed a name with the `label` option, such as `label: 'Products'`.
 
-**Busy while loading.** While a request from `onEndReached` is pending, the feed is marked `aria-busy`, so screen readers wait for the new items instead of announcing a half-loaded list.
+**Busy while loading.** While a request from `onEndReached` is pending, and while the feed is still empty but may receive items, it is marked `aria-busy`, so screen readers wait for the new items instead of announcing a half-loaded or empty list.
 
 **Reading order is item order.** Items are in the document in item order, whatever lane they appear in, so screen readers read them in the order of your data, not column by column.
 
 **Keyboard.** Every item is focusable. Tab moves through items in item order, including the links and buttons inside each item, and moves on to items that are not rendered yet. Page Down and Page Up jump to the next and previous item. A focused item is scrolled into view and stays rendered, even when it leaves the viewport. At the last item, Tab leaves the flow; in a looping flow, Tab goes through the items once and then leaves, so focus is never trapped.
 
-**Repetitions are hidden.** In a looping flow, each item is exposed to assistive technology only once. Repetitions are `aria-hidden` and `inert`.
+**Repetitions are hidden, but clickable.** In a looping flow, each item is exposed to assistive technology and the tab order only once. Repetitions are `aria-hidden`, and the runtime sets `tabindex="-1"` on them and on the links and buttons inside (restoring your values when a copy becomes the exposed one). They still take clicks and taps. When a click moves focus into a repetition, that copy becomes the exposed one, so focus is never inside hidden content.
 
-**Motion.** Drift stops while the user touches, hovers, scrolls or has focus inside the flow. When the system asks for reduced motion, drift is off unless you opt in.
+**Motion.** Drift stops while the user touches, hovers, scrolls or has focus inside the flow; a hover or focus without any activity ends after `maxHold` (see [Drift](../drift/)). When the system asks for reduced motion, drift is off unless you opt in.
 
 ## What your app does
 

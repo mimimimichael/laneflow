@@ -39,6 +39,16 @@ Drift and user scrolling are separate. The position of a lane is its drift offse
 
 Once the input ends and the idle delay has passed, drift eases from rest back to full speed instead of jumping.
 
+Hover, focus and a pressed pointer hold drift only while there is activity. A mouse cursor parked over a screen, or focus left inside the flow, ends its hold after `maxHold` milliseconds without pointer movement or key presses (default 30 seconds); the idle delay then runs as usual. For unattended screens that is the difference between a frozen wall and a moving one.
+
+```js
+drift: {
+  maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
+  // maxHold: 0       holds off: only the idle delay after the last input counts
+  // maxHold: Infinity  holds last as long as the hover or focus does
+}
+```
+
 ## Pausing from the app
 
 ```js

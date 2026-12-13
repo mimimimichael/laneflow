@@ -135,7 +135,7 @@ describe('accessibility', () => {
   it('does not trap focus in a looping flow', async () => {
     const { root, after } = mount({ items: products(6), loop: true, exhausted: true })
     await frames()
-    ;(articles(root).find((el) => !el.inert) as HTMLElement).focus()
+    ;(articles(root).find((el) => el.getAttribute('aria-hidden') !== 'true') as HTMLElement).focus()
     let left = false
     for (let i = 0; i < 12 && !left; i++) {
       await userEvent.keyboard('{Tab}')
@@ -162,9 +162,49 @@ describe('accessibility', () => {
     expect(all.length).toBeGreaterThan(visible.length)
     expect(visible.map(position).sort()).toEqual([1, 2, 3, 4, 5])
     for (const el of all.filter((el) => el.getAttribute('aria-hidden') === 'true')) {
-      expect(el.inert).toBe(true)
+      expect(el.inert).toBe(false)
+      expect(el.tabIndex).toBe(-1)
     }
     expect(all[0]?.getAttribute('aria-setsize')).toBe('5')
+  })
+
+  it('lets a pointer use links in repetitions, but keeps them out of the tab order', async () => {
+    const clicks: string[] = []
+    const { root, after } = mount({
+      items: products(5),
+      loop: true,
+      exhausted: true,
+      lanes: 5,
+      render: (cell, p, info) => {
+        cell.innerHTML = `<a href="#p${p.id}">Product ${p.id + 1}</a>`
+        ;(cell.firstChild as HTMLElement).onclick = (event) => {
+          event.preventDefault()
+          clicks.push(`${p.id}@${info.slot}`)
+        }
+      },
+    })
+    await frames()
+    const hidden = articles(root).filter((el) => el.getAttribute('aria-hidden') === 'true')
+    expect(hidden.length).toBeGreaterThan(0)
+    const copy = hidden[0] as HTMLElement
+    const link = copy.querySelector('a') as HTMLAnchorElement
+    expect(link.tabIndex).toBe(-1)
+    // Every tabbable element in the flow is in an exposed cell.
+    for (const el of root.querySelectorAll<HTMLElement>('a, [tabindex="0"]')) {
+      if (el.tabIndex >= 0) expect(el.closest('[aria-hidden="true"]')).toBeNull()
+    }
+    await userEvent.click(link)
+    const slot = Number(copy.dataset.laneflowSlot)
+    expect(clicks).toEqual([`${((slot % 5) + 5) % 5}@${slot}`])
+    await frames()
+    // Focus moved into the copy, so it is exposed now and focus is never in hidden content.
+    expect(document.activeElement).toBe(link)
+    expect(copy.getAttribute('aria-hidden')).toBeNull()
+    expect(link.hasAttribute('tabindex')).toBe(false)
+    const exposed = articles(root).filter((el) => el.getAttribute('aria-hidden') !== 'true')
+    expect(exposed.map(position).sort()).toEqual([1, 2, 3, 4, 5])
+    // Leave the cursor below the flow, where it cannot hover flows in later tests.
+    await userEvent.hover(after)
   })
 
   it('marks the feed busy while more items load', async () => {

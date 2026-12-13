@@ -66,14 +66,37 @@ Sideways trackpad swipes and zoom gestures (wheel with Ctrl or Cmd) are never to
 const flow = createLaneFlow(element, {
   // ...
   endThreshold: 1, // in viewports, the default
-  async onEndReached() {
-    const page = await fetchProducts(cursor)
+  async onEndReached({ signal }) {
+    const page = await fetchProducts(cursor, { signal })
     flow.update({ items: [...items, ...page.items], exhausted: !page.next })
   },
 })
 ```
 
 `onEndReached` fires once when the end of the loaded items comes within `endThreshold` viewports. It does not fire again until the last item changes, so scrolling back and forth near the end makes exactly one request. If it returns a promise that rejects, the next scroll may request again. Set `exhausted: true` when no more items exist; with `loop: true`, the flow then repeats endlessly.
+
+`signal` is an `AbortSignal`. It aborts when the items are replaced (see below), when `exhausted` is set, and on `destroy()`. Pass it to `fetch`, or check `signal.aborted` before you apply a page, so a late response never lands in a filtered list.
+
+## Replacing items
+
+Filters, sorting, CMS edits and deletes are just new items: `flow.update({ items })`. The first visible item stays exactly where it is if it is still in the list; otherwise the flow starts at the first item. Items whose key and object did not change are not rendered again. To always start at the top after a filter, scroll there yourself:
+
+```js
+flow.update({ items: filtered })
+flow.scrollTo({ index: 0 })
+```
+
+## Restoring the position
+
+`getAnchor()` returns the reading position: the key of the first visible item and its offset from the top of the viewport. Pass it back as `initialAnchor` when you create the flow again, for example after back navigation, and the same item appears at the same offset. The items up to it must be loaded again; if the key is not among them, the flow starts at the first item.
+
+```js
+sessionStorage.setItem('catalog', JSON.stringify(flow.getAnchor()))
+// later
+createLaneFlow(element, { ...options, initialAnchor: JSON.parse(sessionStorage.getItem('catalog')) })
+```
+
+In a looping flow, the position is restored in the first cycle, so a restart after a week of drift is instant.
 
 ## Rendering
 

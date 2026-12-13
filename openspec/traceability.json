@@ -23,6 +23,20 @@
     ],
     "Accessibility test run": [
       "e2e/a11y.spec.ts :: has no accessibility violations"
+    ],
+    "Empty feed waiting for its first items": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: marks an empty feed busy until its first items arrive",
+      "packages/core/src/server/server.test.ts :: marks an empty feed busy unless the source is exhausted"
+    ],
+    "Clicking a repetition": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: lets a pointer use links in repetitions, but keeps them out of the tab order"
+    ],
+    "Tab order skips repetitions": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: lets a pointer use links in repetitions, but keeps them out of the tab order",
+      "packages/core/src/runtime/a11y.browser.test.ts :: does not trap focus in a looping flow"
+    ],
+    "Focus moves into a repetition by pointer": [
+      "packages/core/src/runtime/a11y.browser.test.ts :: lets a pointer use links in repetitions, but keeps them out of the tab order"
     ]
   },
   "debug-overlay": {
@@ -65,6 +79,21 @@
     "Reduced motion preference": [
       "packages/core/src/drift/drift.test.ts :: is off under reduced motion unless the app opts in",
       "packages/core/src/runtime/drift.browser.test.ts :: stays off under reduced motion unless the app opts in"
+    ],
+    "Parked mouse cursor": [
+      "packages/core/src/drift/drift.test.ts :: ends a hold without activity after maxHold, then waits the idle delay",
+      "packages/core/src/runtime/hardening.browser.test.ts :: lets drift resume after a parked mouse cursor exceeds maxHold",
+      "packages/core/src/runtime/hardening.browser.test.ts :: ignores pointer moves without movement, which browsers send when content moves"
+    ],
+    "Active hover": [
+      "packages/core/src/drift/drift.test.ts :: keeps holds while there is activity",
+      "packages/core/src/runtime/hardening.browser.test.ts :: keeps holding while the mouse moves"
+    ],
+    "Stray focus": [
+      "packages/core/src/drift/drift.test.ts :: keeps holds while there is activity"
+    ],
+    "Holds turned off": [
+      "packages/core/src/drift/drift.test.ts :: ignores holds with maxHold 0 and keeps them forever with Infinity"
     ]
   },
   "framework-bindings": {
@@ -134,6 +163,25 @@
     "Last page loaded": [
       "packages/core/src/runtime/flow.browser.test.ts :: stops requesting once the source is exhausted",
       "e2e/react.spec.ts :: loads pages from the API while scrolling and stops when it is empty"
+    ],
+    "Filter keeps the visible item": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: keeps the first visible item in place when it is still there"
+    ],
+    "Filter removes the visible item": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: starts over when the first visible item is gone"
+    ],
+    "Edit while looping": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: does not move visible items when an item out of view changes while looping"
+    ],
+    "Emptied list": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: handles an emptied list"
+    ],
+    "Filter during a pending request": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: aborts a pending request when the items are replaced, and asks again for the new list",
+      "packages/react/src/LaneFlow.browser.test.tsx :: passes an abort signal to onEndReached"
+    ],
+    "Destroyed during a request": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: aborts on destroy and when the source is exhausted"
     ]
   },
   "item-sizing": {
@@ -229,6 +277,10 @@
     ],
     "Same item visible twice": [
       "packages/core/src/layout/looping.test.ts :: Scenario: Same item visible twice"
+    ],
+    "Loop without exhausted": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: warns once when loop is set without exhausted or a loader",
+      "packages/core/src/runtime/hardening.browser.test.ts :: does not warn when a loader can still exhaust the source"
     ]
   },
   "performance": {
@@ -307,6 +359,13 @@
     ],
     "Drift configured": [
       "packages/core/src/server/server.browser.test.ts :: stays still without the runtime, even with drift configured"
+    ],
+    "Attaching listeners": [
+      "packages/core/src/server/server.browser.test.ts :: takes over server items without moving them"
+    ],
+    "Changed data": [
+      "packages/core/src/server/server.browser.test.ts :: renders a server item again when the client item differs",
+      "packages/core/src/server/server.test.ts :: names each server item by key, so the client can check it takes over the same item"
     ]
   },
   "user-scroll": {
@@ -363,6 +422,18 @@
     ],
     "Focus scrolls out of view": [
       "packages/core/src/runtime/flow.browser.test.ts :: keeps a focused item mounted after it leaves the viewport"
+    ]
+  },
+  "scroll-restore": {
+    "Back navigation": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: restores the same item at the same offset in a new flow",
+      "packages/react/src/LaneFlow.browser.test.tsx :: saves the reading position through ref and restores it with initialAnchor"
+    ],
+    "Item no longer loaded": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: starts at the first item when the key is not loaded"
+    ],
+    "Looping flow": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: restores in a looping flow without placing the repetitions in between"
     ]
   }
 }

@@ -73,6 +73,56 @@ describe('drift', () => {
     expect(drift.velocity(0)).toBe(30)
   })
 
+  it('ends a hold without activity after maxHold, then waits the idle delay', () => {
+    const drift = createDrift()
+    drift.configure({ speed: 30, idle: 5000, maxHold: 30_000, easing: 1 }, 1, false)
+    run(drift, 0, 1000)
+    drift.hold('hover', true, 1000)
+    run(drift, 1000, 35_900)
+    expect(drift.velocity(0)).toBe(0)
+    run(drift, 35_900, 36_100)
+    expect(drift.velocity(0)).toBe(30)
+  })
+
+  it('keeps holds while there is activity', () => {
+    const drift = createDrift()
+    drift.configure({ speed: 30, idle: 1000, maxHold: 2000, easing: 1 }, 1, false)
+    run(drift, 0, 1000)
+    drift.hold('hover', true, 1000)
+    drift.hold('focus', true, 1000)
+    for (let t = 1000; t < 10_000; t += 1000) {
+      run(drift, t, t + 1000)
+      // Key presses refresh every hold.
+      drift.interact(t + 1000)
+    }
+    expect(drift.velocity(0)).toBe(0)
+    drift.hold('hover', false, 10_000)
+    // Focus was refreshed at 10 s and lasts until 12 s, then 1 s idle.
+    run(drift, 10_000, 12_900)
+    expect(drift.velocity(0)).toBe(0)
+    run(drift, 12_900, 13_100)
+    expect(drift.velocity(0)).toBe(30)
+  })
+
+  it('ignores holds with maxHold 0 and keeps them forever with Infinity', () => {
+    const off = createDrift()
+    off.configure({ speed: 30, idle: 1000, maxHold: 0, easing: 1 }, 1, false)
+    run(off, 0, 1000)
+    off.hold('focus', true, 1000)
+    run(off, 1000, 2100)
+    expect(off.velocity(0)).toBe(30)
+    const forever = createDrift()
+    forever.configure(
+      { speed: 30, idle: 1000, maxHold: Number.POSITIVE_INFINITY, easing: 1 },
+      1,
+      false,
+    )
+    run(forever, 0, 1000)
+    forever.hold('focus', true, 1000)
+    run(forever, 1000, 200_000)
+    expect(forever.velocity(0)).toBe(0)
+  })
+
   it('stays paused by the host past the idle delay until resumed', () => {
     const drift = createDrift()
     drift.configure({ speed: 30, idle: 1000, easing: 1 }, 1, false)
