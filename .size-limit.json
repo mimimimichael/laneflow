@@ -13,6 +13,12 @@
     "gzip": true
   },
   {
+    "name": "laneflow/server (server only)",
+    "path": "packages/core/dist/server.js",
+    "limit": "8 kB",
+    "gzip": true
+  },
+  {
     "name": "laneflow-react (binding only)",
     "path": "packages/react/dist/index.js",
     "ignore": ["laneflow", "react", "react-dom"],

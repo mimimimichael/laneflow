@@ -60,9 +60,9 @@ Each numbered group is delivered as one pull request.
 
 ## 8. Server rendering
 
-- [ ] 8.1 Implement server output of the first N items with per-lane-count CSS (container queries and `calc()`); verify `server-rendering` scenarios with JavaScript disabled in Playwright
-- [ ] 8.2 Implement shift-free hydration; verify every server-rendered item keeps position and size within one device pixel across breakpoints
-- [ ] 8.3 Document SSR with an example; verify the example renders without JavaScript
+- [x] 8.1 Implement server output of the first N items with per-lane-count CSS (container queries and `calc()`); verify `server-rendering` scenarios with JavaScript disabled in Playwright
+- [x] 8.2 Implement shift-free hydration; verify every server-rendered item keeps position and size within one device pixel across breakpoints
+- [x] 8.3 Document SSR with an example; verify the example renders without JavaScript
 
 ## 9. React binding
 

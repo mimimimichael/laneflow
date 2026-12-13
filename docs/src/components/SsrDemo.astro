@@ -1,0 +1,73 @@
+---
+/**
+ * The product flow rendered at build time with laneflow/server, then taken
+ * over by the client runtime. Works without JavaScript.
+ */
+import { renderToHtml } from 'laneflow/server'
+import { catalogOptions, fetchPage, tile } from 'laneflow-example-vanilla/demo'
+
+interface Props {
+  label: string
+  height?: string
+}
+const { label, height = '520px' } = Astro.props
+const html = renderToHtml(
+  fetchPage(0),
+  { ...catalogOptions, id: 'ssr-demo', count: 16 },
+  (product) => tile(product, false),
+)
+---
+
+<laneflow-ssr-demo class="not-content">
+  <div class="frame" style={`height:${height}`} role="region" aria-label={label}>
+    <Fragment set:html={html} />
+  </div>
+  <label class="lf-hydrate">
+    <input type="checkbox" checked /> Start the client runtime
+  </label>
+</laneflow-ssr-demo>
+
+<script>
+  import 'laneflow-example-vanilla/demo.css'
+  import { createDemo } from 'laneflow-example-vanilla/demo'
+
+  class LaneflowSsrDemo extends HTMLElement {
+    connectedCallback(): void {
+      const root = this.querySelector<HTMLElement>('[data-laneflow]')
+      const toggle = this.querySelector<HTMLInputElement>('input')
+      if (!root || !toggle) return
+      // ?static keeps the server output alone, to compare.
+      if (new URLSearchParams(location.search).has('static')) {
+        toggle.checked = false
+        return
+      }
+      const flow = createDemo(root)
+      toggle.addEventListener('change', () => {
+        if (!toggle.checked) {
+          flow.destroy()
+          location.search = 'static'
+        }
+      })
+    }
+  }
+  if (!customElements.get('laneflow-ssr-demo')) customElements.define('laneflow-ssr-demo', LaneflowSsrDemo)
+</script>
+
+<style>
+  laneflow-ssr-demo {
+    display: block;
+    margin-block: 1.5rem;
+  }
+  .frame {
+    position: relative;
+    border-radius: 12px;
+    background: #ececf1;
+    overflow: hidden;
+  }
+  .lf-hydrate {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+</style>

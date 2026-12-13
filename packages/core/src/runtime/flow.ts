@@ -161,7 +161,14 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let animation = 0
   let expected = Number.NaN
-  const content = root.ownerDocument.createElement('div')
+  // Server-rendered markup (see `laneflow/server`) is taken over without a shift.
+  const content =
+    root.querySelector<HTMLElement>(':scope > [data-laneflow-content]') ??
+    root.ownerDocument.createElement('div')
+  const server = new Map<number, HTMLElement>()
+  for (const el of content.querySelectorAll<HTMLElement>(':scope > [data-laneflow-slot]')) {
+    server.set(Number(el.dataset.laneflowSlot), el)
+  }
   const rootStyle = root.style.cssText
   const style = content.style
   let cells = new Map<number, Cell<T>>()
@@ -393,6 +400,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         drop(cell)
         cell = undefined
       }
+      const adopted = !cell && server.get(rect.slot)
+      if (adopted) {
+        server.delete(rect.slot)
+        slotOf.set(adopted, rect.slot)
+        cell = { el: adopted, item, rect }
+      }
       if (!cell) {
         const el = root.ownerDocument.createElement('div')
         el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
@@ -414,6 +427,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       } else drop(cell)
     }
     cells = next
+    for (const el of server.values()) el.remove()
+    server.clear()
     order()
     resize()
     let furthest = end
@@ -704,7 +719,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     else content.removeAttribute('aria-label')
   }
   label()
-  root.append(content)
+  if (content.parentNode !== root) root.append(content)
   bind()
   render()
   configureDrift()
