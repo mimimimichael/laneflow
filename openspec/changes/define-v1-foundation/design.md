@@ -148,6 +148,17 @@ Evaluated and deferred, architecture kept open for them:
 - v1.x: predictive image preloading in drift direction (drift is deterministic); synchronized multi-screen video walls (drift as a pure function of a shared clock; v1 keeps drift time-based and injectable); mouse drag to scroll for kiosks; enter and relayout animations.
 - v2: items spanning several lanes (conflicts with exact CSS-only SSR, D11); groups and section headers.
 
+### D17: Lanes drifting at different speeds are filled round-robin
+Lanes drifting at different speeds move apart without bound (two lanes at ±40 px/s are almost 7 million pixels apart after a day). The balanced masonry placement places slots in order across all lanes, so it would have to keep every slot between the furthest-apart lanes, and memory would grow with runtime (about 12 MB after 7 days), breaking the flat-memory requirement.
+
+Decision, confirmed by the maintainer: when lane speeds differ, slot `s` goes to lane `s mod lanes` (round-robin). Every lane then is an independent strip; while looping it repeats with a fixed period (`n / gcd(n, lanes)` entries), so positions are computed from per-lane prefix sums instead of being stored, and any position costs the same however far away it is. When all lanes drift at the same speed, they move as one, the balanced placement is kept, and the shared drift offset is folded into the layout origin so the placed range stays small. Applications can choose with `placement: 'balanced' | 'round-robin'`.
+
+Alternatives considered:
+- Always balanced placement: rejected, memory grows with runtime.
+- Wrapping lane offsets by a period: rejected, balanced placement has no period, and wrapping remounts cells.
+
+In a looping flow the difference between the two placements is not visible; in a finite list, round-robin lanes may end at different heights.
+
 ## Risks / Trade-offs
 
 - [Seamless looping plus coordinate rebasing is the hardest part of the engine] → Built and tested in the core first with property-based tests; long-running soak test in a real browser.

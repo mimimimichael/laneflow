@@ -5,7 +5,7 @@ const TOTAL = 240
 const CAPTION = 56
 
 /** A fake catalog: deterministic products with varied image formats. */
-function fetchPage(offset) {
+export function fetchPage(offset) {
   const formats = [1, 4 / 5, 3 / 4, 16 / 9, 2 / 3, 5 / 4]
   return Array.from({ length: Math.min(PAGE, TOTAL - offset) }, (_, i) => {
     const id = offset + i
@@ -17,6 +17,15 @@ function fetchPage(offset) {
       hue: (id * 47) % 360,
     }
   })
+}
+
+/** Markup of a product tile; `overlay` puts the caption over the image. */
+function tile(product, overlay) {
+  return `
+    <article class="lf-tile${overlay ? ' lf-overlay' : ''}">
+      <div class="lf-image" style="background:linear-gradient(135deg,hsl(${product.hue} 70% 55%),hsl(${product.hue + 40} 70% 40%))">${product.id + 1}</div>
+      <div class="lf-caption"><strong>${product.name}</strong><span class="lf-price">${product.price}</span></div>
+    </article>`
 }
 
 /**
@@ -44,11 +53,7 @@ export function createDemo(element, { direction = 'vertical', onStatus = () => {
     direction,
     loop: true,
     render(cell, product) {
-      cell.innerHTML = `
-        <article class="lf-tile${horizontal ? ' lf-overlay' : ''}">
-          <div class="lf-image" style="background:linear-gradient(135deg,hsl(${product.hue} 70% 55%),hsl(${product.hue + 40} 70% 40%))">${product.id + 1}</div>
-          <div class="lf-caption"><strong>${product.name}</strong><span class="lf-price">${product.price}</span></div>
-        </article>`
+      cell.innerHTML = tile(product, horizontal)
     },
     onEndReached() {
       onStatus(`Loading items ${items.length + 1} to ${Math.min(items.length + PAGE, TOTAL)}…`)
@@ -67,4 +72,29 @@ export function createDemo(element, { direction = 'vertical', onStatus = () => {
   })
   onStatus(`${items.length} items loaded.`)
   return flow
+}
+
+/**
+ * Mounts an unattended screen: every second lane drifts backward, the
+ * catalog loops endlessly, and touching or hovering pauses the motion until
+ * the screen has been left alone for a few seconds.
+ *
+ * @param {HTMLElement} element
+ * @param {{ idle?: number }} [options]
+ */
+export function createSignage(element, { idle = 3000 } = {}) {
+  return createLaneFlow(element, {
+    items: fetchPage(0).concat(fetchPage(PAGE)),
+    getKey: (product) => product.id,
+    getAspectRatio: (product) => product.ratio,
+    lanes: { 0: 2, 640: 4, 1200: 6 },
+    gap: 12,
+    padding: 12,
+    loop: true,
+    exhausted: true,
+    drift: { speed: 40, lanes: [1, -1], idle },
+    render(cell, product) {
+      cell.innerHTML = tile(product, true)
+    },
+  })
 }

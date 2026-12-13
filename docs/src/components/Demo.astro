@@ -4,29 +4,50 @@
  * no framework.
  */
 interface Props {
+  kind?: 'catalog' | 'signage'
   direction?: 'vertical' | 'horizontal'
   height?: string
   label: string
 }
-const { direction = 'vertical', height = '520px', label } = Astro.props
+const { kind = 'catalog', direction = 'vertical', height = '520px', label } = Astro.props
 ---
 
-<laneflow-demo class="not-content" data-direction={direction}>
-  <div class="frame" style={`height:${height}`} role="region" aria-label={label}>
+<laneflow-demo class="not-content" data-kind={kind} data-direction={direction}>
+  <div class={`frame ${kind}`} style={`height:${height}`} role="region" aria-label={label}>
     <div class="flow"></div>
   </div>
-  <p class="lf-status" aria-live="polite"></p>
+  {
+    kind === 'signage' ? (
+      <button type="button" class="lf-toggle" aria-pressed="false">
+        Pause motion
+      </button>
+    ) : (
+      <p class="lf-status" aria-live="polite" />
+    )
+  }
 </laneflow-demo>
 
 <script>
   import 'laneflow-example-vanilla/demo.css'
-  import { createDemo } from 'laneflow-example-vanilla/demo'
+  import { createDemo, createSignage } from 'laneflow-example-vanilla/demo'
 
   class LaneflowDemo extends HTMLElement {
     connectedCallback(): void {
       const flow = this.querySelector<HTMLElement>('.flow')
+      if (!flow) return
+      if (this.dataset.kind === 'signage') {
+        const signage = createSignage(flow)
+        const toggle = this.querySelector<HTMLButtonElement>('.lf-toggle')
+        toggle?.addEventListener('click', () => {
+          if (signage.paused) signage.resume()
+          else signage.pause()
+          toggle.setAttribute('aria-pressed', String(signage.paused))
+          toggle.textContent = signage.paused ? 'Resume motion' : 'Pause motion'
+        })
+        return
+      }
       const status = this.querySelector<HTMLElement>('.lf-status')
-      if (!flow || !status) return
+      if (!status) return
       createDemo(flow, {
         direction: this.dataset.direction === 'horizontal' ? 'horizontal' : 'vertical',
         onStatus: (text: string) => {
@@ -49,7 +70,20 @@ const { direction = 'vertical', height = '520px', label } = Astro.props
     background: #ececf1;
     overflow: hidden;
   }
-  .lf-status {
+  .frame.signage {
+    background: #16161d;
+  }
+  .lf-status,
+  .lf-toggle {
     margin-top: 0.5rem;
+  }
+  .lf-toggle {
+    font: inherit;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
   }
 </style>

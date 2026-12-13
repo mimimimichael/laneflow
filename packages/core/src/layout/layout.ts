@@ -1,30 +1,14 @@
 import { NumberDeque } from './deque.ts'
-import { isDev } from './env.ts'
-import {
-  isValidLaneCount,
-  laneSize,
-  MAX_LANES,
-  referenceCrossSize,
-  resolveLaneRange,
-} from './lanes.ts'
-import {
-  clampAspectRatio,
-  clampPixels,
-  isValidAspectRatio,
-  isValidExtra,
-  mainScale,
-} from './sizing.ts'
-import type { Direction, ItemRect, Key, Lanes, LayoutOptions, LayoutWarning } from './types.ts'
+import { laneSize, referenceCrossSize, resolveLaneRange } from './lanes.ts'
+import { createWarn, type Measure, readMeasure, validateLanes } from './measure.ts'
+import { clampPixels, mainScale } from './sizing.ts'
+import { createStrips } from './strips.ts'
+import type { Direction, ItemRect, Key, Lanes, LayoutOptions, Placement } from './types.ts'
 
 const DEFAULT_GAP = 16
 
 /** Upper bound of placements in one call, so degenerate input can never hang. */
 const MAX_PLACEMENTS_PER_CALL = 1_000_000
-
-interface Measure {
-  aspectRatio: number
-  extra: number
-}
 
 /**
  * Incremental, lazily placed lane layout.
@@ -53,6 +37,7 @@ export interface Layout<T> {
   /** Cross-axis size of one lane in pixels. */
   readonly laneSize: number
   readonly direction: Direction
+  readonly placement: Placement
   /** True while the sequence repeats endlessly (looping enabled and source exhausted). */
   readonly looping: boolean
   /** True once every item is placed and the sequence does not loop. */
@@ -74,6 +59,8 @@ export interface Layout<T> {
   query(start: number, end: number): ItemRect[]
   /** Rect of a slot, placing up to it if needed, or `undefined` if the slot cannot exist. */
   getRect(slot: number): ItemRect | undefined
+  /** Rects of one lane that intersect `[start, end)`, in main-axis order. */
+  queryLane(lane: number, start: number, end: number): ItemRect[]
   /** Lane of a placed slot, or -1. */
   getLane(slot: number): number
   /** Placed slots of a lane, in main-axis order. */
@@ -99,6 +86,7 @@ function mod(value: number, divisor: number): number {
 }
 
 export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
+  if (initialOptions.placement === 'round-robin') return createStrips(initialOptions)
   let options = initialOptions
   let items: readonly T[] = []
   let keys: (Key | undefined)[] = []
@@ -106,7 +94,6 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
   let crossSize = 0
 
   const measures = new Map<Key, Measure>()
-  const warned = new Set<string>()
   // Per item index, filled lazily.
   let scale = new Float64Array(0)
   let extra = new Float64Array(0)
@@ -138,26 +125,8 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
   const isLooping = (): boolean => options.loop === true && exhausted && items.length > 0
   const currentLaneSize = (): number => laneSize(crossSize, lanes, gap(), padding())
 
-  function warn(warning: LayoutWarning): void {
-    const id = `${warning.code}:${String(warning.key ?? warning.message)}`
-    if (warned.has(id)) return
-    warned.add(id)
-    if (options.onWarning) options.onWarning(warning)
-    else if (isDev()) console.warn(`[laneflow] ${warning.message}`)
-  }
-
-  function validateLanes(): void {
-    const config = laneConfig()
-    const counts = typeof config === 'number' ? [config] : Object.values(config)
-    for (const count of counts) {
-      if (!isValidLaneCount(count)) {
-        warn({
-          code: 'invalid-lane-count',
-          message: `Lane count ${String(count)} is not a number from 1 to ${MAX_LANES}; clamping it.`,
-        })
-      }
-    }
-  }
+  const warn = createWarn(() => options)
+  const validate = (): void => validateLanes(options, warn)
 
   function keyOf(index: number): Key {
     let key = keys[index]
@@ -174,27 +143,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     const key = keyOf(index)
     let m = measures.get(key)
     if (!m) {
-      let aspectRatio = options.getAspectRatio(item, index)
-      if (!isValidAspectRatio(aspectRatio)) {
-        warn({
-          code: 'invalid-aspect-ratio',
-          key,
-          index,
-          message: `Item "${String(key)}" has aspect ratio ${String(aspectRatio)}; expected a finite number greater than 0. Using 1.`,
-        })
-        aspectRatio = 1
-      }
-      let fixed = options.getExtra ? options.getExtra(item, index) : 0
-      if (!isValidExtra(fixed)) {
-        warn({
-          code: 'invalid-extra',
-          key,
-          index,
-          message: `Item "${String(key)}" has extra ${String(fixed)}; expected a finite number of 0 or more. Using 0.`,
-        })
-        fixed = 0
-      }
-      m = { aspectRatio: clampAspectRatio(aspectRatio), extra: clampPixels(fixed) }
+      m = readMeasure(options, item, index, key, warn)
       measures.set(key, m)
     }
     scale[index] = mainScale(m.aspectRatio, vertical())
@@ -432,7 +381,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     setOptions(next) {
       const prev = options
       options = next
-      validateLanes()
+      validate()
       const sizingChanged =
         prev.getAspectRatio !== next.getAspectRatio ||
         prev.getExtra !== next.getExtra ||
@@ -531,6 +480,9 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     get direction() {
       return options.direction ?? 'vertical'
     },
+    get placement() {
+      return 'balanced' as const
+    },
     get looping() {
       return isLooping()
     },
@@ -596,6 +548,10 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       while (slot < firstSlot && budget-- > 0) if (!placeBackward()) return undefined
       if (slot < firstSlot || slot > lastSlot()) return undefined
       return rectAt(slot, currentLaneSize())
+    },
+
+    queryLane(lane, start, end) {
+      return layout.query(start, end).filter((rect) => rect.lane === lane)
     },
 
     getLane(slot) {
@@ -678,7 +634,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     },
   }
 
-  validateLanes()
+  validate()
   reset(0)
   return layout
 }

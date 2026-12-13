@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+export type { DriftOptions } from './drift/drift.ts'
 export { resolveLaneCount } from './layout/lanes.ts'
 export type { Layout, LayoutResult } from './layout/layout.ts'
 export { computeLayout, createLayout } from './layout/layout.ts'
@@ -14,6 +15,7 @@ export type {
   Lanes,
   LayoutOptions,
   LayoutWarning,
+  Placement,
 } from './layout/types.ts'
 export type {
   CellInfo,

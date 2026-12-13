@@ -14,6 +14,18 @@ When drift is enabled, each lane SHALL move along its main axis at its own confi
 - **WHEN** one second passes without user input
 - **THEN** lanes 0 and 2 have moved 30px forward and lane 1 has moved 30px backward
 
+### Requirement: Independent lanes when speeds differ
+When lanes drift at different speeds, unless the application chooses a placement explicitly, the layout SHALL use round-robin placement so that lanes can move apart without bound while memory stays flat. When all lanes drift at the same speed, balanced placement SHALL be kept.
+
+#### Scenario: Opposite lanes running for days
+- **GIVEN** lanes drifting at +40 and -40 px/s in a looping flow
+- **WHEN** the flow runs for an accelerated equivalent of 7 days
+- **THEN** memory use is flat and every lane stays covered with items
+
+#### Scenario: Same speed everywhere
+- **GIVEN** all lanes drift at 30 px/s
+- **THEN** items are placed into the lane that ends first
+
 ### Requirement: User input pauses drift
 Any user interaction with the layout (pointer down, touch, wheel, keyboard scrolling, hover where hover exists, focus inside the layout) SHALL pause drift immediately.
 

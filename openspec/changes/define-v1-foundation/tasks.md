@@ -39,10 +39,10 @@ Each numbered group is delivered as one pull request.
 
 ## 5. Drift
 
-- [ ] 5.1 Implement time-based, injectable-clock per-lane drift with speed and direction; verify the opposite-lanes scenario with a fake clock
-- [ ] 5.2 Implement pause on interaction, eased resume after idle, programmatic pause and reduced-motion default; verify all `drift` scenarios pass in browser tests
-- [ ] 5.3 Combine drift with looping in both directions and rebasing; verify a lane drifting backward loops seamlessly in browser tests
-- [ ] 5.4 Add the fullscreen signage example with opposite lanes and document drift; verify the example runs and is listed in the docs
+- [x] 5.1 Implement time-based, injectable-clock per-lane drift with speed and direction; verify the opposite-lanes scenario with a fake clock
+- [x] 5.2 Implement pause on interaction, eased resume after idle, programmatic pause and reduced-motion default; verify all `drift` scenarios pass in browser tests
+- [x] 5.3 Combine drift with looping in both directions and rebasing; verify a lane drifting backward loops seamlessly in browser tests
+- [x] 5.4 Add the fullscreen signage example with opposite lanes and document drift; verify the example runs and is listed in the docs
 
 ## 6. Accessibility
 

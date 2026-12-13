@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>laneflow, signage example</title>
+    <link rel="stylesheet" href="./src/demo.css" />
+    <style>
+      body { margin: 0; background: #16161d; }
+      .frame { position: fixed; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="frame"><div id="flow"></div></div>
+    <script type="module">
+      import { createSignage } from './src/demo.js'
+
+      createSignage(document.getElementById('flow'))
+    </script>
+  </body>
+</html>

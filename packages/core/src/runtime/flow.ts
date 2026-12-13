@@ -1,3 +1,4 @@
+import { createDrift, type DriftOptions, isUniform } from '../drift/drift.ts'
 import { isDev } from '../layout/env.ts'
 import { createLayout, type Layout } from '../layout/layout.ts'
 import type { ItemRect, Key, LayoutOptions } from '../layout/types.ts'
@@ -46,6 +47,12 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
    * changes. Return a promise to have a rejection allow the next request.
    */
   onEndReached?: (() => unknown) | undefined
+  /**
+   * Lets lanes move on their own. `true` uses the defaults. Lanes with
+   * different speeds use round-robin placement, so they can drift apart
+   * without bound.
+   */
+  drift?: DriftOptions | boolean | undefined
 }
 
 export interface LaneFlow<T> {
@@ -53,6 +60,12 @@ export interface LaneFlow<T> {
   update(options: Partial<LaneFlowOptions<T>>): void
   /** The layout engine, for reading positions. */
   readonly layout: Layout<T>
+  /** Pauses drift until `resume` is called, regardless of user input. */
+  pause(): void
+  /** Resumes drift paused with `pause`, easing in from rest. */
+  resume(): void
+  /** True while drift is paused with `pause`. */
+  readonly paused: boolean
   /** Removes all cells and listeners and restores the element's style. */
   destroy(): void
 }
@@ -80,8 +93,11 @@ const LAYOUT_KEYS = [
   'padding',
   'direction',
   'loop',
+  'placement',
   'onWarning',
 ]
+
+const now = (): number => performance.now()
 
 /**
  * Renders a flow into `root`. With the `self` scroller, `root` fills its
@@ -90,7 +106,15 @@ const LAYOUT_KEYS = [
  */
 export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>): LaneFlow<T> {
   let o = initial
-  const layout = createLayout<T>(o)
+  const driftOptions = (): DriftOptions | undefined =>
+    o.drift === true ? {} : o.drift === false ? undefined : o.drift
+  const placement = (): LaneFlowOptions<T>['placement'] =>
+    o.placement ?? (isUniform(driftOptions()) ? 'balanced' : 'round-robin')
+  let layout = createLayout<T>({ ...o, placement: placement() })
+  const drift = createDrift()
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let animation = 0
+  let expected = Number.NaN
   const content = root.ownerDocument.createElement('div')
   const rootStyle = root.style.cssText
   const style = content.style
@@ -109,18 +133,69 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const getPos = (): number =>
     win ? -root.getBoundingClientRect().top : vertical() ? root.scrollTop : root.scrollLeft
   const setPos = (pos: number): void => {
+    expected = pos
     if (win) scrollTo(scrollX, scrollY + pos - getPos())
     else if (vertical()) root.scrollTop = pos
     else root.scrollLeft = pos
   }
   const mainStart = (r: ItemRect): number => (vertical() ? r.y : r.x)
   const mainSize = (r: ItemRect): number => (vertical() ? r.height : r.width)
+  /** Main-axis position of a rect inside the content element. */
+  const domStart = (r: ItemRect): number => mainStart(r) + shift + drift.offset(r.lane)
+  const uniform = (): boolean => isUniform(driftOptions())
 
+  function configureDrift(): void {
+    drift.configure(driftOptions(), layout.laneCount, motion.matches)
+    animate()
+  }
+
+  function animate(): void {
+    if (!animation && drift.enabled && !drift.paused) animation = requestAnimationFrame(tick)
+  }
+
+  function tick(time: number): void {
+    animation = 0
+    const moving = drift.advance(time)
+    const start = getPos() - shift
+    if (layout.looping) {
+      // Balanced layouts place every slot between the lanes' views; fold the
+      // shared drift into the layout origin so that range stays small.
+      const offset = drift.offset(0)
+      if (layout.placement === 'balanced' && Math.abs(offset) > SPAN / 8) {
+        const target = start - offset
+        const delta = layout.rebase(target)
+        drift.shift(delta)
+        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
+      }
+    } else {
+      const end = start + viewSize()
+      for (let lane = 0; lane < layout.laneCount; lane++) {
+        drift.clamp(lane, end - layout.contentSize, start)
+      }
+    }
+    render()
+    if (moving) animate()
+  }
+
+  const interact = (): void => {
+    drift.interact(now())
+    animate()
+  }
+  const hold =
+    (reason: 'hover' | 'focus' | 'pointer', active: boolean | ((e: Event) => boolean)) =>
+    (event: Event): void => {
+      if (reason === 'hover' && (event as PointerEvent).pointerType !== 'mouse') return
+      drift.hold(reason, typeof active === 'boolean' ? active : active(event), now())
+      animate()
+    }
   function schedule(): void {
     if (!frame) frame = requestAnimationFrame(render)
   }
 
   function onScroll(): void {
+    // Scrolling that laneflow did not cause is user input.
+    if (!(Math.abs(getPos() - expected) <= 1)) interact()
+    expected = Number.NaN
     render()
     clearTimeout(idleTimer)
     idleTimer = setTimeout(rebase, IDLE)
@@ -155,11 +230,30 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (win) addEventListener('resize', schedule)
     const wheel = vertical() || o.wheel === 'native' ? undefined : createWheelHandler(root, o.wheel)
     if (wheel) root.addEventListener('wheel', wheel, { passive: false })
+    const release = hold('pointer', false)
+    const listeners: Array<[EventTarget, string, (event: Event) => void]> = [
+      [root, 'pointerdown', hold('pointer', true)],
+      [window, 'pointerup', release],
+      [window, 'pointercancel', release],
+      [root, 'pointerenter', hold('hover', true)],
+      [root, 'pointerleave', hold('hover', false)],
+      [root, 'focusin', hold('focus', true)],
+      [
+        root,
+        'focusout',
+        hold('focus', (e) => root.contains((e as FocusEvent).relatedTarget as Node)),
+      ],
+      [root, 'wheel', interact],
+      [root, 'keydown', interact],
+      [motion, 'change', configureDrift],
+    ]
+    for (const [t, type, fn] of listeners) t.addEventListener(type, fn, { passive: true })
     unbind = () => {
       observer.disconnect()
       target.removeEventListener('scroll', onScroll)
       removeEventListener('resize', schedule)
       if (wheel) root.removeEventListener('wheel', wheel)
+      for (const [t, type, fn] of listeners) t.removeEventListener(type, fn)
     }
   }
 
@@ -172,7 +266,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     let anchor: Cell<T> | undefined
     let best = Number.POSITIVE_INFINITY
     for (const cell of cells.values()) {
-      const start = mainStart(cell.rect) + shift
+      const start = domStart(cell.rect)
       const distance = Math.abs(start - pos)
       const visible = start + mainSize(cell.rect) > pos
       if (
@@ -183,11 +277,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         best = distance
       }
     }
-    const offset = anchor ? mainStart(anchor.rect) + shift - pos : 0
+    const offset = anchor ? domStart(anchor.rect) - pos : 0
     change()
+    drift.configure(driftOptions(), layout.laneCount, motion.matches)
     const rect = anchor && layout.getRect(anchor.rect.slot)
     resize()
-    if (rect) setPos(mainStart(rect) + shift - offset)
+    if (rect) setPos(domStart(rect) - offset)
     render()
   }
 
@@ -217,7 +312,19 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const overscan = o.overscan ?? 400
     const start = getPos() - shift
     const end = start + view
-    const rects = layout.query(start - overscan, end + overscan)
+    const from = start - overscan
+    const to = end + overscan
+    let rects: ItemRect[]
+    if (uniform()) {
+      const offset = drift.offset(0)
+      rects = layout.query(from - offset, to - offset)
+    } else {
+      rects = []
+      for (let lane = 0; lane < layout.laneCount; lane++) {
+        const offset = drift.offset(lane)
+        rects.push(...layout.queryLane(lane, from - offset, to - offset))
+      }
+    }
     const next = new Map<number, Cell<T>>()
     for (const rect of rects) {
       const item = o.items[rect.index] as T
@@ -246,14 +353,19 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     cells = next
     resize()
-    loadMore(end, view)
+    let furthest = end
+    for (let lane = 0; lane < layout.laneCount; lane++) {
+      furthest = Math.max(furthest, end - drift.offset(lane))
+    }
+    loadMore(furthest, view)
   }
 
   function place(cell: Cell<T>, rect: ItemRect, item: T): void {
     const s = cell.el.style
     const prev = cell.rect
     const v = vertical()
-    s.transform = `translate(${rect.x + (v ? 0 : shift)}px,${rect.y + (v ? shift : 0)}px)`
+    const main = domStart(rect)
+    s.transform = `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`
     const sized = prev.width !== rect.width || prev.height !== rect.height
     if (sized) {
       s.width = `${rect.width}px`
@@ -293,9 +405,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (!layout.looping) return
     const pos = getPos() - shift
     if (win ? pos < SPAN / 2 : Math.abs(pos) < SPAN / 4) return
-    const delta = layout.rebase(win ? pos - SPAN / 8 : pos)
-    const now = pos - delta
-    layout.evict(now - SPAN / 4, now + SPAN / 4)
+    const offset = layout.placement === 'balanced' ? drift.offset(0) : 0
+    const target = (win ? pos - SPAN / 8 : pos) - offset
+    const delta = layout.rebase(target)
+    layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
     setPos(getPos() - delta)
     render()
   }
@@ -305,14 +418,22 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     o = { ...o, ...partial }
     if ('items' in partial) layout.setItems(o.items)
     if ('exhausted' in partial) layout.setExhausted(o.exhausted === true)
-    if (
+    if (placement() !== layout.placement) {
+      relayout(() => {
+        layout = createLayout<T>({ ...o, placement: placement() })
+        layout.setItems(o.items)
+        layout.setExhausted(o.exhausted === true)
+        layout.setCrossSize(crossSize)
+      })
+    } else if (
       LAYOUT_KEYS.some(
         (key) =>
           key in partial && prev[key as keyof typeof prev] !== partial[key as keyof typeof partial],
       )
     ) {
-      relayout(() => layout.setOptions(o))
+      relayout(() => layout.setOptions({ ...o, placement: placement() }))
     }
+    if ('drift' in partial) configureDrift()
     if (prev.scroller !== o.scroller || prev.wheel !== o.wheel || prev.direction !== o.direction) {
       unbind()
       bind()
@@ -326,12 +447,26 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   root.append(content)
   bind()
   render()
+  configureDrift()
 
   return {
     update,
-    layout,
+    get layout() {
+      return layout
+    },
+    pause() {
+      drift.setPaused(true, now())
+    },
+    resume() {
+      drift.setPaused(false, now())
+      animate()
+    },
+    get paused() {
+      return drift.paused
+    },
     destroy() {
       unbind()
+      cancelAnimationFrame(animation)
       cancelAnimationFrame(frame)
       clearTimeout(idleTimer)
       for (const cell of cells.values()) drop(cell)
