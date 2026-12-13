@@ -1,5 +1,4 @@
 ---
-
 title: Concepts
 description: The mental model and vocabulary of laneflow.
 ---
