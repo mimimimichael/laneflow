@@ -1,0 +1,17 @@
+import starlight from '@astrojs/starlight'
+import { defineConfig } from 'astro/config'
+
+export default defineConfig({
+  site: 'https://mimimimichael.github.io',
+  base: '/laneflow',
+  integrations: [
+    starlight({
+      title: 'laneflow',
+      description: 'Endless, drifting, virtualized lanes for storefronts and screens.',
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
+      ],
+      sidebar: [{ label: 'Start here', items: [{ label: 'Concepts', slug: 'concepts' }] }],
+    }),
+  ],
+})

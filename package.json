@@ -1,0 +1,40 @@
+{
+  "name": "laneflow-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.23.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter \"./packages/*\" build",
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --project unit",
+    "test:browser": "vitest run --project browser",
+    "test:all": "vitest run",
+    "check:packages": "pnpm --filter \"./packages/*\" check:package",
+    "size": "size-limit",
+    "docs:dev": "pnpm --filter docs dev",
+    "docs:build": "pnpm --filter docs build",
+    "changeset": "changeset",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.2.0",
+    "@playwright/test": "^1.66.0",
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@types/node": "^26.6.12",
+    "@vitest/browser-playwright": "^5.1.2",
+    "fast-check": "^4.11.0",
+    "playwright": "^1.66.0",
+    "publint": "^0.3.25",
+    "size-limit": "^14.3.0",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
