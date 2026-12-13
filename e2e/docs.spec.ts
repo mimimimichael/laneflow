@@ -123,3 +123,66 @@ test.describe('the tools page demo', () => {
     await expect(overlay).toHaveCount(0)
   })
 })
+
+test.describe('the server rendering page', () => {
+  const tiles = async (page: import('@playwright/test').Page) =>
+    page
+      .getByRole('region', { name: 'Server-rendered product flow' })
+      .locator('[data-laneflow-slot]')
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const r = cell.getBoundingClientRect()
+          return {
+            slot: (cell as HTMLElement).dataset.laneflowSlot,
+            x: r.x,
+            y: r.y,
+            w: r.width,
+            h: r.height,
+          }
+        }),
+      )
+
+  test('shows the first items laid out in lanes without JavaScript', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto('server-rendering/')
+    const cells = await tiles(page)
+    expect(cells).toHaveLength(16)
+    await expect(page.getByText('Product 001')).toBeVisible()
+    const lanes = new Set(cells.map((c) => Math.round(c.x)))
+    expect(lanes.size).toBeGreaterThanOrEqual(2)
+    for (const a of cells) {
+      expect(a.w).toBeGreaterThan(50)
+      for (const b of cells) {
+        if (a === b) continue
+        const overlap =
+          a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1
+        expect(overlap).toBe(false)
+      }
+    }
+    await context.close()
+  })
+
+  test('takes over without moving the server-rendered items', async ({ browser }) => {
+    const still = await browser.newContext({ javaScriptEnabled: false })
+    const staticPage = await still.newPage()
+    await staticPage.goto('server-rendering/')
+    const before = await tiles(staticPage)
+    await still.close()
+
+    const live = await browser.newContext()
+    const page = await live.newPage()
+    await page.goto('server-rendering/')
+    await page.waitForTimeout(300)
+    const after = new Map((await tiles(page)).map((c) => [c.slot, c]))
+    for (const cell of before) {
+      const a = after.get(cell.slot)
+      if (!a) continue
+      expect(Math.abs(a.x - cell.x)).toBeLessThan(1)
+      expect(Math.abs(a.y - cell.y)).toBeLessThan(1)
+      expect(Math.abs(a.w - cell.w)).toBeLessThan(1)
+      expect(Math.abs(a.h - cell.h)).toBeLessThan(1)
+    }
+    await live.close()
+  })
+})

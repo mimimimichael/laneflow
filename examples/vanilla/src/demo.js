@@ -20,12 +20,26 @@ export function fetchPage(offset) {
 }
 
 /** Markup of a product tile; `overlay` puts the caption over the image. */
-function tile(product, overlay) {
+export function tile(product, overlay) {
   return `
     <article class="lf-tile${overlay ? ' lf-overlay' : ''}">
       <div class="lf-image" style="background:linear-gradient(135deg,hsl(${product.hue} 70% 55%),hsl(${product.hue + 40} 70% 40%))">${product.id + 1}</div>
       <div class="lf-caption"><strong>${product.name}</strong><span class="lf-price">${product.price}</span></div>
     </article>`
+}
+
+/**
+ * Layout options of the product catalog, shared by the client and the server
+ * so that server-rendered items hydrate without a shift.
+ */
+export const catalogOptions = {
+  label: 'Products',
+  getKey: (product) => product.id,
+  getAspectRatio: (product) => product.ratio,
+  getExtra: () => CAPTION,
+  lanes: { 0: 2, 640: 3, 960: 4, 1280: 5 },
+  gap: 12,
+  padding: 12,
 }
 
 /**

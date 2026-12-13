@@ -1,0 +1,54 @@
+---
+title: Server rendering
+description: Put the first items into the HTML, laid out exactly for every lane count, and take over without a shift.
+---
+
+import SsrDemo from '../../components/SsrDemo.astro'
+
+Storefronts need products in the HTML: for search engines, for link previews, and for a first screen that appears before any script has loaded. laneflow renders the first items on the server and positions them with CSS alone, exactly where the client would put them, for every lane count. The client runtime then takes over the same elements without moving a pixel.
+
+<SsrDemo label="Server-rendered product flow" />
+
+This flow was rendered when these docs were built. Turn off JavaScript and reload: the first 16 products are still there, in 2 to 5 lanes depending on the width of the page.
+
+## How it works
+
+The server does not know how wide the container will be, but it knows your breakpoints. Every position in a lane is `laneSize × a + b` for two constants per item, so the server computes `a` and `b` for each lane count and writes one container query per breakpoint with `calc()` positions. The browser picks the matching query for the real width. Items keep their lane within a breakpoint, so the client computes the same layout.
+
+## Rendering
+
+```js
+import { renderToHtml } from 'laneflow/server'
+
+const html = renderToHtml(
+  products,
+  { ...layoutOptions, id: 'catalog', count: 24 },
+  (product) => `<a href="/p/${product.slug}">${escape(product.name)}</a>`,
+)
+```
+
+`renderToHtml` returns a `<style>` element and the flow's root element. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML; escape untrusted content yourself.
+
+For templates and frameworks, `renderServerLayout` returns the same as data: the CSS, the attributes for the root, the content element and each cell, and the items to render.
+
+Pass the same layout options on the server and the client: `getKey`, `getAspectRatio`, `getExtra`, `lanes`, `gap`, `padding`, `direction`, `scroller` and `drift` (drift decides the placement, see [Drift](../drift/)). `count` is how many items go into the HTML, 24 by default.
+
+## Taking over on the client
+
+```js
+import { createLaneFlow } from 'laneflow'
+
+createLaneFlow(document.querySelector('[data-laneflow="catalog"]'), {
+  ...layoutOptions,
+  items: products,
+  render: (cell, product) => {
+    cell.innerHTML = `<a href="/p/${product.slug}">${escape(product.name)}</a>`
+  },
+})
+```
+
+The runtime finds the server-rendered items and keeps them: their elements stay in place, `render` is not called for them, and they keep their position and size. Items beyond `count` are rendered by the runtime as usual.
+
+## What stays on the client
+
+The server output is static: drift, looping and loading start only once the runtime runs. Without JavaScript, the page shows the first items and nothing moves.

@@ -2,6 +2,7 @@ import { laneSize, resolveLaneRange } from './lanes.ts'
 import type { Layout } from './layout.ts'
 import { createWarn, type Measure, readMeasure, validateLanes } from './measure.ts'
 import { clampPixels, mainScale } from './sizing.ts'
+import { type SlotTerms, TERMS, type WithTerms } from './terms.ts'
 import type { ItemRect, Key, LayoutOptions } from './types.ts'
 
 const DEFAULT_GAP = 16
@@ -144,7 +145,7 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
   const exists = (slot: number): boolean =>
     Number.isInteger(slot) && (looping() || (slot >= 0 && slot < items.length))
 
-  const layout: Layout<T> = {
+  const layout: Layout<T> & WithTerms = {
     setOptions(next) {
       const prev = options
       options = next
@@ -247,6 +248,24 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     },
     evict() {
       return 0
+    },
+    [TERMS](slot: number): SlotTerms | undefined {
+      if (!exists(slot)) return undefined
+      const lane = mod(slot, lanes)
+      const strip = build()[lane]
+      if (!strip || strip.count === 0) return undefined
+      const k = (slot - lane) / lanes
+      const { count, a, b } = strip
+      const q = Math.floor(k / count)
+      const r = k - q * count
+      const m = measure(mod(slot, items.length))
+      return {
+        lane,
+        a: q * (a[count] as number) + (a[r] as number),
+        b: q * (b[count] as number) + (b[r] as number) - origin,
+        scale: mainScale(m.aspectRatio, vertical()),
+        extra: m.extra,
+      }
     },
   }
 

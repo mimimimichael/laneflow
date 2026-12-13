@@ -3,6 +3,7 @@ import { laneSize, referenceCrossSize, resolveLaneRange } from './lanes.ts'
 import { createWarn, type Measure, readMeasure, validateLanes } from './measure.ts'
 import { clampPixels, mainScale } from './sizing.ts'
 import { createStrips } from './strips.ts'
+import { type SlotTerms, TERMS, type WithTerms } from './terms.ts'
 import type { Direction, ItemRect, Key, Lanes, LayoutOptions, Placement } from './types.ts'
 
 const DEFAULT_GAP = 16
@@ -377,7 +378,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     return total / count
   }
 
-  const layout: Layout<T> = {
+  const layout: Layout<T> & WithTerms = {
     setOptions(next) {
       const prev = options
       options = next
@@ -548,6 +549,19 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       while (slot < firstSlot && budget-- > 0) if (!placeBackward()) return undefined
       if (slot < firstSlot || slot > lastSlot()) return undefined
       return rectAt(slot, currentLaneSize())
+    },
+
+    [TERMS](slot: number): SlotTerms | undefined {
+      if (!layout.getRect(slot)) return undefined
+      const offset = slot - firstSlot
+      const index = itemIndex(slot)
+      return {
+        lane: slotLane.at(offset),
+        a: slotA.at(offset) - originA,
+        b: slotB.at(offset) - originB,
+        scale: scale[index] as number,
+        extra: extra[index] as number,
+      }
     },
 
     queryLane(lane, start, end) {
