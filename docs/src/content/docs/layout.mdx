@@ -1,0 +1,83 @@
+---
+title: Layout
+description: How laneflow sizes items and places them into lanes.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import computeLayoutExample from '../../snippets/compute-layout.ts?raw'
+
+laneflow computes the whole layout from data you already have, before anything is rendered. No item is measured in the DOM.
+
+## Try it
+
+`computeLayout()` is the pure core: items and a container size in, positions out. It runs anywhere, including Node and workers.
+
+<Code code={computeLayoutExample} lang="ts" title="compute-layout.ts" />
+
+This example is part of the test suite, so the values in its comments are verified on every change.
+
+## Item size
+
+Each item has an aspect ratio (width divided by height) and optional `extra` pixels:
+
+- In **vertical** lanes, an item is as wide as the lane and `laneWidth / aspectRatio + extra` tall.
+- In **horizontal** lanes, an item is as tall as the lane and `laneHeight × aspectRatio + extra` wide.
+
+`extra` does not scale with the lane. Use it for content with a fixed size next to the image, such as a caption, a price or a button. In 240px lanes, a square product image with a 72px caption is 312px tall; in 400px lanes it is 472px tall and the caption is still 72px.
+
+Positions are computed from exact sums, never accumulated after rounding, so gaps stay exact even after tens of thousands of items.
+
+## Lanes
+
+`lanes` is either a fixed count or breakpoints. Each breakpoint maps a minimum container size to a lane count:
+
+```ts
+lanes: { 0: 1, 480: 2, 720: 3, 1200: 5 }
+```
+
+The container size is its width for vertical lanes and its height for horizontal lanes. A breakpoint applies from its value upward (`720` already uses 3 lanes). If the container is smaller than every breakpoint, 1 lane is used.
+
+`gap` (default 16) separates lanes and the items within a lane. `padding` (default 0) adds space around the content.
+
+## Placement
+
+Each item goes into the lane whose end is closest to the start. Ties go to the lane with the lowest index.
+
+Lane ends are compared at a fixed **reference size per lane count**, not at the actual container size. This has two effects:
+
+- **Calm resizing.** While the container resizes without crossing a breakpoint, items only scale. They never hop to another lane. Crossing a breakpoint redistributes them.
+- **Exact server rendering.** Because placement depends only on the lane count, the server can render the correct layout for every breakpoint in advance.
+
+The trade-off is that lane ends can be slightly less even than if items were re-placed at every pixel width.
+
+## Incremental updates
+
+`createLayout()` keeps a layout and updates it as items arrive:
+
+```ts
+import { createLayout } from 'laneflow'
+
+const layout = createLayout({ getKey, getAspectRatio, getExtra, lanes: { 0: 2, 720: 3 } })
+layout.setCrossSize(container.clientWidth)
+layout.setItems(products)
+
+// Later, when the next page arrives:
+layout.setItems([...products, ...nextPage])
+```
+
+- Appending items never moves items that are already placed.
+- Accessors (`getKey`, `getAspectRatio`, `getExtra`) run once per item and are cached by key. Passing the same item objects again costs nothing.
+- If items change in the middle, everything from the first changed key onward is placed again.
+
+## Invalid input
+
+laneflow never crashes or produces `NaN` positions because of bad data. In development it warns once per item through `console.warn`, or through your `onWarning` callback.
+
+| Input | Treated as |
+| --- | --- |
+| Aspect ratio that is not a finite number greater than 0 | `1` |
+| `extra` that is not a finite number of 0 or more | `0` |
+| Lane count below 1, not a number, or above 256 | clamped to 1 to 256, fractions floored |
+| Negative or non-finite gap, padding or container size | `0` |
+
+Very large values are clamped as well: aspect ratios to 0.0001 to 10,000 and pixel values to one billion.

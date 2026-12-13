@@ -14,12 +14,12 @@ Each numbered group is delivered as one pull request.
 
 ## 2. Core: sizing and placement
 
-- [ ] 2.1 Implement item sizing from aspect ratio plus `extra` with invalid-input handling and dev warnings; verify every `item-sizing` scenario has a passing test
-- [ ] 2.2 Implement responsive lane count from breakpoints including no-match fallback, and gaps; verify `lane-layout` scenarios for lane count and gaps pass
-- [ ] 2.3 Implement shortest-lane placement at a reference lane size per lane count; verify determinism, even distribution, fewer-items-than-lanes, empty list and stable-lanes-while-resizing scenarios pass
-- [ ] 2.4 Implement append-only incremental placement with accessor caching by key; verify appending does not move placed items and accessors run once per item
-- [ ] 2.5 Add fast-check property tests (no overlap, exact gaps within one device pixel, determinism, finite positions for any input); verify they pass with at least 10,000 generated cases in CI
-- [ ] 2.6 Document sizing, lanes and placement in the docs with a runnable `computeLayout()` example; verify the example runs as written
+- [x] 2.1 Implement item sizing from aspect ratio plus `extra` with invalid-input handling and dev warnings; verify every `item-sizing` scenario has a passing test
+- [x] 2.2 Implement responsive lane count from breakpoints including no-match fallback, and gaps; verify `lane-layout` scenarios for lane count and gaps pass
+- [x] 2.3 Implement shortest-lane placement at a reference lane size per lane count; verify determinism, even distribution, fewer-items-than-lanes, empty list and stable-lanes-while-resizing scenarios pass
+- [x] 2.4 Implement append-only incremental placement with accessor caching by key; verify appending does not move placed items and accessors run once per item
+- [x] 2.5 Add fast-check property tests (no overlap, exact gaps within one device pixel, determinism, finite positions for any input); verify they pass with at least 10,000 generated cases in CI
+- [x] 2.6 Document sizing, lanes and placement in the docs with a runnable `computeLayout()` example; verify the example runs as written
 
 ## 3. Core: windowed layout, looping and rebasing
 

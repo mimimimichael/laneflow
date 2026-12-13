@@ -11,7 +11,15 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
       ],
-      sidebar: [{ label: 'Start here', items: [{ label: 'Concepts', slug: 'concepts' }] }],
+      sidebar: [
+        {
+          label: 'Start here',
+          items: [
+            { label: 'Concepts', slug: 'concepts' },
+            { label: 'Layout', slug: 'layout' },
+          ],
+        },
+      ],
     }),
   ],
 })

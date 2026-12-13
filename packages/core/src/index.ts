@@ -1,6 +1,17 @@
 /**
- * laneflow core and DOM runtime.
+ * laneflow: endless, drifting, virtualized lanes for storefronts and screens.
  *
- * Placeholder export until the layout engine lands (task group 2).
+ * @packageDocumentation
  */
-export const VERSION: string = '0.0.0'
+
+export { resolveLaneCount } from './layout/lanes.ts'
+export type { Layout, LayoutResult } from './layout/layout.ts'
+export { computeLayout, createLayout } from './layout/layout.ts'
+export type {
+  Direction,
+  ItemRect,
+  Key,
+  Lanes,
+  LayoutOptions,
+  LayoutWarning,
+} from './layout/types.ts'
