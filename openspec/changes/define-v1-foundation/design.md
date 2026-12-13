@@ -123,6 +123,8 @@ The vanilla runtime takes the same options plus a `render` function (`createLane
 ### D13: Performance budgets are enforced in CI
 Performance is the top quality goal, so budgets are part of the spec (see `performance`) and enforced by the build instead of being aspirations. There is no specific target device; the reference is Chromium with 4x CPU throttling (approximating a budget Android phone and a Raspberry Pi 5 class signage player), plus a manual check on a physical Raspberry Pi 5 before each release.
 
+Bundle size was first given a hard 6 kB budget for core and runtime. With the runtime in place it measured 5.3 kB while drift, accessibility, impressions and SSR hydration were still missing, and the maintainer judged the budget unrealistic. Size is now reported on every CI run and guarded by a generous ceiling (12 kB core and runtime, 3 kB per binding) that catches outliers; bloat is identified from the reported numbers instead of being prevented by a tight limit. Optional features ship as separate entry points.
+
 ### D14: Tooling, tests and docs
 - **Repository**: pnpm workspace monorepo with `packages/core` (core + DOM runtime) and `packages/react`, later further bindings; `docs/` and `examples/` alongside.
 - **Language and build**: TypeScript (strict), built with tsdown, ESM only. Biome for lint and format. Changesets for versioning and changelogs; releases from GitHub Actions with npm provenance. publint and arethetypeswrong guard package correctness.
