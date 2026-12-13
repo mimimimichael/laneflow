@@ -12,7 +12,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run --project unit",
-    "test:browser": "vitest run --project browser",
+    "test:browser": "vitest run --project browser --project react18 --project react19",
     "test:all": "vitest run",
     "check:packages": "pnpm --filter \"./packages/*\" check:package",
     "size": "size-limit",

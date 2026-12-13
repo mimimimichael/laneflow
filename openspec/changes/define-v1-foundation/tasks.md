@@ -66,9 +66,9 @@ Each numbered group is delivered as one pull request.
 
 ## 9. React binding
 
-- [ ] 9.1 Implement `LaneFlow` on the public runtime API with accessors, render callback and imperative handle (pause, resume, scrollTo); verify the binding uses no internal runtime APIs
-- [ ] 9.2 Run the binding test suite against React 18 and React 19, including strict mode and SSR; verify all `framework-bindings` scenarios pass on both versions
-- [ ] 9.3 Port the docs examples to React (storefront category page, photo stream, infinite loading against a real API); verify they pass the e2e and axe suites
+- [x] 9.1 Implement `LaneFlow` on the public runtime API with accessors, render callback and imperative handle (pause, resume, scrollTo); verify the binding uses no internal runtime APIs
+- [x] 9.2 Run the binding test suite against React 18 and React 19, including strict mode and SSR; verify all `framework-bindings` scenarios pass on both versions
+- [x] 9.3 Port the docs examples to React (storefront category page, photo stream, infinite loading against a real API); verify they pass the e2e and axe suites
 
 ## 10. Performance suite
 

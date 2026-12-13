@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { fakePicsum } from './picsum.ts'
 
 const pages = [
   '',
@@ -10,10 +11,13 @@ const pages = [
   'drift/',
   'accessibility/',
   'tools/',
+  'server-rendering/',
+  'react/',
 ]
 
 for (const path of pages) {
   test(`${path || 'home'} has no accessibility violations`, async ({ page }) => {
+    await fakePicsum(page)
     await page.goto(path)
     // Let demos mount and render their first items.
     await page.waitForTimeout(300)

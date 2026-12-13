@@ -1,3 +1,4 @@
+import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 
@@ -25,7 +26,12 @@ export default defineConfig({
             { label: 'Impressions, scroll-to and debugging', slug: 'tools' },
           ],
         },
+        {
+          label: 'Frameworks',
+          items: [{ label: 'React', slug: 'react' }],
+        },
       ],
     }),
+    react(),
   ],
 })

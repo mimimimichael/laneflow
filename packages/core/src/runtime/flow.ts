@@ -65,6 +65,11 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
   onImpression?: ((impression: Impression<T>) => void) | undefined
   /** Thresholds for `onImpression`. */
   impressions?: ImpressionOptions | undefined
+  /**
+   * Takes over server-rendered items inside `root` (default `true`). Bindings
+   * whose framework owns the server markup set it to `false`.
+   */
+  hydrate?: boolean | undefined
 }
 
 /** Where `scrollTo` puts the item. */
@@ -163,7 +168,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   let expected = Number.NaN
   // Server-rendered markup (see `laneflow/server`) is taken over without a shift.
   const content =
-    root.querySelector<HTMLElement>(':scope > [data-laneflow-content]') ??
+    (initial.hydrate !== false &&
+      root.querySelector<HTMLElement>(':scope > [data-laneflow-content]')) ||
     root.ownerDocument.createElement('div')
   const server = new Map<number, HTMLElement>()
   for (const el of content.querySelectorAll<HTMLElement>(':scope > [data-laneflow-slot]')) {
@@ -411,6 +417,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
         el.setAttribute('role', 'article')
         el.setAttribute('aria-posinset', String(rect.index + 1))
+        el.setAttribute('data-laneflow-slot', String(rect.slot))
         el.tabIndex = 0
         slotOf.set(el, rect.slot)
         cell = { el, item, rect: { ...rect, width: -1 } }
@@ -714,6 +721,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   layout.setItems(o.items)
   layout.setExhausted(o.exhausted === true)
   content.setAttribute('role', 'feed')
+  content.setAttribute('data-laneflow-content', '')
   const label = (): void => {
     if (o.label) content.setAttribute('aria-label', o.label)
     else content.removeAttribute('aria-label')
