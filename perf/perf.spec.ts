@@ -176,6 +176,39 @@ async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<Fra
   return { frames, perFrame, total, paintFrames: painted.size, counts }
 }
 
+/** Main-thread busy time per second, from top-level tasks, without a frame loop of its own. */
+async function busyPerSecond(cdp: CDPSession, page: Page, ms: number): Promise<number> {
+  const events: Array<{
+    name: string
+    ph: string
+    dur?: number
+    tid: number
+    args?: { name?: string }
+  }> = []
+  const collect = (event: { value: Array<Record<string, unknown>> }): void => {
+    events.push(...(event.value as unknown as typeof events))
+  }
+  cdp.on('Tracing.dataCollected', collect)
+  await cdp.send('Tracing.start', {
+    categories: 'toplevel,devtools.timeline',
+    transferMode: 'ReportEvents',
+  })
+  await page.waitForTimeout(ms)
+  const complete = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve))
+  await cdp.send('Tracing.end')
+  await complete
+  cdp.off('Tracing.dataCollected', collect)
+  const main = events.find(
+    (e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain',
+  )?.tid
+  let busy = 0
+  for (const e of events) {
+    if (e.tid === main && e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask')
+      busy += (e.dur ?? 0) / 1000
+  }
+  return busy / (ms / 1000)
+}
+
 const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b)
   const mid = sorted.length >> 1
@@ -187,6 +220,29 @@ const round = (value: number, digits = 3): number => Number(value.toFixed(digits
 
 for (const [name, setup] of Object.entries(placements)) {
   test.describe(`${name} placement`, () => {
+    test('the compositor engine needs less than half the main-thread time of the frame engine', async ({
+      page,
+    }) => {
+      const cdp = await open(page)
+      const busy: Record<string, number> = {}
+      for (const engine of ['frame', 'compositor'] as const) {
+        await call(page, 'mount', {
+          count: 600,
+          ...setup,
+          drift: { ...setup.drift, engine },
+          loop: true,
+          tiles: 'image',
+        })
+        await page.waitForTimeout(1500)
+        busy[engine] = await busyPerSecond(cdp, page, 5000)
+      }
+      record(`${name}: main-thread time while drifting`, {
+        frameEngineMsPerSecond: round(busy.frame as number, 1),
+        compositorEngineMsPerSecond: round(busy.compositor as number, 1),
+      })
+      expect(busy.compositor).toBeLessThan((busy.frame as number) / 2)
+    })
+
     test('five drifting lanes with 10,000 items drop no frame and run no long task', async ({
       page,
     }) => {
@@ -320,7 +376,9 @@ for (const [name, setup] of Object.entries(placements)) {
       const cdp = await open(page)
       const perFrame: Record<number, number[]> = { 1000: [], 100000: [] }
       const measure = async (count: number): Promise<number> => {
-        await call(page, 'mount', { count, ...setup })
+        // The frame engine does this work every frame; the compositor engine
+        // only twice a second, too rarely to compare per frame.
+        await call(page, 'mount', { count, ...setup, drift: { ...setup.drift, engine: 'frame' } })
         await page.waitForTimeout(300)
         const before = await scriptTime(cdp)
         const frames = await call<number[]>(page, 'recordFrames', 2000)

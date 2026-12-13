@@ -152,6 +152,24 @@
     ],
     "Holds turned off": [
       "packages/core/src/drift/drift.test.ts :: ignores holds with maxHold 0 and keeps them forever with Infinity"
+    ],
+    "Default engine": [
+      "packages/core/src/runtime/drift.browser.test.ts :: drives cells with Web Animations by default"
+    ],
+    "Frame engine selected": [
+      "packages/core/src/runtime/drift.browser.test.ts :: and from frames with the frame engine"
+    ],
+    "Very fast drift": [
+      "packages/core/src/runtime/drift.browser.test.ts :: falls back to frames for drift faster than a viewport per update"
+    ],
+    "Same behavior in both engines": [
+      "packages/core/src/runtime/drift.browser.test.ts :: moves opposite lanes in opposite directions at their own speeds"
+    ],
+    "Hidden tab": [
+      "packages/core/src/runtime/drift.browser.test.ts :: continues where it stopped after the tab was hidden"
+    ],
+    "End of content without looping": [
+      "packages/core/src/runtime/drift.browser.test.ts :: stops at the end of content without looping"
     ]
   },
   "framework-bindings": {
@@ -418,6 +436,9 @@
     ],
     "Impressions and page scrolling": [
       "perf/perf.spec.ts :: impressions and page scrolling force no style or layout work in drift frames"
+    ],
+    "Engines compared": [
+      "perf/perf.spec.ts :: the compositor engine needs less than half the main-thread time of the frame engine"
     ]
   },
   "programmatic-scroll": {

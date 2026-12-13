@@ -2,7 +2,7 @@
   {
     "name": "laneflow (core + runtime)",
     "path": "packages/core/dist/index.js",
-    "limit": "13 kB",
+    "limit": "15 kB",
     "gzip": true
   },
   {

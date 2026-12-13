@@ -19,6 +19,7 @@ Every scenario runs twice: with the `balanced` placement, where all lanes drift 
 
 | Budget | Scenario | Limit |
 | --- | --- | --- |
+| Main thread while drifting | 5 looping lanes of image tiles, compositor and frame engine | the compositor engine needs less than half the main-thread time |
 | Smooth motion | 5 lanes, 10,000 items, drifting for 30 seconds | no dropped frame, no task over 50 ms |
 | Full frame | 10,000 image tiles drifting, core and React | script, style, layout, paint and layerization under 6 ms per frame |
 | No repaint while moving | the same drift | paints in fewer than 15 % of frames |
@@ -29,11 +30,13 @@ Every scenario runs twice: with the `balanced` placement, where all lanes drift 
 | Input | ten clicks on drifting image tiles | each reaches its next frame within 100 ms |
 | Memory | a looping flow drifting at 60 px/s for an accelerated week | heap flat within 1 MB or 10 %, no growth in event listeners |
 | Server CSS | first items for four lane-count ranges | at most 300 bytes per item and range |
-| Bundle size | minified and gzipped, reported on every run | 13 kB core and runtime, 3 kB per binding |
+| Bundle size | minified and gzipped, reported on every run | 15 kB core and runtime, 3 kB per binding |
 
 A frame counts as dropped when it takes more than 1.5 times the measured frame interval, so the gate means the same on 60 Hz and 120 Hz displays. Image tiles show a decoded JPEG and a caption, like a product card.
 
-Cells are moved with one `transform` write per frame and are not promoted with `will-change`: paint is already rare (new cells and decoded images only), and a GPU layer per cell costs memory on small devices. The paint gate fails if moving cells start to repaint.
+With the default compositor engine, cells move by Web Animations and the main thread only works when cells mount or leave; see [Engines](../drift/#engines). The per-frame budgets below the first row are measured with a frame loop running, so they also hold for the frame engine.
+
+With the frame engine, cells are moved with one `transform` write per frame and are not promoted with `will-change`: paint is already rare (new cells and decoded images only), and a GPU layer per cell costs memory on small devices. The paint gate fails if moving cells start to repaint.
 
 While drift rests, during the idle delay or while a hover or focus holds it, laneflow does no work at all: it sleeps on one timer until drift can move again, instead of rendering identical frames. Values that did not change are never written to the DOM, because every write makes the browser check styles again. Custom properties were measured as an alternative to per-cell transforms and cost two to three times as much style work, because a property on the container invalidates every tile inside it.
 
