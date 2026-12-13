@@ -26,6 +26,7 @@ export default defineConfig({
             { label: 'Server rendering', slug: 'server-rendering' },
             { label: 'Accessibility', slug: 'accessibility' },
             { label: 'Impressions, scroll-to and debugging', slug: 'tools' },
+            { label: 'Performance', slug: 'performance' },
           ],
         },
         {

@@ -159,16 +159,44 @@ Alternatives considered:
 
 In a looping flow the difference between the two placements is not visible; in a finite list, round-robin lanes may end at different heights.
 
+### D18: Bindings after v1, in a fixed order; nothing is published yet
+v1 ships the React binding only. After v1, bindings follow in this order, confirmed by the maintainer:
+
+1. A Web Component (`<lane-flow>`), the cheapest way to cover Angular, Lit, Astro, CMS templates and plain HTML, and likely the most common path for unattended screens.
+2. Vue 3 and Svelte 5, both with server rendering (Nuxt, SvelteKit), which storefronts need.
+3. Solid, a native Angular binding and others only on concrete demand; Preact is expected to work through `preact/compat` with the React binding.
+
+Each binding is planned as its own OpenSpec change after v1. The cost of a binding is not its code (the React binding is 1.65 kB gzip) but its tests, server rendering and docs examples per framework.
+
+Nothing is published to npm until the maintainer decides; the npm scope stays open until then.
+
+### D19: The rewrite ships as 0.x until the maintainer declares 1.0
+The rewrite is built and released as 0.x versions until the maintainer is satisfied; that state becomes the 1.0 release. "v1" in this change means the scope of that release, not the version number of every intermediate build.
+
+- Changesets use `minor` for features and breaking changes and `patch` for fixes while the packages are below 1.0. A `major` changeset would jump to 1.0.0, so a check in CI rejects it until the maintainer decides to release 1.0.
+- `laneflow` and `laneflow-react` keep the same version (`fixed` group); examples and docs are not versioned.
+- Nothing is published until the maintainer decides (D18); version PRs may accumulate on `main` until then.
+
+### D20: Per-frame cost is gated at 25 %, with 10 % as the target
+The per-frame cost budget compares main-thread script time per frame with 1,000 and 100,000 items. Measured in Chromium with 4x throttling, identical runs of the same flow differ by up to 20 % on shared machines, while CPU profiles of both sizes show the same functions with the same share of time. A 10 % gate would fail at random.
+
+Decision, chosen with the maintainer: the suite measures in alternating order after a warm-up and compares medians; the build fails at 25 % growth, the measured difference is reported on every run and on the docs, and 10 % remains the target. A cost that grows with the number of items would show far more than 25 % with 100 times as many items. Only growth fails the build; a larger list measuring cheaper is noise.
+
+Because a relative gate cannot catch a slowdown that hits small and large lists alike, an absolute budget is added: under 2 ms of script time per frame under reference conditions. Orientation: a frame at 60 Hz lasts 16.7 ms, and the RAIL model leaves about 10 ms of it to application code; laneflow measured about 0.5 ms.
+
+Found by the suite: the round-robin placement measured every item when it first laid out a lane (88 ms for 100,000 items under throttling) and again after every append. Lanes now measure lazily, only up to the position in reach, and keep their measurements when items are appended (first screen 1 ms, appending 1,000 items under 1 ms).
+
 ## Risks / Trade-offs
 
 - [Seamless looping plus coordinate rebasing is the hardest part of the engine] → Built and tested in the core first with property-based tests; long-running soak test in a real browser.
 - [Rebasing the scroll position can interrupt native momentum on some platforms] → Rebase only while drift is running or no gesture is active; keep a large enough buffer that user sessions never hit it.
 - [Per-lane offsets make "shortest lane" placement less meaningful when lanes drift apart] → Accepted; placement stays deterministic and stable, which matters more than visual balance while lanes move.
-- [CPU throttling in CI is noisy] → Budgets are checked on medians over repeated runs; ratios (1,000 vs 100,000 items) are preferred over absolute timings where possible.
+- [CPU throttling in CI is noisy] → Budgets are checked on medians over repeated runs; ratios (1,000 vs 100,000 items) are preferred over absolute timings where possible (see D20).
+- [A looping round-robin lane needs the length of a whole cycle once the view leaves the first cycle] → The cycle is measured once, at that moment; with very large looping catalogs this is a single longer task, after which every position costs the same.
 - [Three layers cost more design effort up front] → Bindings stay thin by contract; the React binding is the first proof.
 
 ## Pending Decisions
 
 These are still under discussion with the maintainer and will be recorded as their own decisions:
-- npm scope and package layout.
+- npm scope and package layout (deferred by the maintainer, see D18).
 - Further feature wishes from the maintainer, each evaluated for complexity.

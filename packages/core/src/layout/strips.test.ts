@@ -200,3 +200,87 @@ describe('round-robin placement', () => {
     expect(layout.getRect(0)).toMatchObject({ x: 0, y: 0, width: 200, height: 100 })
   })
 })
+
+describe('round-robin lazy measuring', () => {
+  it('measures only the items the first screen needs', () => {
+    let measured = 0
+    const layout = createLayout(
+      options({
+        getAspectRatio: (item) => {
+          measured++
+          return item.ratio
+        },
+      }),
+    )
+    layout.setCrossSize(320)
+    layout.setItems(makeItems(100_000))
+    const rects = layout.query(0, 800)
+    expect(rects.length).toBeGreaterThan(3)
+    expect(measured).toBeLessThan(400)
+    expect(layout.complete).toBe(false)
+    expect(layout.contentSize).toBeGreaterThan(800)
+  })
+
+  it('keeps measured items when items are appended', () => {
+    let measured = 0
+    const layout = createLayout(
+      options({
+        getAspectRatio: (item) => {
+          measured++
+          return item.ratio
+        },
+      }),
+    )
+    layout.setCrossSize(320)
+    const items = makeItems(10_000)
+    layout.setItems(items)
+    layout.query(0, 20_000)
+    const before = measured
+    layout.setItems([...items, ...makeItems(11_000).slice(10_000)])
+    layout.query(0, 20_000)
+    expect(measured).toBe(before)
+  })
+
+  it('places the same as a fresh layout, however items arrive and ranges are queried', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 1, max: 60 }), { minLength: 1, maxLength: 6 }),
+        fc.array(fc.tuple(fc.integer({ min: 0, max: 30_000 }), fc.integer({ min: 1, max: 4000 })), {
+          minLength: 1,
+          maxLength: 6,
+        }),
+        fc.integer({ min: 1, max: 5 }),
+        fc.boolean(),
+        (pages, ranges, lanes, loop) => {
+          const total = pages.reduce((sum, page) => sum + page, 0)
+          const all = makeItems(total)
+          const incremental = createLayout(options({ lanes, loop }))
+          incremental.setCrossSize(600)
+          let loaded = 0
+          for (const [i, page] of pages.entries()) {
+            loaded += page
+            incremental.setItems(all.slice(0, loaded))
+            const [start, length] = ranges[i % ranges.length] ?? [0, 100]
+            incremental.query(start, start + length)
+          }
+          incremental.setExhausted(true)
+          const fresh = createLayout(options({ lanes, loop }))
+          fresh.setCrossSize(600)
+          fresh.setItems(all)
+          fresh.setExhausted(true)
+          for (const [start, length] of ranges) {
+            expect(incremental.query(start, start + length)).toEqual(
+              fresh.query(start, start + length),
+            )
+          }
+          expect(incremental.complete).toBe(fresh.complete)
+          if (!loop) {
+            incremental.query(0, Number.MAX_SAFE_INTEGER / 4)
+            fresh.query(0, Number.MAX_SAFE_INTEGER / 4)
+            expect(incremental.contentSize).toBe(fresh.contentSize)
+          }
+        },
+      ),
+    )
+  })
+})

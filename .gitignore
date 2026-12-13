@@ -11,3 +11,4 @@ __screenshots__/
 .env
 .env.*
 .vitest/
+perf/results.json

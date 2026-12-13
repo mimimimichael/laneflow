@@ -25,15 +25,26 @@ Drift and user scrolling SHALL render at the display's refresh rate without long
 The main-thread work per frame during drift and scroll SHALL NOT grow with the total number of items.
 
 #### Scenario: 1,000 versus 100,000 items
-- **WHEN** the same drift scenario runs with 1,000 and with 100,000 items
-- **THEN** the median per-frame scripting time differs by less than 10%
+- **WHEN** the same drift scenario runs with 1,000 and with 100,000 items, in alternating order after a warm-up
+- **THEN** the median per-frame scripting time with 100,000 items is reported on every run, the target is less than 10% above the median with 1,000 items, and the build fails at 25% or more (see D20)
+
+#### Scenario: Placements
+- **WHEN** the performance suite runs
+- **THEN** every scenario runs with the balanced placement (lanes drifting together) and with the round-robin placement (lanes drifting at different speeds)
+
+### Requirement: Absolute per-frame cost
+The main-thread script time per frame during drift SHALL stay under 2ms under reference conditions, a small share of the 16.7ms frame at 60 Hz.
+
+#### Scenario: Script time per frame
+- **WHEN** 5 lanes drift with 1,000 or with 100,000 items under reference conditions
+- **THEN** the median script time per frame is under 2ms
 
 ### Requirement: Initial layout time
 Computing and rendering the first screen SHALL take less than 4ms of layout work under reference conditions, independent of the total number of items.
 
 #### Scenario: First screen of a 100,000 item flow
 - **WHEN** a flow with 100,000 items mounts
-- **THEN** the layout work for the first screen is under 4ms
+- **THEN** the layout work for the first screen is under 4ms, with either placement, and only the items in reach of the first screen are measured
 
 ### Requirement: Appending items
 Appending 1,000 items SHALL take less than 8ms of layout work and SHALL NOT drop a frame during drift or scroll.

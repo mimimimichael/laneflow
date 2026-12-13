@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>laneflow performance harness</title>
+    <style>
+      body { margin: 0; }
+      #host { position: relative; width: 1280px; height: 800px; }
+      #host [role='article'] { background: #ccd; }
+    </style>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script>
+      // Time spent in laneflow's animation frame callbacks, in milliseconds.
+      window.frameWork = 0
+      const nativeRaf = window.requestAnimationFrame.bind(window)
+      window.harnessRaf = nativeRaf
+      window.requestAnimationFrame = (callback) =>
+        nativeRaf((now) => {
+          const start = performance.now()
+          try {
+            callback(now)
+          } finally {
+            window.frameWork += performance.now() - start
+          }
+        })
+    </script>
+    <script type="module">
+      import { createLaneFlow, createLayout } from '/packages/core/dist/index.js'
+
+      const host = document.getElementById('host')
+      let flow
+      let root
+      let items = []
+      let renderTime = 0
+
+      const makeItems = (count, from = 0) =>
+        Array.from({ length: count }, (_, i) => ({
+          id: from + i,
+          ratio: 0.6 + (((from + i) * 7919) % 97) / 97,
+        }))
+
+      /** Mounts a flow and returns how long `createLaneFlow` took, in milliseconds. */
+      window.mount = ({ count, lanes = 5, drift, loop = false, exhausted = true, placement }) => {
+        flow?.destroy()
+        root?.remove()
+        root = document.createElement('div')
+        host.append(root)
+        items = makeItems(count)
+        renderTime = 0
+        const start = performance.now()
+        flow = createLaneFlow(root, {
+          items,
+          getKey: (item) => item.id,
+          getAspectRatio: (item) => item.ratio,
+          lanes,
+          gap: 8,
+          loop,
+          exhausted,
+          placement,
+          drift: drift && { idle: 0, easing: 0, reducedMotion: 'ignore', ...drift },
+          render: (cell, item) => {
+            const t = performance.now()
+            cell.textContent = String(item.id)
+            renderTime += performance.now() - t
+          },
+        })
+        const total = performance.now() - start
+        return { total, render: renderTime, own: total - renderTime }
+      }
+
+      /** Times the layout engine alone for the first screen of `count` items. */
+      window.layoutFirstScreen = ({ count, lanes = 5, placement }) => {
+        const list = makeItems(count)
+        const start = performance.now()
+        const layout = createLayout({
+          getKey: (item) => item.id,
+          getAspectRatio: (item) => item.ratio,
+          lanes,
+          gap: 8,
+          placement,
+        })
+        layout.setItems(list)
+        layout.setCrossSize(1280)
+        const rects = layout.query(0, 800)
+        return { time: performance.now() - start, rects: rects.length }
+      }
+
+      /** Appends `count` items and returns how long `update` took, in milliseconds. */
+      window.append = (count) => {
+        items = [...items, ...makeItems(count, items.length)]
+        const start = performance.now()
+        flow.update({ items })
+        return performance.now() - start
+      }
+
+      /** Records frame intervals for `ms` milliseconds. */
+      window.recordFrames = (ms) =>
+        new Promise((resolve) => {
+          const intervals = []
+          let last
+          const end = performance.now() + ms
+          const tick = (now) => {
+            if (last !== undefined) intervals.push(now - last)
+            last = now
+            if (now < end) window.harnessRaf(tick)
+            else resolve(intervals)
+          }
+          window.harnessRaf(tick)
+        })
+
+      /** Long tasks (over 50 ms) seen since the last call. */
+      const longTasks = []
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) longTasks.push(entry.duration)
+      }).observe({ type: 'longtask' })
+      window.takeLongTasks = () => longTasks.splice(0)
+
+      window.scrollFlow = (pixels) => {
+        root.scrollTop += pixels
+      }
+      window.mountedCells = () => root.querySelectorAll('[role="article"]').length
+      window.ready = true
+    </script>
+  </body>
+</html>

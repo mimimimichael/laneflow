@@ -25,6 +25,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm check:changesets
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
@@ -56,3 +57,21 @@ jobs:
       - run: pnpm test:browser
       - run: pnpm docs:build
       - run: pnpm test:e2e
+
+  performance:
+    name: Performance (chromium, 4x CPU throttling)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:perf
+      - name: Report performance
+        if: always()
+        run: test -f perf/results.json && node scripts/perf-summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
