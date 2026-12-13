@@ -189,7 +189,7 @@ Found by the suite: the round-robin placement measured every item when it first 
 ### D21: Calibrated throttling instead of a physical Raspberry Pi
 The maintainer has no Raspberry Pi 5, so the manual check on one before each release is dropped. A fixed 4x CPU throttling is not a fixed reference either: GitHub's runners come on changing CPU generations, so 4x slower than one runner is not 4x slower than the next.
 
-Decision, confirmed by the maintainer: each run times a fixed layout benchmark without throttling and sets the throttling rate so that the benchmark takes a fixed target time (clamped to 1x to 20x). The target is taken from the first CI run at 4x throttling, so today's conditions become the permanent reference. That reference approximates a budget phone or a Pi 5 class player; without hardware this is an estimate, not a measurement. A single run of the suite on real hardware would replace the estimate: it prints the unthrottled benchmark time, from which the target follows.
+Decision, confirmed by the maintainer: each run times a fixed layout benchmark without throttling and sets the throttling rate so that the benchmark takes a fixed target time (clamped to 1x to 20x). The target is taken from the first CI run at 4x throttling, so today's conditions become the permanent reference: the benchmark took 56.9 ms unthrottled on that runner, so the target is 228 ms. That reference approximates a budget phone or a Pi 5 class player; without hardware this is an estimate, not a measurement. A single run of the suite on real hardware would replace the estimate: it prints the unthrottled benchmark time, from which the target follows.
 
 ## Risks / Trade-offs
 

@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type CDPSession, expect, type Page, test } from '@playwright/test'
 
-/** Calibration target, set from the first CI run with 4x throttling (see D21). */
-const CALIBRATION_TARGET_MS = 0
+/** Calibration target: 56.9 ms on the GitHub runner of the first CI run, times 4 (see D21). */
+const CALIBRATION_TARGET_MS = 228
 
 /**
  * Performance budgets from the `performance` spec, measured in Chromium with
