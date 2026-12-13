@@ -11,6 +11,11 @@ interface Item {
 const items = (ratios: number[], extra?: number): Item[] =>
   ratios.map((ratio, i) => ({ id: `i${i}`, ratio, ...(extra === undefined ? {} : { extra }) }))
 
+/** Places every item of a finite layout. */
+const placeAll = (layout: { itemCount: number; getRect(slot: number): unknown }) => {
+  layout.getRect(layout.itemCount - 1)
+}
+
 const base: LayoutOptions<Item> = {
   getKey: (item) => item.id,
   getAspectRatio: (item) => item.ratio,
@@ -102,8 +107,11 @@ describe('spec: item-sizing', () => {
       const list = [{ id: 'bad', ratio: 0 }]
       layout.setItems(list)
       layout.setCrossSize(300)
+      placeAll(layout)
       layout.setCrossSize(500)
+      placeAll(layout)
       layout.setItems([...list, ...items([1])])
+      placeAll(layout)
       expect(onWarning).toHaveBeenCalledTimes(1)
     })
 
@@ -235,8 +243,9 @@ describe('spec: lane-layout', () => {
       const layout = createLayout({ ...base, lanes: 3 })
       layout.setCrossSize(900)
       layout.setItems(items([1, 1, 1, 1, 1, 1]))
+      placeAll(layout)
       expect([0, 1, 2, 3, 4, 5].map((i) => layout.getLane(i))).toEqual([0, 1, 2, 0, 1, 2])
-      expect(layout.getLaneItems(1)).toEqual([1, 4])
+      expect(layout.getLaneSlots(1)).toEqual([1, 4])
     })
 
     it('places the next item into the shortest lane', () => {
@@ -274,6 +283,7 @@ describe('spec: lane-layout', () => {
       layout.setItems(list)
       layout.setCrossSize(950)
       layout.setCrossSize(1000)
+      placeAll(layout)
       expect(layout.laneCount).toBe(4)
       const fresh = computeLayout(list, { ...base, gap: 16, lanes }, 1000)
       expect(list.map((_, i) => layout.getLane(i))).toEqual(fresh.rects.map((r) => r.lane))
@@ -285,8 +295,9 @@ describe('spec: lane-layout', () => {
       const layout = createLayout({ ...base, lanes: 5 })
       layout.setCrossSize(1000)
       layout.setItems(items([1, 1]))
+      placeAll(layout)
       expect([layout.getLane(0), layout.getLane(1)]).toEqual([0, 1])
-      expect([2, 3, 4].map((l) => layout.getLaneItems(l).length)).toEqual([0, 0, 0])
+      expect([2, 3, 4].map((l) => layout.getLaneSlots(l).length)).toEqual([0, 0, 0])
       expect(layout.contentSize).toBe(200)
     })
 
@@ -321,8 +332,11 @@ describe('accessor caching', () => {
     const first = items([1, 2, 3])
     layout.setItems(first)
     layout.setCrossSize(600)
+    placeAll(layout)
     layout.setCrossSize(900)
+    placeAll(layout)
     layout.setItems([...first, { id: 'x', ratio: 1 }])
+    placeAll(layout)
     expect(getAspectRatio).toHaveBeenCalledTimes(4)
     expect(getExtra).toHaveBeenCalledTimes(4)
     expect(getKey).toHaveBeenCalledTimes(4)
@@ -334,7 +348,9 @@ describe('accessor caching', () => {
     layout.setCrossSize(400)
     const [a, b, c] = items([1, 2, 0.5]) as [Item, Item, Item]
     layout.setItems([a, b, c])
+    placeAll(layout)
     layout.setItems([a, c, b])
+    placeAll(layout)
     expect(getAspectRatio).toHaveBeenCalledTimes(3)
     const fresh = computeLayout([a, c, b], { ...base, lanes: 2 }, 400)
     expect([0, 1, 2].map((i) => layout.getRect(i))).toEqual(fresh.rects)
@@ -345,11 +361,13 @@ describe('accessor caching', () => {
     layout.setCrossSize(400)
     const list = items([1, 1, 1, 1])
     layout.setItems(list)
+    placeAll(layout)
     layout.setItems(list.slice(0, 1))
     expect(layout.itemCount).toBe(1)
     expect(layout.getRect(1)).toBeUndefined()
     expect(layout.contentSize).toBe(200)
     layout.setItems(list)
+    placeAll(layout)
     expect(layout.getLane(1)).toBe(1)
   })
 
@@ -359,6 +377,6 @@ describe('accessor caching', () => {
     expect(layout.getRect(0)).toBeUndefined()
     expect(layout.getRect(0.5)).toBeUndefined()
     expect(layout.getLane(3)).toBe(-1)
-    expect(layout.getLaneItems(9)).toEqual([])
+    expect(layout.getLaneSlots(9)).toEqual([])
   })
 })

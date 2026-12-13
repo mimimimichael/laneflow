@@ -140,7 +140,10 @@ describe('layout invariants (property-based)', () => {
         const layout = createLayout(optionsFor(s))
         layout.setCrossSize(s.crossSize)
         const points = [...new Set(cuts.map((c) => c % (s.items.length + 1)))].sort((x, y) => x - y)
-        for (const point of [...points, s.items.length]) layout.setItems(s.items.slice(0, point))
+        for (const point of [...points, s.items.length]) {
+          layout.setItems(s.items.slice(0, point))
+          layout.getRect(point - 1)
+        }
         const fresh = computeLayout(s.items, optionsFor(s), s.crossSize)
         expect(s.items.map((_, i) => layout.getRect(i))).toEqual(fresh.rects)
         expect(layout.contentSize).toBe(fresh.contentSize)
