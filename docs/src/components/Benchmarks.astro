@@ -1,0 +1,40 @@
+---
+/**
+ * The latest performance results, from `pnpm test:perf`
+ * (perf/perf.spec.ts), copied to src/data/benchmarks.json.
+ */
+import data from '../data/benchmarks.json'
+
+const { meta, results } = data as {
+  meta: { date: string; throttling: number; driftMs: number; soakMs: number; environment: string }
+  results: Record<string, Record<string, number | string>>
+}
+const rows = Object.entries(results).flatMap(([scenario, values]) =>
+  Object.entries(values).map(([name, value], i) => ({
+    scenario: i === 0 ? scenario : '',
+    name,
+    value,
+  })),
+)
+---
+
+<p>
+  Measured on {meta.date}, {meta.environment}, Chromium with {meta.throttling}x CPU throttling. Drift
+  ran for {meta.driftMs / 1000} seconds, the soak test for {meta.soakMs / 1000} seconds.
+</p>
+<table>
+  <thead>
+    <tr><th>Scenario</th><th>Measurement</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((row) => (
+        <tr>
+          <td>{row.scenario}</td>
+          <td>{row.name}</td>
+          <td>{row.value}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

@@ -20,7 +20,8 @@
     "docs:build": "pnpm --filter docs build",
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

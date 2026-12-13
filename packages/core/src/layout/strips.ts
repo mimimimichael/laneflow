@@ -13,12 +13,21 @@ const mod = (value: number, divisor: number): number => ((value % divisor) + div
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
 
 interface Strip {
+  lane: number
   /** Number of entries per cycle (looping) or in total. */
   count: number
-  /** Prefix sums of the main-axis scale and of extra plus gap, `count + 1` entries. */
+  /**
+   * Prefix sums of the main-axis scale and of extra plus gap. They are built
+   * lazily: entries `0..built` are valid, so the first screen of a long list
+   * measures only the items it shows.
+   */
   a: Float64Array
   b: Float64Array
+  built: number
 }
+
+/** Entries measured at a time while extending a strip toward a position. */
+const CHUNK = 32
 
 /**
  * Round-robin lane layout: slot `s` goes to lane `s mod lanes`, so every lane
@@ -64,23 +73,73 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     return m
   }
 
+  /** Entries of a lane: per cycle while looping, otherwise in total. */
+  const countOf = (lane: number): number => {
+    const n = items.length
+    return looping() ? n / gcd(n, lanes) : Math.max(0, Math.ceil((n - lane) / lanes))
+  }
+
   function build(): Strip[] {
     if (strips) return strips
+    strips = Array.from({ length: lanes }, (_, lane) => ({
+      lane,
+      count: countOf(lane),
+      a: new Float64Array(CHUNK + 1),
+      b: new Float64Array(CHUNK + 1),
+      built: 0,
+    }))
+    return strips
+  }
+
+  /** Makes the prefix sums valid up to entry `k` (at most `count`). */
+  function extend(strip: Strip, k: number): void {
+    const target = Math.min(k, strip.count)
+    if (target <= strip.built) return
+    if (target >= strip.a.length) {
+      const capacity = Math.max(target + 1, strip.a.length * 2)
+      const a = new Float64Array(capacity)
+      const b = new Float64Array(capacity)
+      a.set(strip.a.subarray(0, strip.built + 1))
+      b.set(strip.b.subarray(0, strip.built + 1))
+      strip.a = a
+      strip.b = b
+    }
+    const { a, b } = strip
     const n = items.length
     const g = gap()
     const v = vertical()
-    strips = Array.from({ length: lanes }, (_, lane) => {
-      const count = looping() ? n / gcd(n, lanes) : Math.max(0, Math.ceil((n - lane) / lanes))
-      const a = new Float64Array(count + 1)
-      const b = new Float64Array(count + 1)
-      for (let k = 0; k < count; k++) {
-        const m = measure(mod(lane + k * lanes, n))
-        a[k + 1] = (a[k] as number) + mainScale(m.aspectRatio, v)
-        b[k + 1] = (b[k] as number) + m.extra + g
-      }
-      return { count, a, b }
-    })
-    return strips
+    for (let i = strip.built; i < target; i++) {
+      const m = measure(mod(strip.lane + i * lanes, n))
+      a[i + 1] = (a[i] as number) + mainScale(m.aspectRatio, v)
+      b[i + 1] = (b[i] as number) + m.extra + g
+    }
+    strip.built = target
+  }
+
+  /** Prefix sums of entry `k`, across cycles while looping. */
+  function prefix(strip: Strip, k: number): [number, number] {
+    const { count } = strip
+    if (!looping()) {
+      extend(strip, k)
+      return [strip.a[k] as number, strip.b[k] as number]
+    }
+    const q = Math.floor(k / count)
+    const r = k - q * count
+    // Another cycle needs the length of a whole cycle.
+    if (q !== 0) extend(strip, count)
+    else extend(strip, r)
+    const a = strip.a[r] as number
+    const b = strip.b[r] as number
+    return q === 0
+      ? [a, b]
+      : [q * (strip.a[count] as number) + a, q * (strip.b[count] as number) + b]
+  }
+
+  /** Measures entries of a lane until they reach past `position` or the lane ends. */
+  function reach(strip: Strip, position: number, s: number): void {
+    while (strip.built < strip.count && startOf(strip, strip.built, s) <= position) {
+      extend(strip, strip.built + CHUNK)
+    }
   }
 
   const invalidate = (): void => {
@@ -89,15 +148,8 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
 
   /** Main-axis start of the `k`-th entry of a lane. */
   function startOf(strip: Strip, k: number, s: number): number {
-    const { count, a, b } = strip
-    const q = Math.floor(k / count)
-    const r = k - q * count
-    return (
-      padding() +
-      s * (q * (a[count] as number) + (a[r] as number)) +
-      (q * (b[count] as number) + (b[r] as number)) -
-      origin
-    )
+    const [a, b] = prefix(strip, k)
+    return padding() + s * a + b - origin
   }
 
   const endOf = (strip: Strip, k: number, s: number): number => startOf(strip, k + 1, s) - gap()
@@ -119,14 +171,18 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     const strip = build()[lane]
     if (!strip || strip.count === 0 || !(end > start)) return []
     const s = size()
-    const loop = looping()
-    const period = startOf(strip, strip.count, s) - startOf(strip, 0, s)
-    if (loop && !(period > 0)) return []
-    // First entry that ends after `start`: binary search between two cycle bounds.
+    let loop = looping()
+    const base = startOf(strip, 0, s)
+    reach(strip, end, s)
+    // A range within the first cycle needs only the entries measured so far.
+    if (loop && start >= base && strip.built < strip.count) loop = false
     let lo = 0
-    let hi = strip.count
+    let hi = strip.built
     if (loop) {
-      lo = (Math.floor((start - startOf(strip, 0, s)) / period) - 1) * strip.count
+      const period = startOf(strip, strip.count, s) - base
+      if (!(period > 0)) return []
+      // First entry that ends after `start`: binary search between two cycle bounds.
+      lo = (Math.floor((start - base) / period) - 1) * strip.count
       hi = lo + 3 * strip.count
     }
     while (lo < hi) {
@@ -135,12 +191,15 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       else lo = mid + 1
     }
     const result: ItemRect[] = []
-    for (let k = lo; result.length < MAX_RESULTS && (loop || k < strip.count); k++) {
+    for (let k = lo; result.length < MAX_RESULTS && (loop || k < strip.built); k++) {
       if (startOf(strip, k, s) >= end) break
       result.push(rect(lane, k, s, strip))
     }
     return result
   }
+
+  /** True when an item may follow the last one placed, so the content size can still grow. */
+  const growing = (): boolean => build().some((strip) => strip.built < strip.count)
 
   const exists = (slot: number): boolean =>
     Number.isInteger(slot) && (looping() || (slot >= 0 && slot < items.length))
@@ -156,20 +215,40 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
         prev.getKey !== next.getKey
       ) {
         measures.clear()
-        keys = new Array(items.length)
+        keys = []
       }
       lanes = resolveLaneRange(options.lanes ?? 1, crossSize).count
       invalidate()
     },
     setItems(next) {
       if (next === items) return
-      const nextKeys: (Key | undefined)[] = new Array(next.length)
-      for (let i = 0; i < Math.min(next.length, items.length); i++) {
-        if (next[i] === items[i]) nextKeys[i] = keys[i]
-      }
+      const prev = items
+      const prevKeys = keys
+      const wasLooping = looping()
       items = next
-      keys = nextKeys
-      invalidate()
+      keys = []
+      // Appending to a list that does not loop keeps every measured entry:
+      // lane `l` holds items `l, l + lanes, ...` whatever the length.
+      const keep =
+        strips !== undefined &&
+        !wasLooping &&
+        !looping() &&
+        next.length >= prev.length &&
+        strips.every((strip) => {
+          for (let k = 0; k < strip.built; k++) {
+            const index = strip.lane + k * lanes
+            const key = prevKeys[index]
+            if (next[index] === prev[index]) {
+              if (key !== undefined) keys[index] = key
+            } else if (key === undefined || keyOf(index) !== key) return false
+          }
+          return true
+        })
+      if (!keep) {
+        invalidate()
+        return
+      }
+      for (const strip of strips ?? []) strip.count = countOf(strip.lane)
     },
     setExhausted(value) {
       if (exhausted === value) return
@@ -205,14 +284,14 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       return looping()
     },
     get complete() {
-      return !looping()
+      return !looping() && !growing()
     },
     get contentSize() {
       if (looping()) return Number.POSITIVE_INFINITY
       const s = size()
       let max = 0
       for (const strip of build()) {
-        if (strip.count > 0) max = Math.max(max, endOf(strip, strip.count - 1, s) - padding())
+        if (strip.built > 0) max = Math.max(max, endOf(strip, strip.built - 1, s) - padding())
       }
       return max + 2 * padding()
     },
@@ -254,15 +333,12 @@ export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       const lane = mod(slot, lanes)
       const strip = build()[lane]
       if (!strip || strip.count === 0) return undefined
-      const k = (slot - lane) / lanes
-      const { count, a, b } = strip
-      const q = Math.floor(k / count)
-      const r = k - q * count
+      const [a, b] = prefix(strip, (slot - lane) / lanes)
       const m = measure(mod(slot, items.length))
       return {
         lane,
-        a: q * (a[count] as number) + (a[r] as number),
-        b: q * (b[count] as number) + (b[r] as number) - origin,
+        a,
+        b: b - origin,
         scale: mainScale(m.aspectRatio, vertical()),
         extra: m.extra,
       }

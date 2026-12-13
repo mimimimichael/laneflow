@@ -13,6 +13,7 @@ const pages = [
   'tools/',
   'server-rendering/',
   'react/',
+  'performance/',
 ]
 
 for (const path of pages) {

@@ -72,9 +72,9 @@ Each numbered group is delivered as one pull request.
 
 ## 10. Performance suite
 
-- [ ] 10.1 Implement the Playwright performance suite with 4x CPU throttling (frame drops, long tasks, per-frame cost ratio, first layout, append cost); verify every `performance` scenario is measured and enforced in CI
-- [ ] 10.2 Implement the accelerated soak test for memory; verify heap stays flat
-- [ ] 10.3 Publish benchmark results on a docs page; verify the page builds
+- [x] 10.1 Implement the Playwright performance suite with 4x CPU throttling (frame drops, long tasks, per-frame cost ratio, first layout, append cost); verify every `performance` scenario is measured and enforced in CI
+- [x] 10.2 Implement the accelerated soak test for memory; verify heap stays flat
+- [x] 10.3 Publish benchmark results on a docs page; verify the page builds
 
 ## 11. Release readiness
 

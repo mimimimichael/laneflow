@@ -177,12 +177,22 @@ The rewrite is built and released as 0.x versions until the maintainer is satisf
 - `laneflow` and `laneflow-react` keep the same version (`fixed` group); examples and docs are not versioned.
 - Nothing is published until the maintainer decides (D18); version PRs may accumulate on `main` until then.
 
+### D20: Per-frame cost is gated at 25 %, with 10 % as the target
+The per-frame cost budget compares main-thread script time per frame with 1,000 and 100,000 items. Measured in Chromium with 4x throttling, identical runs of the same flow differ by up to 20 % on shared machines, while CPU profiles of both sizes show the same functions with the same share of time. A 10 % gate would fail at random.
+
+Decision, chosen with the maintainer: the suite measures in alternating order after a warm-up and compares medians; the build fails at 25 % growth, the measured difference is reported on every run and on the docs, and 10 % remains the target. A cost that grows with the number of items would show far more than 25 % with 100 times as many items. Only growth fails the build; a larger list measuring cheaper is noise.
+
+Because a relative gate cannot catch a slowdown that hits small and large lists alike, an absolute budget is added: under 2 ms of script time per frame under reference conditions. Orientation: a frame at 60 Hz lasts 16.7 ms, and the RAIL model leaves about 10 ms of it to application code; laneflow measured about 0.5 ms.
+
+Found by the suite: the round-robin placement measured every item when it first laid out a lane (88 ms for 100,000 items under throttling) and again after every append. Lanes now measure lazily, only up to the position in reach, and keep their measurements when items are appended (first screen 1 ms, appending 1,000 items under 1 ms).
+
 ## Risks / Trade-offs
 
 - [Seamless looping plus coordinate rebasing is the hardest part of the engine] → Built and tested in the core first with property-based tests; long-running soak test in a real browser.
 - [Rebasing the scroll position can interrupt native momentum on some platforms] → Rebase only while drift is running or no gesture is active; keep a large enough buffer that user sessions never hit it.
 - [Per-lane offsets make "shortest lane" placement less meaningful when lanes drift apart] → Accepted; placement stays deterministic and stable, which matters more than visual balance while lanes move.
-- [CPU throttling in CI is noisy] → Budgets are checked on medians over repeated runs; ratios (1,000 vs 100,000 items) are preferred over absolute timings where possible.
+- [CPU throttling in CI is noisy] → Budgets are checked on medians over repeated runs; ratios (1,000 vs 100,000 items) are preferred over absolute timings where possible (see D20).
+- [A looping round-robin lane needs the length of a whole cycle once the view leaves the first cycle] → The cycle is measured once, at that moment; with very large looping catalogs this is a single longer task, after which every position costs the same.
 - [Three layers cost more design effort up front] → Bindings stay thin by contract; the React binding is the first proof.
 
 ## Pending Decisions

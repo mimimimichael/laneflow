@@ -5,5 +5,5 @@
     "isolatedDeclarations": false,
     "declaration": false
   },
-  "include": ["*.config.ts", "e2e", "scripts"]
+  "include": ["*.config.ts", "e2e", "perf", "scripts"]
 }

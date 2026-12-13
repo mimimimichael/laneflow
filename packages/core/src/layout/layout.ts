@@ -389,7 +389,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
         prev.getKey !== next.getKey
       if (sizingChanged) {
         measures.clear()
-        keys = new Array(items.length)
+        keys = []
       }
       const directionChanged = (prev.direction ?? 'vertical') !== (next.direction ?? 'vertical')
       if (sizingChanged || directionChanged) measured = new Uint8Array(items.length)
@@ -413,7 +413,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       const prevLength = prevItems.length
       // Only placed real slots can be affected by a change of items.
       const checkUpTo = Math.min(prevLength, next.length, Math.max(0, lastSlot() + 1))
-      const nextKeys: (Key | undefined)[] = new Array(next.length)
+      const nextKeys: (Key | undefined)[] = []
       let prefix = checkUpTo
       for (let i = 0; i < checkUpTo; i++) {
         if (next[i] === prevItems[i]) {
