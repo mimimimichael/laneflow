@@ -5,6 +5,7 @@
  */
 
 export type { DriftOptions } from './drift/drift.ts'
+export type { Impression, ImpressionOptions } from './impressions/impressions.ts'
 export { resolveLaneCount } from './layout/lanes.ts'
 export type { Layout, LayoutResult } from './layout/layout.ts'
 export { computeLayout, createLayout } from './layout/layout.ts'
@@ -19,9 +20,12 @@ export type {
 } from './layout/types.ts'
 export type {
   CellInfo,
+  FlowSnapshot,
   LaneFlow,
   LaneFlowOptions,
+  ScrollAlign,
   ScrollSource,
+  ScrollToItemOptions,
   WheelMode,
 } from './runtime/flow.ts'
 export { createLaneFlow } from './runtime/flow.ts'

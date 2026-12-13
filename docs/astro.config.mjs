@@ -21,6 +21,7 @@ export default defineConfig({
             { label: 'Rendering a flow', slug: 'runtime' },
             { label: 'Drift', slug: 'drift' },
             { label: 'Accessibility', slug: 'accessibility' },
+            { label: 'Impressions, scroll-to and debugging', slug: 'tools' },
           ],
         },
       ],

@@ -4,7 +4,7 @@
  * no framework.
  */
 interface Props {
-  kind?: 'catalog' | 'signage'
+  kind?: 'catalog' | 'signage' | 'tools'
   direction?: 'vertical' | 'horizontal'
   height?: string
   label: string
@@ -16,18 +16,29 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
   <div class={`frame ${kind}`} style={`height:${height}`} role="region" aria-label={label}>
     <div class="flow"></div>
   </div>
+  {kind === 'signage' && <div class="lf-controls" />}
   {
-    kind === 'signage' ? (
-      <div class="lf-controls" />
-    ) : (
-      <p class="lf-status" aria-live="polite" />
+    kind === 'tools' && (
+      <div class="lf-controls">
+        <button type="button" class="lf-toggle" data-action="debug" aria-pressed="false">
+          Debug overlay
+        </button>
+        <button type="button" class="lf-toggle" data-action="jump">
+          Jump to product 40
+        </button>
+        <span class="lf-impressions" aria-live="polite">
+          0 impressions
+        </span>
+      </div>
     )
   }
+  {kind === 'catalog' && <p class="lf-status" aria-live="polite" />}
 </laneflow-demo>
 
 <script>
   import 'laneflow-example-vanilla/demo.css'
   import { createPauseButton } from 'laneflow'
+  import { attachDebugOverlay } from 'laneflow/debug'
   import { createDemo, createSignage } from 'laneflow-example-vanilla/demo'
 
   class LaneflowDemo extends HTMLElement {
@@ -38,6 +49,29 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
         const button = createPauseButton(createSignage(flow))
         button.className = 'lf-toggle'
         this.querySelector('.lf-controls')?.append(button)
+        return
+      }
+      if (this.dataset.kind === 'tools') {
+        const counter = this.querySelector<HTMLElement>('.lf-impressions')
+        let count = 0
+        const demo = createDemo(flow, {
+          onImpression: () => {
+            count++
+            if (counter) counter.textContent = `${count} impression${count === 1 ? '' : 's'}`
+          },
+        })
+        let detach: (() => void) | undefined
+        const debug = this.querySelector<HTMLButtonElement>('[data-action="debug"]')
+        debug?.addEventListener('click', () => {
+          if (detach) {
+            detach()
+            detach = undefined
+          } else detach = attachDebugOverlay(demo)
+          debug.setAttribute('aria-pressed', String(!!detach))
+        })
+        this.querySelector('[data-action="jump"]')?.addEventListener('click', () => {
+          demo.scrollTo({ index: 39 }, { align: 'center', behavior: 'smooth' })
+        })
         return
       }
       const status = this.querySelector<HTMLElement>('.lf-status')
@@ -70,8 +104,13 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
   .lf-status,
   .lf-controls {
     margin-top: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
   }
-  .lf-controls :global(.lf-toggle) {
+  .lf-controls :global(.lf-toggle),
+  .lf-toggle {
     font: inherit;
     padding: 0.4rem 0.9rem;
     border-radius: 999px;

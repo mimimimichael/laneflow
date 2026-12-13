@@ -100,3 +100,26 @@ test.describe('the drift page demo', () => {
     expect(await lanes()).toEqual(paused)
   })
 })
+
+test.describe('the tools page demo', () => {
+  test('counts impressions, jumps to a product and toggles the debug overlay', async ({ page }) => {
+    await page.goto('tools/')
+    const demo = page.getByRole('region', { name: 'Product flow with debugging tools' })
+    await expect(demo.locator('.lf-tile').first()).toBeVisible()
+    await expect(page.locator('.lf-impressions')).not.toHaveText('0 impressions', { timeout: 3000 })
+
+    await page.getByRole('button', { name: 'Jump to product 40' }).click()
+    await expect(demo.getByText('Product 040', { exact: true })).toBeInViewport({ timeout: 3000 })
+
+    const overlay = demo.locator('[data-laneflow-debug]')
+    await expect(overlay).toHaveCount(0)
+    await page.getByRole('button', { name: 'Debug overlay' }).click()
+    await expect(overlay).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Debug overlay' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await page.getByRole('button', { name: 'Debug overlay' }).click()
+    await expect(overlay).toHaveCount(0)
+  })
+})

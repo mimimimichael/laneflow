@@ -53,10 +53,10 @@ Each numbered group is delivered as one pull request.
 
 ## 7. Impressions, scroll-to and debug overlay
 
-- [ ] 7.1 Implement impression events (threshold time and share, one per appearance, repetition flag, hidden-document rule); verify all `impressions` scenarios pass with a fake clock and in browser tests
-- [ ] 7.2 Implement scroll-to by key or index with alignment, smooth motion, reduced motion and drift pause; verify all `programmatic-scroll` scenarios pass
-- [ ] 7.3 Implement the debug overlay as a separate entry point; verify `debug-overlay` scenarios pass and size-limit shows it is excluded when not imported
-- [ ] 7.4 Document all three features with examples; verify the examples run
+- [x] 7.1 Implement impression events (threshold time and share, one per appearance, repetition flag, hidden-document rule); verify all `impressions` scenarios pass with a fake clock and in browser tests
+- [x] 7.2 Implement scroll-to by key or index with alignment, smooth motion, reduced motion and drift pause; verify all `programmatic-scroll` scenarios pass
+- [x] 7.3 Implement the debug overlay as a separate entry point; verify `debug-overlay` scenarios pass and size-limit shows it is excluded when not imported
+- [x] 7.4 Document all three features with examples; verify the examples run
 
 ## 8. Server rendering
 

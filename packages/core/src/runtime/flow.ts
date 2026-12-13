@@ -1,4 +1,10 @@
 import { createDrift, type DriftOptions, isUniform } from '../drift/drift.ts'
+import {
+  createImpressionTracker,
+  type Impression,
+  type ImpressionOptions,
+  type Sighting,
+} from '../impressions/impressions.ts'
 import { isDev } from '../layout/env.ts'
 import { createLayout, type Layout } from '../layout/layout.ts'
 import type { ItemRect, Key, LayoutOptions } from '../layout/types.ts'
@@ -55,6 +61,37 @@ export interface LaneFlowOptions<T> extends LayoutOptions<T> {
   drift?: DriftOptions | boolean | undefined
   /** Accessible name of the feed, such as "Products". */
   label?: string | undefined
+  /** Called once per visible period when an item has been seen long enough. */
+  onImpression?: ((impression: Impression<T>) => void) | undefined
+  /** Thresholds for `onImpression`. */
+  impressions?: ImpressionOptions | undefined
+}
+
+/** Where `scrollTo` puts the item. */
+export type ScrollAlign = 'start' | 'center' | 'end' | 'nearest'
+
+export interface ScrollToItemOptions {
+  /** Default `'start'`. */
+  align?: ScrollAlign | undefined
+  /** Default `'instant'`. `'smooth'` falls back to instant under reduced motion. */
+  behavior?: 'instant' | 'smooth' | undefined
+}
+
+/** What the flow is showing, for tools such as the debug overlay. */
+export interface FlowSnapshot {
+  /** The element the flow renders into. */
+  root: HTMLElement
+  direction: 'vertical' | 'horizontal'
+  laneCount: number
+  laneSize: number
+  gap: number
+  padding: number
+  /** Scroll position and size of the viewport along the main axis. */
+  viewStart: number
+  viewSize: number
+  overscan: number
+  /** Mounted cells with their rect and lane offset; main position in content = rect start + shift + offset. */
+  cells: Array<{ el: HTMLElement; rect: ItemRect; offset: number; start: number }>
 }
 
 export interface LaneFlow<T> {
@@ -68,6 +105,13 @@ export interface LaneFlow<T> {
   resume(): void
   /** True while drift is paused with `pause`. */
   readonly paused: boolean
+  /**
+   * Brings an item into view, found by key or index. Returns false, and
+   * leaves the position unchanged, if no loaded item matches.
+   */
+  scrollTo(target: { key: Key } | { index: number }, options?: ScrollToItemOptions): boolean
+  /** Describes what the flow is showing right now. */
+  inspect(): FlowSnapshot
   /** Removes all cells and listeners and restores the element's style. */
   destroy(): void
 }
@@ -124,6 +168,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const slotOf = new WeakMap<Element, number>()
   let pending = false
   let focusing: number | undefined
+  const tracker = createImpressionTracker<T>(
+    () => o.impressions,
+    (impression) => o.onImpression?.(impression),
+  )
+  let sightings: Sighting<T>[] = []
+  let impressionTimer: ReturnType<typeof setTimeout> | undefined
   let shift = 0
   let crossSize = -1
   let frame = 0
@@ -252,6 +302,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       [root, 'keydown', interact],
       [root, 'focusin', onFocus],
       [motion, 'change', configureDrift],
+      [root.ownerDocument, 'visibilitychange', track],
     ]
     for (const [t, type, fn] of listeners) t.addEventListener(type, fn, { passive: true })
     root.addEventListener('keydown', onKey)
@@ -370,6 +421,95 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       furthest = Math.max(furthest, end - drift.offset(lane))
     }
     loadMore(furthest, view)
+    if (o.onImpression) {
+      const pos = getPos()
+      sightings = []
+      for (const { rect, item } of cells.values()) {
+        const start = domStart(rect)
+        const size = mainSize(rect)
+        const visible = Math.min(start + size, pos + view) - Math.max(start, pos)
+        if (visible > 0) {
+          const { key, index, slot, cycle } = rect
+          sightings.push({ item, key, index, slot, cycle, share: size > 0 ? visible / size : 0 })
+        }
+      }
+      track()
+    }
+  }
+
+  /** Feeds the impression tracker and wakes up when the next impression is due. */
+  function track(): void {
+    clearTimeout(impressionTimer)
+    const due = tracker.update(now(), sightings, root.ownerDocument.hidden)
+    if (due < Number.POSITIVE_INFINITY)
+      impressionTimer = setTimeout(track, Math.max(due - now(), 0) + 1)
+  }
+
+  function scrollToItem(
+    target: { key: Key } | { index: number },
+    options: ScrollToItemOptions = {},
+  ): boolean {
+    const n = o.items.length
+    let index =
+      'index' in target
+        ? target.index
+        : o.items.findIndex((item, i) => o.getKey(item, i) === target.key)
+    if (!Number.isInteger(index) || index < 0 || index >= n) return false
+    // While looping, use the repetition closest to the current view.
+    if (layout.looping) {
+      let near = index
+      for (const slot of cells.keys()) {
+        near = slot
+        break
+      }
+      index += n * Math.round((near - index) / n)
+    }
+    const rect = layout.getRect(index)
+    if (!rect) return false
+    drift.interact(now())
+    const start = domStart(rect)
+    const size = mainSize(rect)
+    const view = viewSize()
+    const pos = getPos()
+    const align = options.align ?? 'start'
+    let next = start
+    if (align === 'center') next = start - (view - size) / 2
+    else if (align === 'end') next = start + size - view
+    else if (align === 'nearest')
+      next = start < pos ? start : start + size > pos + view ? start + size - view : pos
+    const smooth = options.behavior === 'smooth' && !motion.matches
+    if (smooth) {
+      expected = Number.NaN
+      const delta = next - pos
+      ;(win ? window : root).scrollBy(
+        vertical() ? { top: delta, behavior: 'smooth' } : { left: delta, behavior: 'smooth' },
+      )
+    } else {
+      setPos(next)
+      render()
+    }
+    animate()
+    return true
+  }
+
+  function inspect(): FlowSnapshot {
+    return {
+      root,
+      direction: layout.direction,
+      laneCount: layout.laneCount,
+      laneSize: layout.laneSize,
+      gap: o.gap ?? 16,
+      padding: o.padding ?? 0,
+      viewStart: getPos(),
+      viewSize: viewSize(),
+      overscan: o.overscan ?? 400,
+      cells: [...cells.values()].map(({ el, rect }) => ({
+        el,
+        rect,
+        offset: drift.offset(rect.lane),
+        start: domStart(rect),
+      })),
+    }
   }
 
   function place(cell: Cell<T>, rect: ItemRect, item: T): void {
@@ -584,11 +724,14 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     get paused() {
       return drift.paused
     },
+    scrollTo: scrollToItem,
+    inspect,
     destroy() {
       unbind()
       cancelAnimationFrame(animation)
       cancelAnimationFrame(frame)
       clearTimeout(idleTimer)
+      clearTimeout(impressionTimer)
       for (const cell of cells.values()) drop(cell)
       cells.clear()
       content.remove()
