@@ -1,5 +1,5 @@
 {
-  "$comment": "Maps every spec scenario to the tests that verify it: 'path :: test title', 'ci:<package script>' for checks that run as their own CI step, or 'manual:<task>' for checks on hardware. scripts/traceability.test.ts keeps this file complete and correct.",
+  "$comment": "Maps every spec scenario to the tests that verify it: 'path :: test title', 'ci:<package script>' for checks that run as their own CI step. scripts/traceability.test.ts keeps this file complete and correct.",
   "accessibility": {
     "User pauses drift": [
       "packages/core/src/runtime/a11y.browser.test.ts :: pauses drift for good with the ready-made pause button",
