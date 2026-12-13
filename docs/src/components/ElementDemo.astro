@@ -1,0 +1,92 @@
+---
+/**
+ * A live demo of `<lane-flow>`: the element configured by attributes,
+ * products loaded through `laneflow-end-reached`, and a pause button.
+ */
+---
+
+<div class="lf-element-demo not-content">
+  <div class="lf-controls"></div>
+  <div class="frame">
+    <lane-flow
+      label="Products"
+      lanes="0:2 640:3 960:4"
+      gap="12"
+      padding="12"
+      drift
+      loop
+    >
+    </lane-flow>
+  </div>
+  <p class="lf-status" aria-live="polite"></p>
+</div>
+
+<script>
+  import 'laneflow-example-vanilla/demo.css'
+  import { createPauseButton } from 'laneflow'
+  import { defineLaneFlow, type LaneFlowElement } from 'laneflow/element'
+  import { fetchPage, tile } from 'laneflow-example-vanilla/demo'
+
+  type Product = ReturnType<typeof fetchPage>[number]
+
+  defineLaneFlow()
+  for (const demo of document.querySelectorAll<HTMLElement>('.lf-element-demo')) {
+    const flow = demo.querySelector('lane-flow') as LaneFlowElement<Product>
+    const status = demo.querySelector('.lf-status') as HTMLElement
+    flow.items = fetchPage(0)
+    flow.getKey = (product) => product.id
+    flow.getAspectRatio = (product) => product.ratio
+    flow.getExtra = () => 56
+    flow.drift = { speed: 24, idle: 4000 }
+    flow.render = (cell, product) => {
+      cell.innerHTML = tile(product, false)
+    }
+    flow.addEventListener('laneflow-end-reached', (event) => {
+      status.textContent = 'Loading more products…'
+      event.detail.waitUntil(
+        new Promise<void>((resolve) => setTimeout(resolve, 400)).then(() => {
+          const next = fetchPage(flow.items?.length ?? 0)
+          if (next.length === 0) {
+            flow.exhausted = true
+            status.textContent = 'All products loaded: the flow now loops.'
+          } else {
+            flow.items = [...(flow.items ?? []), ...next]
+            status.textContent = `${flow.items.length} products loaded.`
+          }
+        }),
+      )
+    })
+    const button = createPauseButton(flow)
+    button.className = 'lf-toggle'
+    demo.querySelector('.lf-controls')?.append(button)
+  }
+</script>
+
+<style>
+  .lf-element-demo {
+    margin-block: 1.5rem;
+  }
+  .frame {
+    position: relative;
+    height: 520px;
+    border-radius: 12px;
+    background: #ececf1;
+    overflow: hidden;
+  }
+  .lf-status,
+  .lf-controls {
+    margin-block: 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .lf-controls :global(.lf-toggle) {
+    font: inherit;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+</style>

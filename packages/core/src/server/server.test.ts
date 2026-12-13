@@ -69,6 +69,17 @@ describe('server rendering', () => {
     expect(html).toContain('aria-posinset="1"')
   })
 
+  it('renders the root as a custom element when given a tag name', () => {
+    const html = renderToHtml(products, { ...options, tagName: 'lane-flow' }, (p) => p.id)
+    expect(html).toMatch(/^<style>:where\(lane-flow\)\{display:block\}/)
+    expect(html).toContain('<lane-flow data-laneflow="lf">')
+    expect(html.endsWith('</lane-flow>')).toBe(true)
+    // Anything that is not an element name falls back to a div.
+    const unsafe = renderToHtml(products, { ...options, tagName: 'x onload=alert(1)' }, (p) => p.id)
+    expect(unsafe).toContain('<div data-laneflow="lf">')
+    expect(unsafe).not.toContain('onload')
+  })
+
   it('emits one container query per lane range and no motion', () => {
     const { css } = renderServerLayout(products, {
       ...options,

@@ -20,6 +20,11 @@ export interface ServerOptions<T> extends LayoutOptions<T> {
   getLabel?: ((item: T, index: number) => string | undefined) | undefined
   /** Must match the client's `exhausted`. */
   exhausted?: boolean | undefined
+  /**
+   * Element name of the root in `renderToHtml`. Default `'div'`; use the
+   * custom element's name, such as `'lane-flow'`, for `laneflow/element`.
+   */
+  tagName?: string | undefined
 }
 
 function labelOf<T>(options: ServerOptions<T>, item: T, index: number): Record<string, string> {
@@ -185,8 +190,11 @@ export function renderToHtml<T>(
   renderItem: (item: T, index: number) => string,
 ): string {
   const out = renderServerLayout(items, options)
+  // Restricted to valid element names; a custom element is a block, as the runtime expects.
+  const tag = /^[a-z][\w-]*$/i.test(options.tagName ?? '') ? (options.tagName as string) : 'div'
+  const display = tag.includes('-') ? `:where(${tag}){display:block}` : ''
   const cells = out.cells
     .map((cell) => `<div${attributes(cell.attributes)}>${renderItem(cell.item, cell.index)}</div>`)
     .join('')
-  return `<style>${out.css}</style><div${attributes(out.rootAttributes)}><div${attributes(out.contentAttributes)}>${cells}</div></div>`
+  return `<style>${display}${out.css}</style><${tag}${attributes(out.rootAttributes)}><div${attributes(out.contentAttributes)}>${cells}</div></${tag}>`
 }
