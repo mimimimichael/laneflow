@@ -30,6 +30,9 @@ jobs:
       - run: pnpm test
       - run: pnpm check:packages
       - run: pnpm size
+      - name: Report bundle size
+        if: always()
+        run: pnpm exec size-limit --json | node scripts/size-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
   browser:
     name: Browser tests (${{ matrix.browser }})

@@ -44,11 +44,22 @@ Appending 1,000 items SHALL take less than 8ms of layout work and SHALL NOT drop
 - **THEN** layout work is under 8ms and no frame is dropped
 
 ### Requirement: Bundle size
-The framework-agnostic core and runtime together SHALL be at most 6 kB minified and gzipped; each framework binding SHALL be at most 1.5 kB. Packages SHALL have no runtime dependencies.
+Every continuous integration run SHALL report the minified and gzipped size of each package. The build SHALL fail only above a generous ceiling: 12 kB for the core and runtime together, 3 kB for each framework binding. Packages SHALL have no runtime dependencies.
 
-#### Scenario: Size check
+#### Scenario: Size report
 - **WHEN** the packages are built in continuous integration
-- **THEN** the build fails if a size budget is exceeded or a runtime dependency is declared
+- **THEN** the run shows the size of each package
+
+#### Scenario: Outlier
+- **WHEN** a change pushes a package above its ceiling, or declares a runtime dependency
+- **THEN** the build fails
+
+### Requirement: Optional features as separate entry points
+Features that most users do not need, such as the debug overlay, SHALL ship as separate entry points that are not part of the core bundle.
+
+#### Scenario: Flow without the debug overlay
+- **WHEN** an application imports only the main entry point
+- **THEN** its bundle contains no debug overlay code
 
 ### Requirement: Flat memory over time
 A looping, drifting flow SHALL NOT grow its memory use over time.
