@@ -455,3 +455,29 @@ describe('lifecycle', () => {
     expect(root.style.cssText).toBe('color: red;')
   })
 })
+
+describe('hydrate: false', () => {
+  it('leaves server content alone and renders into its own content element', () => {
+    const parent = host()
+    const root = document.createElement('div')
+    root.innerHTML = '<div data-laneflow-content><div data-laneflow-slot="0">server</div></div>'
+    parent.append(root)
+    const server = root.firstElementChild
+    const flow = createLaneFlow<Product>(root, {
+      items: products(50),
+      getKey: (p) => p.id,
+      getAspectRatio: (p) => p.ratio,
+      lanes: 4,
+      hydrate: false,
+      render: (cell, p) => {
+        cell.textContent = String(p.id)
+      },
+    })
+    cleanups.unshift(() => flow.destroy())
+    const contents = root.querySelectorAll(':scope > [data-laneflow-content]')
+    expect(contents).toHaveLength(2)
+    expect(contents[0]).toBe(server)
+    expect(server?.textContent).toBe('server')
+    expect(contents[1]?.querySelector('[data-laneflow-slot="0"]')?.textContent).toBe('0')
+  })
+})

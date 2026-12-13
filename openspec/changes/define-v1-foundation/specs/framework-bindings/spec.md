@@ -37,3 +37,22 @@ v1 SHALL ship a React binding built on the public runtime API that supports Reac
 #### Scenario: React strict mode
 - **WHEN** the React binding is rendered in strict mode
 - **THEN** it behaves identically to non-strict mode, without duplicated listeners or animation loops
+
+#### Scenario: React server rendering
+- **WHEN** the React binding is rendered with `renderToString` and hydrated with `hydrateRoot`, on React 18 and React 19
+- **THEN** React reports no hydration mismatch, and the server-rendered items keep their position, width and height within 1px when the runtime takes over
+
+#### Scenario: Remounts do not repeat load requests
+- **WHEN** the binding is remounted (strict mode, Fast Refresh) while `onEndReached` is pending for the same `items`
+- **THEN** `onEndReached` is not called a second time for those items; after a rejection it may be called again
+
+#### Scenario: Props change without a restart
+- **WHEN** accessors and callbacks get new identities on every render, or object props such as `lanes` are passed inline with equal values
+- **THEN** the binding keeps its runtime and its mounted cells, and calls the latest accessor or callback
+
+### Requirement: Framework-owned server markup
+The runtime SHALL accept `hydrate: false`, so that bindings whose framework owns the server-rendered markup can let the framework remove it while the runtime renders its own content.
+
+#### Scenario: Framework removes its own server markup
+- **WHEN** `createLaneFlow` is called with `hydrate: false` on a root that still contains server-rendered content
+- **THEN** the runtime leaves that content untouched and renders into a content element of its own

@@ -1,6 +1,8 @@
 /**
- * React binding for laneflow.
+ * laneflow-react: the React binding for laneflow.
  *
- * Placeholder until the binding lands (task group 9).
+ * @packageDocumentation
  */
-export { computeLayout } from 'laneflow'
+
+export type { LaneFlowHandle, LaneFlowProps } from './LaneFlow.tsx'
+export { LaneFlow } from './LaneFlow.tsx'

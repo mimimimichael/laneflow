@@ -175,14 +175,18 @@ test.describe('the server rendering page', () => {
     await page.goto('server-rendering/')
     await page.waitForTimeout(300)
     const after = new Map((await tiles(page)).map((c) => [c.slot, c]))
+    let matched = 0
     for (const cell of before) {
       const a = after.get(cell.slot)
+      // Server items outside the view may be unmounted by virtualization.
       if (!a) continue
+      matched++
       expect(Math.abs(a.x - cell.x)).toBeLessThan(1)
       expect(Math.abs(a.y - cell.y)).toBeLessThan(1)
       expect(Math.abs(a.w - cell.w)).toBeLessThan(1)
       expect(Math.abs(a.h - cell.h)).toBeLessThan(1)
     }
+    expect(matched).toBeGreaterThanOrEqual(4)
     await live.close()
   })
 })
