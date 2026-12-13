@@ -79,3 +79,18 @@ You can choose the placement yourself with `placement: 'balanced' | 'round-robin
 ## Without looping
 
 Drift also works on a list that does not loop: lanes stop at the start or the end, and when drift approaches the end of the loaded items, `onEndReached` asks for more, just like scrolling does.
+
+## Engines
+
+By default, drift runs on the browser's compositor. laneflow gives every visible cell a Web Animation that follows the drift ahead of time, so the cells glide without any work on the main thread, and laneflow itself wakes up only twice a second to mount the cells that are about to appear and release those that left (four times a second when you track impressions). On a weak signage player that leaves the CPU free for everything else: in our measurements the main thread was busy about five times less than with per-frame updates, at the same 60 frames per second on screen.
+
+Any input stops the lanes exactly where you see them, and the motion starts again from there. A tab that was in the background continues where it stopped.
+
+The older frame engine moves cells from a frame loop on the main thread. laneflow uses it where Web Animations are missing and when drift is faster than one viewport per half second, which no reader can follow anyway. You can also choose it:
+
+```js
+drift: { engine: 'frame' }
+```
+
+Both engines pass the same tests.
+

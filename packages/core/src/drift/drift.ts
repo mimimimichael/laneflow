@@ -24,6 +24,13 @@ export interface DriftOptions {
    * nobody interacts with the screen, such as unattended signage.
    */
   pauseControl?: 'auto' | 'custom' | 'none' | undefined
+  /**
+   * How drift moves. `'compositor'` (default) hands the motion to the
+   * browser's compositor with Web Animations, so the main thread only works
+   * when cells mount or leave. `'frame'` moves cells from a frame loop on the
+   * main thread; it is also the fallback where Web Animations are missing.
+   */
+  engine?: 'compositor' | 'frame' | undefined
   /** `'respect'` (default) keeps drift off when the system asks for reduced motion. */
   reducedMotion?: 'respect' | 'ignore' | undefined
 }
@@ -60,6 +67,34 @@ export interface Drift {
   clamp(lane: number, min: number, max: number): void
   /** Current speed of a lane in pixels per second, including easing and pauses. */
   velocity(lane: number): number
+  /**
+   * The motion from the last rest on, for an engine that animates it ahead
+   * of time: offsets at rest, when easing starts, how long it takes, and the
+   * full speed per lane. `undefined` while paused, disabled or held.
+   */
+  motion(): Motion | undefined
+  /** Sets the offsets to where the motion has them at `now`, without frames in between. */
+  sync(now: number): void
+  /** Starts a new motion from the current offsets, easing in from `now`. */
+  restart(now: number): void
+}
+
+export interface Motion {
+  anchor: readonly number[]
+  restUntil: number
+  easing: number
+  speeds: readonly number[]
+}
+
+/** Offset of a lane at time `t` along a motion: rest, smoothstep ease-in, then full speed. */
+export function offsetAt(m: Motion, lane: number, t: number): number {
+  const a = m.anchor[lane] ?? 0
+  const v = m.speeds[lane] ?? 0
+  if (t <= m.restUntil) return a
+  const x = (t - m.restUntil) / m.easing
+  // The integral of smoothstep: x^3 - x^4 / 2, reaching 1/2 at x = 1.
+  if (x < 1) return a - (v / 1000) * m.easing * (x * x * x - (x * x * x * x) / 2)
+  return a - (v / 1000) * (m.easing / 2 + (t - m.restUntil - m.easing))
 }
 
 /** True if all factors are equal, so the lanes move as one. */
@@ -83,6 +118,7 @@ export function createDrift(): Drift {
   let restUntil = Number.NaN
   let last = Number.NaN
   let factor = 0
+  let anchor: number[] = []
 
   const finite = (value: number | undefined, fallback: number): number =>
     value !== undefined && Number.isFinite(value) ? value : fallback
@@ -96,6 +132,7 @@ export function createDrift(): Drift {
   function settle(now: number, delay: number): void {
     factor = 0
     restUntil = now + delay
+    anchor = offsets.slice()
   }
 
   const drift: Drift = {
@@ -176,6 +213,23 @@ export function createDrift(): Drift {
     shift(delta) {
       for (let lane = 0; lane < offsets.length; lane++)
         offsets[lane] = (offsets[lane] as number) + delta
+      for (let lane = 0; lane < anchor.length; lane++)
+        anchor[lane] = (anchor[lane] as number) + delta
+    },
+    motion() {
+      if (!enabled || paused || holds.size > 0 || Number.isNaN(restUntil)) return undefined
+      if (anchor.length !== offsets.length) anchor = offsets.slice()
+      return { anchor, restUntil, easing: Math.max(finite(options?.easing, 1200), 1), speeds }
+    },
+    restart(now) {
+      settle(now, 0)
+    },
+    sync(now) {
+      const m = drift.motion()
+      if (!m) return
+      for (let lane = 0; lane < offsets.length; lane++) offsets[lane] = offsetAt(m, lane, now)
+      factor = smoothstep((now - restUntil) / m.easing)
+      last = now
     },
     clamp(lane, min, max) {
       const value = offsets[lane]

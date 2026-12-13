@@ -1,4 +1,4 @@
-import { createDrift, type DriftOptions, isUniform } from '../drift/drift.ts'
+import { createDrift, type DriftOptions, isUniform, type Motion, offsetAt } from '../drift/drift.ts'
 import {
   createImpressionTracker,
   type Impression,
@@ -175,6 +175,17 @@ interface Cell<T> {
   hydrating?: boolean
   /** The transform last written, to skip writes that change nothing. */
   transform?: string
+  /** Compositor engine: the running drift animation and the motion it follows. */
+  motion?:
+    | {
+        animation: Animation
+        version: number
+        base: number
+        cross: number
+        lane: number
+        start: number
+      }
+    | undefined
 }
 
 /**
@@ -279,12 +290,26 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
 
   const vertical = (): boolean => layout.direction === 'vertical'
-  const viewSize = (): number =>
-    win ? innerHeight : vertical() ? root.clientHeight : root.clientWidth
-  const getPos = (): number =>
-    win ? -root.getBoundingClientRect().top : vertical() ? root.scrollTop : root.scrollLeft
+  // The own scroller's size and position, read once and kept until a resize
+  // or scroll event says otherwise. While drift animations run, every layout
+  // read would first update their styles.
+  let sizes: { view: number; cross: number } | undefined
+  let scrolled: number | undefined
+  const measure = (): { view: number; cross: number } => {
+    sizes ??= vertical()
+      ? { view: root.clientHeight, cross: root.clientWidth }
+      : { view: root.clientWidth, cross: root.clientHeight }
+    return sizes
+  }
+  const viewSize = (): number => (win ? innerHeight : measure().view)
+  const getPos = (): number => {
+    if (win) return -root.getBoundingClientRect().top
+    scrolled ??= vertical() ? root.scrollTop : root.scrollLeft
+    return scrolled
+  }
   const setPos = (pos: number): void => {
     expected = pos
+    scrolled = undefined
     if (win) scrollTo(scrollX, scrollY + pos - getPos())
     else if (vertical()) root.scrollTop = pos
     else root.scrollLeft = pos
@@ -296,6 +321,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const uniform = (): boolean => isUniform(driftOptions())
 
   function configureDrift(): void {
+    catchUp()
     drift.configure(driftOptions(), layout.laneCount, motion.matches)
     animate()
   }
@@ -309,7 +335,243 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       clearTimeout(sleep)
       sleep = undefined
     }
+    if (compositing()) {
+      // The motion changed: every cell needs a new animation.
+      motionVersion++
+      if (animation && !driving) cancelAnimationFrame(animation)
+      if (!animation || !driving) animation = requestAnimationFrame(pump)
+      return
+    }
+    if (driving) {
+      // Switching to the frame loop: continue from where the animations are.
+      catchUp()
+      driving = false
+    }
     if (!animation && drift.enabled && !drift.paused) animation = requestAnimationFrame(tick)
+  }
+
+  // --- Compositor engine ----------------------------------------------------
+  // Cells get Web Animations that run the drift ahead of time, so the
+  // compositor moves them without main-thread frames. A slow pump mounts and
+  // releases cells; every motion change (input, holds, pause, layout) gives
+  // the cells new animations from the current offsets.
+  let motionVersion = 0
+  // The motion and content end the cells' animations were made for.
+  let horizon = { version: -1, hit: Number.POSITIVE_INFINITY }
+  /** How far ahead each animation runs, in ms; renewed halfway. */
+  const HORIZON = 20_000
+  /** Animations start this long before drift leaves rest, in ms. */
+  const LEAD = 600
+  // True while cells carry animations, so offsets must be read from the clock.
+  let driving = false
+  let lastView = Number.POSITIVE_INFINITY
+  const compositing = (): boolean =>
+    (driftOptions()?.engine ?? 'compositor') === 'compositor' &&
+    drift.enabled &&
+    typeof root.animate === 'function' &&
+    // Faster than a viewport per pump, mounting could not keep up. The size
+    // is the one the last render read; reading it here could force layout.
+    (fastest() * pumpInterval()) / 1000 <= lastView
+
+  /** Full speed of the fastest lane, in pixels per second. */
+  function fastest(): number {
+    const options = driftOptions()
+    const base = Math.abs(Number.isFinite(options?.speed) ? (options?.speed as number) : 30)
+    const factors = options?.lanes?.length ? options.lanes : [1]
+    return base * Math.max(...factors.map((f) => (Number.isFinite(f) ? Math.abs(f) : 0)))
+  }
+
+  /** Brings drift offsets to now, which frames would have done. */
+  function catchUp(): void {
+    if (!driving) return
+    // The time of the frame on screen, so input stops lanes where they are seen.
+    const t = (root.ownerDocument.timeline.currentTime as number | null) ?? now()
+    drift.sync(t)
+    drift.advance(t)
+    clampLanes()
+  }
+
+  /** Without looping, lanes stop where their content ends. */
+  function clampLanes(): void {
+    if (layout.looping) return
+    const start = getPos() - shift
+    const end = start + viewSize()
+    for (let lane = 0; lane < layout.laneCount; lane++) {
+      drift.clamp(lane, end - layout.contentSize, start)
+    }
+  }
+
+  /** Milliseconds between pump runs. */
+  const pumpInterval = (): number => (o.onImpression ? 250 : 500)
+
+  /**
+   * Extra distance to keep mounted while the compositor drives: what the
+   * fastest lane covers until the next pump, with a margin.
+   */
+  const driftReach = (): number => (driving ? (fastest() * pumpInterval() * 1.5) / 1000 : 0)
+
+  function pump(): void {
+    animation = 0
+    if (!compositing()) {
+      // The engine changed: the frame loop takes over from here.
+      catchUp()
+      render()
+      animate()
+      return
+    }
+    driving = true
+    catchUp()
+    checkPauseControl(now())
+    if (layout.looping && layout.placement === 'balanced') {
+      const offset = drift.offset(0)
+      if (Math.abs(offset) > SPAN / 8) {
+        const target = getPos() - shift - offset
+        const delta = layout.rebase(target)
+        drift.shift(delta)
+        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
+        motionVersion++
+      }
+    }
+    render()
+    const t = now()
+    const m = drift.motion()
+    let wait: number
+    if (!m) wait = drift.restingUntil(t) - t
+    else if (m.restUntil - LEAD > t) wait = m.restUntil - LEAD - t
+    else wait = pumpInterval()
+    if (Number.isFinite(wait)) {
+      sleep = setTimeout(
+        () => {
+          sleep = undefined
+          if (!animation) animation = requestAnimationFrame(pump)
+        },
+        Math.max(wait, 16),
+      )
+    }
+  }
+
+  /** Keyframe times for one lane: the horizon, the ease-in, and where the lane stops. */
+  function laneTimes(m: Motion, lane: number, min: number, max: number, start: number): number[] {
+    const end = start + HORIZON
+    const times = [start]
+    for (let i = 0; i <= 16; i++) {
+      const at = m.restUntil + (m.easing * i) / 16
+      if (at > start && at < end) times.push(at)
+    }
+    const at = laneHit(m, lane, min, max, start)
+    if (at < end) times.push(at)
+    times.push(end)
+    return times.sort((a, b) => a - b)
+  }
+
+  /** When a lane of a non-looping flow reaches the end of its content at full speed. */
+  function laneHit(m: Motion, lane: number, min: number, max: number, start: number): number {
+    const at = endTime(m, lane, min, max)
+    return at > Math.max(start, m.restUntil + m.easing) ? at : Number.POSITIVE_INFINITY
+  }
+
+  /** When a lane of a non-looping flow reaches its content's end at full speed, also if past. */
+  function endTime(m: Motion, lane: number, min: number, max: number): number {
+    const v = (m.speeds[lane] ?? 0) / 1000
+    if (layout.looping || v === 0) return Number.POSITIVE_INFINITY
+    const bound = v > 0 ? min : max
+    return m.restUntil + m.easing / 2 + ((m.anchor[lane] ?? 0) - bound) / v
+  }
+
+  // Animations keep their clock in a hidden tab; drift continues where it
+  // stopped instead, like the frame loop, which does not run while hidden.
+  let hiddenAt = Number.NaN
+  function onVisibility(): void {
+    if (!driving) return
+    if (root.ownerDocument.hidden) {
+      catchUp()
+      hiddenAt = now()
+    } else if (!Number.isNaN(hiddenAt)) {
+      drift.sync(hiddenAt)
+      drift.restart(now())
+      hiddenAt = Number.NaN
+      animate()
+    }
+  }
+
+  /** Gives every mounted cell an animation along the current motion. */
+  function animateCells(scroll: number, view: number): void {
+    const m = driving && compositing() ? drift.motion() : undefined
+    const t = now()
+    if (!m || m.restUntil - LEAD > t) {
+      // At rest the static positions are right; animations start shortly before motion.
+      for (const cell of cells.values()) stopMotion(cell, true)
+      if (!m) driving = compositing() && driving
+      return
+    }
+    // From the render's own read: a read after its writes would force layout.
+    const pos = scroll - shift
+    const min = pos + view - layout.contentSize
+    const max = pos
+    // Without looping, the content's end matters only to a lane that reaches
+    // it within an animation's span. The content size is an estimate that
+    // changes as items are measured, so only a different end time counts.
+    let hit = Number.POSITIVE_INFINITY
+    if (!layout.looping) {
+      for (let lane = 0; lane < layout.laneCount; lane++) {
+        hit = Math.min(hit, endTime(m, lane, min, max))
+      }
+    }
+    const near = (time: number): boolean => time < t + HORIZON
+    const bounds =
+      (near(hit) || near(horizon.hit)) && !(Math.abs(hit - horizon.hit) < 50 || hit === horizon.hit)
+    if (horizon.version !== motionVersion || bounds) {
+      motionVersion++
+      horizon = { version: motionVersion, hit }
+    }
+    const start = t
+    const v = vertical()
+    const lanes: number[][] = []
+    for (const cell of cells.values()) {
+      const { rect } = cell
+      const base = mainStart(rect) + shift
+      const cross = v ? rect.x : rect.y
+      const motion = cell.motion
+      // A cell that moved in the layout needs new keyframes too. Animations
+      // are renewed halfway through, staggered by slot so that not every
+      // cell is renewed in the same task.
+      if (
+        motion &&
+        motion.version === horizon.version &&
+        motion.base === base &&
+        motion.cross === cross &&
+        motion.lane === rect.lane &&
+        t < motion.start + HORIZON / 2 + (Math.abs(rect.slot) % 8) * 1000
+      )
+        continue
+      stopMotion(cell)
+      let times = lanes[rect.lane]
+      if (!times) {
+        times = laneTimes(m, rect.lane, min, max, start)
+        lanes[rect.lane] = times
+      }
+      const frames = times.map((at) => {
+        let offset = offsetAt(m, rect.lane, at)
+        if (!layout.looping) offset = Math.min(Math.max(offset, min), max)
+        const main = base + offset
+        return {
+          offset: (at - start) / HORIZON,
+          transform: `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`,
+        }
+      })
+      const animation = cell.el.animate(frames, { duration: HORIZON, fill: 'both' })
+      // The document timeline counts from the same origin as performance.now().
+      animation.startTime = start
+      cell.motion = { animation, version: horizon.version, base, cross, lane: rect.lane, start }
+    }
+  }
+
+  /** Cancels a cell's drift animation; `restore` writes its current position in its place. */
+  function stopMotion(cell: Cell<T>, restore = false): void {
+    if (!cell.motion) return
+    cell.motion.animation.cancel()
+    cell.motion = undefined
+    if (restore) position(cell, cell.rect)
   }
 
   /** Continues the frame loop now, or sleeps until drift can move again. */
@@ -381,6 +643,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
 
   const interact = (): void => {
+    catchUp()
     drift.interact(now())
     animate()
   }
@@ -388,6 +651,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     (reason: 'hover' | 'focus' | 'pointer', active: boolean | ((e: Event) => boolean)) =>
     (event: Event): void => {
       if (reason === 'hover' && (event as PointerEvent).pointerType !== 'mouse') return
+      catchUp()
       drift.hold(reason, typeof active === 'boolean' ? active : active(event), now())
       animate()
     }
@@ -409,6 +673,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
 
   function onScroll(): void {
+    scrolled = undefined
     // Scrolling that laneflow did not cause is user input.
     if (!(Math.abs(getPos() - expected) <= 1)) interact()
     expected = Number.NaN
@@ -443,7 +708,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     style.cssText = `position:relative;contain:strict;${vertical() ? 'width' : 'height'}:100%`
     const target: EventTarget = win ? window : root
-    const observer = new ResizeObserver(schedule)
+    sizes = undefined
+    scrolled = undefined
+    const observer = new ResizeObserver(() => {
+      sizes = undefined
+      scrolled = undefined
+      schedule()
+    })
     observer.observe(root)
     if (win) observer.observe(root.ownerDocument.documentElement)
     target.addEventListener('scroll', onScroll, { passive: true })
@@ -471,6 +742,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       [root, 'focusin', onFocus],
       [motion, 'change', configureDrift],
       [root.ownerDocument, 'visibilitychange', track],
+      [root.ownerDocument, 'visibilitychange', onVisibility],
     ]
     for (const [t, type, fn] of listeners) t.addEventListener(type, fn, { passive: true })
     root.addEventListener('keydown', onKey)
@@ -491,6 +763,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
    */
   function relayout(change: () => void): void {
     const { anchor, offset } = firstVisible()
+    catchUp()
     change()
     drift.configure(driftOptions(), layout.laneCount, motion.matches)
     const rect = anchor && layout.getRect(anchor.rect.slot)
@@ -549,7 +822,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const next = looping && !win ? SPAN / 2 : 0
     const size = `${looping ? SPAN : layout.contentSize}px`
     const axis = vertical() ? 'height' : 'width'
-    if (style[axis] !== size) style[axis] = size
+    if (style[axis] !== size) {
+      style[axis] = size
+      // A shorter content can move the scroll position.
+      scrolled = undefined
+    }
     if (next !== shift) {
       const pos = getPos()
       setPos(pos + next - shift)
@@ -560,15 +837,17 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   function render(): void {
     if (frame) cancelAnimationFrame(frame)
     frame = 0
+    catchUp()
     const v = vertical()
-    const cross = v ? root.clientWidth : root.clientHeight
+    const cross = win ? (v ? root.clientWidth : root.clientHeight) : measure().cross
     if (cross !== crossSize) {
       crossSize = cross
       relayout(() => layout.setCrossSize(cross))
       return
     }
     const view = viewSize()
-    const overscan = o.overscan ?? 400
+    lastView = view
+    const overscan = (o.overscan ?? 400) + driftReach()
     // Read once, before any write in this frame: a read after a write forces layout.
     const pos = getPos()
     const startShift = shift
@@ -665,6 +944,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     for (const el of server.values()) el.remove()
     server.clear()
+    animateCells(pos + shift - startShift, view)
     order()
     resize()
     let furthest = end
@@ -718,6 +998,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     const rect = layout.getRect(index)
     if (!rect) return false
+    catchUp()
     drift.interact(now())
     const start = domStart(rect)
     const size = mainSize(rect)
@@ -745,6 +1026,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
 
   function inspect(): FlowSnapshot {
+    catchUp()
     return {
       root,
       direction: layout.direction,
@@ -764,17 +1046,22 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
   }
 
-  function place(cell: Cell<T>, rect: ItemRect, item: T): void {
-    const s = cell.el.style
-    const prev = cell.rect
+  /** Writes a cell's position, unless it is unchanged: every write invalidates style. */
+  function position(cell: Cell<T>, rect: ItemRect): void {
     const v = vertical()
     const main = domStart(rect)
     const transform = `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`
-    // Unchanged values are not written: every write invalidates style.
     if (cell.transform !== transform) {
       cell.transform = transform
-      s.transform = transform
+      cell.el.style.transform = transform
     }
+  }
+
+  function place(cell: Cell<T>, rect: ItemRect, item: T): void {
+    const s = cell.el.style
+    const prev = cell.rect
+    // A running drift animation overrides the position; it is written when the animation stops.
+    if (!cell.motion) position(cell, rect)
     const sized = prev.width !== rect.width || prev.height !== rect.height
     if (sized) {
       s.width = `${rect.width}px`
@@ -823,6 +1110,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   }
 
   function drop(cell: Cell<T>): void {
+    stopMotion(cell)
     o.release?.(cell.el, cell.item)
     cell.el.remove()
   }
@@ -1222,7 +1510,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       return layout
     },
     pause() {
+      catchUp()
       drift.setPaused(true, now())
+      animate()
     },
     resume() {
       drift.setPaused(false, now())

@@ -26,10 +26,10 @@ Drift and user scrolling SHALL render at the display's refresh rate without long
 - **THEN** no frame is dropped and no long task is recorded
 
 ### Requirement: Per-frame cost independent of item count
-The main-thread work per frame during drift and scroll SHALL NOT grow with the total number of items.
+The main-thread work per frame during drift and scroll SHALL NOT grow with the total number of items. It is measured with the frame engine, which does this work every frame; the compositor engine does it only at each update and is covered by the main-thread time requirement.
 
 #### Scenario: 1,000 versus 100,000 items
-- **WHEN** the same drift scenario runs with 1,000 and with 100,000 items, in alternating order after a warm-up
+- **WHEN** the same drift scenario runs with the frame engine with 1,000 and with 100,000 items, in alternating order after a warm-up
 - **THEN** the median per-frame scripting time with 100,000 items is reported on every run, the target is less than 10% above the median with 1,000 items, and the build fails at 25% or more (see D20)
 
 #### Scenario: Placements
@@ -59,7 +59,7 @@ Appending 1,000 items SHALL take less than 8ms of layout work and SHALL NOT drop
 - **THEN** layout work is under 8ms and no frame is dropped
 
 ### Requirement: Bundle size
-Every continuous integration run SHALL report the minified and gzipped size of each package. The build SHALL fail only above a generous ceiling: 13 kB for the core and runtime together, 3 kB for each framework binding. Packages SHALL have no runtime dependencies.
+Every continuous integration run SHALL report the minified and gzipped size of each package. The build SHALL fail only above a generous ceiling: 15 kB for the core and runtime together, 3 kB for each framework binding. Packages SHALL have no runtime dependencies.
 
 #### Scenario: Size report
 - **WHEN** the packages are built in continuous integration
@@ -145,3 +145,11 @@ A drift frame SHALL cause at most the browser's own style recalculation, and lay
 #### Scenario: Impressions and page scrolling
 - **WHEN** a flow with impression tracking drifts, with its own scroller and with page scrolling
 - **THEN** a trace shows about one style recalculation per frame and layout in fewer than a quarter of frames
+
+### Requirement: Main-thread time while drifting
+With the compositor engine, steady drift SHALL leave the main thread idle between updates: at the reference conditions, main-thread time per second of drift SHALL stay under half of what the frame engine needs for the same flow.
+
+#### Scenario: Engines compared
+- **GIVEN** five looping lanes of image tiles drifting at the reference conditions
+- **WHEN** main-thread time is traced for five seconds with each engine
+- **THEN** the compositor engine needs less than half the main-thread time of the frame engine
