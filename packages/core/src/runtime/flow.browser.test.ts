@@ -54,6 +54,15 @@ function mount(
   return { flow, root }
 }
 
+/**
+ * Asserts a position within 2px. Browsers round scroll offsets (WebKit to
+ * whole pixels), so an anchored item may land up to one pixel off per
+ * rounded scroll write; anything larger is a real jump.
+ */
+const expectNear = (actual: number | undefined, expected: number): void => {
+  expect(Math.abs((actual ?? Number.NaN) - expected)).toBeLessThan(2)
+}
+
 const cellsOf = (root: HTMLElement): HTMLElement[] => [
   ...root.querySelectorAll<HTMLElement>('[data-key]'),
 ]
@@ -134,7 +143,7 @@ describe('self scroller', () => {
     await frames(3)
     expect(flow.layout.laneCount).toBe(3)
     const top = cell(root, 240)?.getBoundingClientRect().top
-    expect(top).toBeCloseTo(root.getBoundingClientRect().top, 0)
+    expectNear(top, root.getBoundingClientRect().top)
   })
 
   it('keeps a focused item mounted after it leaves the viewport', async () => {
@@ -177,7 +186,7 @@ describe('self scroller', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     await frames()
     expect(Math.abs(root.scrollTop - start)).toBeLessThan(10_000)
-    expect(cell(root, key)?.getBoundingClientRect().top).toBeCloseTo(top, 0)
+    expectNear(cell(root, key)?.getBoundingClientRect().top, top)
   })
 
   it('loops backwards with the user scroll', async () => {
@@ -263,7 +272,7 @@ describe('infinite loading', () => {
     flow.update({ exhausted: true })
     await frames()
     expect(flow.layout.looping).toBe(true)
-    expect(cell(root, key)?.getBoundingClientRect().top).toBeCloseTo(top, 0)
+    expectNear(cell(root, key)?.getBoundingClientRect().top, top)
   })
 })
 
@@ -412,7 +421,7 @@ describe('window scroller', () => {
     parent.style.width = '700px'
     await frames(3)
     expect(flow.layout.laneCount).toBe(3)
-    expect(cell(root, 240)?.getBoundingClientRect().top).toBeCloseTo(0, 0)
+    expectNear(cell(root, 240)?.getBoundingClientRect().top, 0)
   })
 
   it('falls back to self with a warning for horizontal lanes', async () => {
