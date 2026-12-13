@@ -182,6 +182,25 @@ describe('reading position', () => {
     expectNear(topOf(second.root, anchor?.key as number), before)
   })
 
+  it('restores a position at the very end of the content', async () => {
+    // Few items: the end is close to the anchor, and the items after it are not placed yet.
+    const items = products(40)
+    const first = mount({ items })
+    await frames()
+    first.root.scrollTop = first.root.scrollHeight
+    await frames()
+    // Scroll again: the first jump placed the items, so the true end is further down.
+    first.root.scrollTop = first.root.scrollHeight
+    await frames()
+    const anchor = first.flow.getAnchor()
+    const top = first.root.scrollTop
+    cleanups.pop()?.()
+    const second = mount({ items, initialAnchor: anchor })
+    await frames()
+    expect(second.flow.getAnchor()?.key).toBe(anchor?.key)
+    expectNear(second.root.scrollTop, top)
+  })
+
   it('starts at the first item when the key is not loaded', async () => {
     const { flow, root } = mount({ initialAnchor: { key: 99_999, offset: 0 } })
     await frames()

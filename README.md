@@ -109,8 +109,9 @@ export function Products({
 
 | Package | Contents |
 | --- | --- |
-| `laneflow` | Core layout engine and DOM runtime; `laneflow/server` for server rendering, `laneflow/debug` for the debug overlay |
+| `laneflow` | Core layout engine and DOM runtime; `laneflow/element` for the `<lane-flow>` custom element, `laneflow/server` for server rendering, `laneflow/debug` for the debug overlay |
 | `laneflow-react` | React binding |
+| `laneflow-vue` | Vue binding |
 
 ## Contributing
 

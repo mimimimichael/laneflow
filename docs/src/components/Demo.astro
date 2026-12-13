@@ -1,4 +1,8 @@
 ---
+// Imported here, not in the script: CSS from a client script can end up in a
+// chunk that only another page's island links.
+import 'laneflow-example-vanilla/demo.css'
+
 /**
  * A live laneflow demo, built from the vanilla example. Plain JavaScript,
  * no framework.
@@ -37,7 +41,6 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
 </laneflow-demo>
 
 <script>
-  import 'laneflow-example-vanilla/demo.css'
   import { createPauseButton } from 'laneflow'
   import { attachDebugOverlay } from 'laneflow/debug'
   import { createDemo, createSignage } from 'laneflow-example-vanilla/demo'
