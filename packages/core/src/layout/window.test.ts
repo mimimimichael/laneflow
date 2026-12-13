@@ -97,7 +97,8 @@ describe('windowed queries', () => {
     median(100_000)
     const small = median(1_000)
     const large = median(100_000)
-    // Lane lookups are logarithmic in the placed range; allow noise, forbid linear growth.
-    expect(large / small).toBeLessThan(1.5)
+    // Lane lookups are logarithmic in the placed range. Linear growth would be ~100x here,
+    // so a generous bound keeps shared CI runners from flaking while still catching it.
+    expect(large / small).toBeLessThan(4)
   })
 })
