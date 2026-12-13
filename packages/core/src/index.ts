@@ -25,3 +25,5 @@ export type {
   WheelMode,
 } from './runtime/flow.ts'
 export { createLaneFlow } from './runtime/flow.ts'
+export type { PauseButtonOptions } from './runtime/pause.ts'
+export { createPauseButton } from './runtime/pause.ts'

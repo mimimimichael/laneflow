@@ -46,10 +46,10 @@ Each numbered group is delivered as one pull request.
 
 ## 6. Accessibility
 
-- [ ] 6.1 Implement feed semantics with busy state, item-order DOM, keyboard focus handling and hiding loop repetitions from assistive technology; verify `accessibility` scenarios pass with keyboard browser tests
-- [ ] 6.2 Implement the optional pause control and expose pause state for custom controls; verify the WCAG 2.2.2 scenario passes
-- [ ] 6.3 Run axe against every docs example in Playwright; verify zero violations
-- [ ] 6.4 Document accessibility guarantees and what applications must do themselves; verify the page builds
+- [x] 6.1 Implement feed semantics with busy state, item-order DOM, keyboard focus handling and hiding loop repetitions from assistive technology; verify `accessibility` scenarios pass with keyboard browser tests
+- [x] 6.2 Implement the optional pause control and expose pause state for custom controls; verify the WCAG 2.2.2 scenario passes
+- [x] 6.3 Run axe against every docs example in Playwright; verify zero violations
+- [x] 6.4 Document accessibility guarantees and what applications must do themselves; verify the page builds
 
 ## 7. Impressions, scroll-to and debug overlay
 

@@ -18,9 +18,7 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
   </div>
   {
     kind === 'signage' ? (
-      <button type="button" class="lf-toggle" aria-pressed="false">
-        Pause motion
-      </button>
+      <div class="lf-controls" />
     ) : (
       <p class="lf-status" aria-live="polite" />
     )
@@ -29,6 +27,7 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
 
 <script>
   import 'laneflow-example-vanilla/demo.css'
+  import { createPauseButton } from 'laneflow'
   import { createDemo, createSignage } from 'laneflow-example-vanilla/demo'
 
   class LaneflowDemo extends HTMLElement {
@@ -36,14 +35,9 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
       const flow = this.querySelector<HTMLElement>('.flow')
       if (!flow) return
       if (this.dataset.kind === 'signage') {
-        const signage = createSignage(flow)
-        const toggle = this.querySelector<HTMLButtonElement>('.lf-toggle')
-        toggle?.addEventListener('click', () => {
-          if (signage.paused) signage.resume()
-          else signage.pause()
-          toggle.setAttribute('aria-pressed', String(signage.paused))
-          toggle.textContent = signage.paused ? 'Resume motion' : 'Pause motion'
-        })
+        const button = createPauseButton(createSignage(flow))
+        button.className = 'lf-toggle'
+        this.querySelector('.lf-controls')?.append(button)
         return
       }
       const status = this.querySelector<HTMLElement>('.lf-status')
@@ -74,10 +68,10 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
     background: #16161d;
   }
   .lf-status,
-  .lf-toggle {
+  .lf-controls {
     margin-top: 0.5rem;
   }
-  .lf-toggle {
+  .lf-controls :global(.lf-toggle) {
     font: inherit;
     padding: 0.4rem 0.9rem;
     border-radius: 999px;

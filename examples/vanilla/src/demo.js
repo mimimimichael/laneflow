@@ -41,6 +41,7 @@ export function createDemo(element, { direction = 'vertical', onStatus = () => {
   const horizontal = direction === 'horizontal'
 
   const flow = createLaneFlow(element, {
+    label: 'Products',
     items,
     getKey: (product) => product.id,
     getAspectRatio: (product) => product.ratio,
@@ -84,6 +85,7 @@ export function createDemo(element, { direction = 'vertical', onStatus = () => {
  */
 export function createSignage(element, { idle = 3000 } = {}) {
   return createLaneFlow(element, {
+    label: 'Products on screen',
     items: fetchPage(0).concat(fetchPage(PAGE)),
     getKey: (product) => product.id,
     getAspectRatio: (product) => product.ratio,
