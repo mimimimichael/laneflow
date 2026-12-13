@@ -21,6 +21,12 @@ export type Placement = 'balanced' | 'round-robin'
  */
 export type Lanes = number | Readonly<Record<number, number>>
 
+/** What `getExtra` receives besides the item. */
+export interface ExtraContext {
+  /** Root font size in pixels, so extras can be written in rem. */
+  rem: number
+}
+
 /** A warning about invalid input, emitted in development builds. */
 export interface LayoutWarning {
   code:
@@ -30,6 +36,8 @@ export interface LayoutWarning {
     | 'unsupported-scroller'
     | 'hydration-mismatch'
     | 'loop-not-exhausted'
+    | 'no-pause-control'
+    | 'pause-control-after-feed'
   message: string
   key?: Key
   index?: number
@@ -44,7 +52,12 @@ export interface LayoutOptions<T> {
    * Returns fixed pixels added along the lane that do not scale with the
    * lane size, e.g. for a caption or price. Defaults to 0.
    */
-  getExtra?: ((item: T, index: number) => number) | undefined
+  getExtra?: ((item: T, index: number, context: ExtraContext) => number) | undefined
+  /**
+   * Root font size in pixels, passed to `getExtra`. Defaults to 16; the
+   * runtime measures it and updates it when the user changes text size.
+   */
+  rem?: number | undefined
   /** Lane count or breakpoints. Defaults to 1 lane. */
   lanes?: Lanes | undefined
   /** Spacing between lanes and between items in a lane, in pixels. Defaults to 16. */

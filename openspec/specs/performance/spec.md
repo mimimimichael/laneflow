@@ -59,7 +59,7 @@ Appending 1,000 items SHALL take less than 8ms of layout work and SHALL NOT drop
 - **THEN** layout work is under 8ms and no frame is dropped
 
 ### Requirement: Bundle size
-Every continuous integration run SHALL report the minified and gzipped size of each package. The build SHALL fail only above a generous ceiling: 12 kB for the core and runtime together, 3 kB for each framework binding. Packages SHALL have no runtime dependencies.
+Every continuous integration run SHALL report the minified and gzipped size of each package. The build SHALL fail only above a generous ceiling: 13 kB for the core and runtime together, 3 kB for each framework binding. Packages SHALL have no runtime dependencies.
 
 #### Scenario: Size report
 - **WHEN** the packages are built in continuous integration

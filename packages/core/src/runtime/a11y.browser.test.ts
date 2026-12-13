@@ -244,11 +244,11 @@ describe('accessibility', () => {
     document.body.append(button)
     cleanups.push(() => button.remove())
     expect(button.textContent).toBe('Pause motion')
-    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
     button.click()
     expect(flow.paused).toBe(true)
     expect(button.textContent).toBe('Resume motion')
-    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
     await frames()
     const top = articles(root)[0]?.getBoundingClientRect().top
     await wait(400)

@@ -82,6 +82,17 @@ function firstVisible(root: HTMLElement, viewTop: number): number {
   return Number(best?.dataset.key)
 }
 
+/**
+ * Every rendered cell touches the view, except up to five read-ahead items
+ * after it, kept for screen reader browse mode.
+ */
+function expectInView(cells: HTMLElement[], top: number, bottom: number): void {
+  const after = cells.filter((el) => el.getBoundingClientRect().top >= bottom)
+  const before = cells.filter((el) => el.getBoundingClientRect().bottom <= top)
+  expect(before).toEqual([])
+  expect(after.length).toBeLessThanOrEqual(5)
+}
+
 describe('self scroller', () => {
   it('renders only items near the viewport for 100,000 items', async () => {
     const { root } = mount(host(), { items: products(100_000) })
@@ -92,11 +103,7 @@ describe('self scroller', () => {
     // 4 lanes, 600px view, items at least ~120px tall: a few dozen at most.
     expect(rendered.length).toBeLessThan(60)
     const view = root.getBoundingClientRect()
-    for (const el of rendered) {
-      const r = el.getBoundingClientRect()
-      expect(r.bottom).toBeGreaterThan(view.top)
-      expect(r.top).toBeLessThan(view.bottom)
-    }
+    expectInView(rendered, view.top, view.bottom)
   })
 
   it('moves every lane by the same amount when the user scrolls', async () => {
@@ -366,11 +373,7 @@ describe('window scroller', () => {
     expect(header.getBoundingClientRect().bottom).toBeLessThan(0)
     const rendered = cellsOf(root)
     expect(rendered.length).toBeGreaterThan(4)
-    for (const el of rendered) {
-      const r = el.getBoundingClientRect()
-      expect(r.bottom).toBeGreaterThan(0)
-      expect(r.top).toBeLessThan(innerHeight)
-    }
+    expectInView(rendered, 0, innerHeight)
   })
 
   it('moves every lane by the same amount when the page scrolls', async () => {
@@ -403,11 +406,7 @@ describe('window scroller', () => {
     const rendered = cellsOf(root)
     const covered = rendered.some((el) => el.getBoundingClientRect().top <= 1)
     expect(covered).toBe(true)
-    for (const el of rendered) {
-      const r = el.getBoundingClientRect()
-      expect(r.bottom).toBeGreaterThan(0)
-      expect(r.top).toBeLessThan(innerHeight)
-    }
+    expectInView(rendered, 0, innerHeight)
   })
 
   it('keeps the first visible item in place when the lane count changes', async () => {

@@ -1,4 +1,4 @@
-import type { LaneFlow } from './flow.ts'
+import { type LaneFlow, pauseControls } from './flow.ts'
 
 export interface PauseButtonOptions {
   /** Text while drift runs. Default "Pause motion". */
@@ -10,8 +10,10 @@ export interface PauseButtonOptions {
 /**
  * Creates a ready-made button that pauses and resumes a flow's drift, as
  * WCAG 2.2.2 requires for motion that lasts longer than five seconds. Place
- * it anywhere; style it like any button. It reflects `flow.paused` when
- * clicked, and `sync()` updates it after the app called `pause` or `resume`.
+ * it before the flow in document order, so keyboard and screen reader users
+ * reach it before the moving content; style it like any button. Its label
+ * says what it does next. It reflects `flow.paused` when clicked, and
+ * `sync()` updates it after the app called `pause` or `resume`.
  */
 export function createPauseButton<T>(
   flow: LaneFlow<T>,
@@ -20,10 +22,14 @@ export function createPauseButton<T>(
   const button = Object.assign(document.createElement('button'), {
     type: 'button',
     sync() {
+      // A changing label, not aria-pressed: a toggle button keeps one label.
       button.textContent = flow.paused ? resumeLabel : pauseLabel
-      button.setAttribute('aria-pressed', String(flow.paused))
     },
   })
+  // WCAG 2.5.8 target size; an app stylesheet can make it larger.
+  button.style.minWidth = '24px'
+  button.style.minHeight = '24px'
+  pauseControls.set(flow, button)
   button.addEventListener('click', () => {
     if (flow.paused) flow.resume()
     else flow.pause()

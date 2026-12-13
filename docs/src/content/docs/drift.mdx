@@ -57,7 +57,12 @@ flow.resume() // eases back in
 flow.paused // true while paused with pause()
 ```
 
-Use this for your own pause control. Motion that runs longer than five seconds must be pausable by the user (WCAG 2.2.2), so put one on any page where drift runs while people read.
+Use this for your own pause control, or use the ready-made `createPauseButton` (see [Accessibility](../accessibility/)). Motion that runs longer than five seconds must be pausable by the user (WCAG 2.2.2), so put one before the flow on any page where drift runs while people read. In development, laneflow warns when drift moves without one; tell it about your own control, or about a screen nobody touches:
+
+```js
+drift: { pauseControl: 'custom' } // your own button calls flow.pause() and flow.resume()
+drift: { pauseControl: 'none' } // unattended signage: nobody to pause it
+```
 
 ## Reduced motion
 

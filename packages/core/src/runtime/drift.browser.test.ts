@@ -80,6 +80,8 @@ function covered(root: HTMLElement, lanes: number, gap: number): boolean {
   for (let lane = 0; lane < lanes; lane++) {
     const spans = [...root.querySelectorAll<HTMLElement>(`[data-lane="${lane}"]`)]
       .map((el) => el.getBoundingClientRect())
+      // Read-ahead cells for screen readers may sit apart from the view.
+      .filter((r) => r.bottom > view.top && r.top < view.bottom)
       .sort((a, b) => a.top - b.top)
     let reach = view.top
     for (const r of spans) {
@@ -254,12 +256,13 @@ describe('drift', () => {
     const view = root.getBoundingClientRect()
     const cells = [...root.querySelectorAll<HTMLElement>('[data-slot]')]
     expect(cells.length).toBeGreaterThan(3)
-    // With no overscan, every mounted cell touches the view, per lane.
-    for (const el of cells) {
+    // With no overscan, every mounted cell touches the view, per lane,
+    // except the five read-ahead items for screen readers.
+    const outside = cells.filter((el) => {
       const r = el.getBoundingClientRect()
-      expect(r.bottom).toBeGreaterThan(view.top - 10)
-      expect(r.top).toBeLessThan(view.bottom + 10)
-    }
+      return r.bottom <= view.top - 10 || r.top >= view.bottom + 10
+    })
+    expect(outside.length).toBeLessThanOrEqual(5)
     expect(covered(root, 3, 10)).toBe(true)
   })
 
