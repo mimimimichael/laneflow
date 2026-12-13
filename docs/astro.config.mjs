@@ -8,6 +8,8 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'laneflow',
+      // Wrap long code lines: a horizontally scrolling code block is not reachable by keyboard.
+      expressiveCode: { defaultProps: { wrap: true } },
       description: 'Endless, drifting, virtualized lanes for storefronts and screens.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
