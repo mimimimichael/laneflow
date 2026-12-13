@@ -15,3 +15,11 @@ export type {
   LayoutOptions,
   LayoutWarning,
 } from './layout/types.ts'
+export type {
+  CellInfo,
+  LaneFlow,
+  LaneFlowOptions,
+  ScrollSource,
+  WheelMode,
+} from './runtime/flow.ts'
+export { createLaneFlow } from './runtime/flow.ts'

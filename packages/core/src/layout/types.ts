@@ -15,7 +15,7 @@ export type Lanes = number | Readonly<Record<number, number>>
 
 /** A warning about invalid input, emitted in development builds. */
 export interface LayoutWarning {
-  code: 'invalid-aspect-ratio' | 'invalid-extra' | 'invalid-lane-count'
+  code: 'invalid-aspect-ratio' | 'invalid-extra' | 'invalid-lane-count' | 'unsupported-scroller'
   message: string
   key?: Key
   index?: number

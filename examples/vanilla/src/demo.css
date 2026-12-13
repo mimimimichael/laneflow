@@ -1,0 +1,46 @@
+.lf-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  font:
+    14px / 1.3 system-ui,
+    sans-serif;
+  color: #1b1b1f;
+}
+.lf-image {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
+}
+.lf-caption {
+  height: 56px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lf-price {
+  color: #5b5b66;
+}
+.lf-status {
+  font:
+    13px system-ui,
+    sans-serif;
+  color: #5b5b66;
+}
+.lf-overlay {
+  position: relative;
+}
+.lf-overlay .lf-caption {
+  position: absolute;
+  inset: auto 0 0;
+  background: rgb(255 255 255 / 0.85);
+}
