@@ -19,6 +19,13 @@
     "gzip": true
   },
   {
+    "name": "laneflow/element (element only, unminified)",
+    "path": "packages/core/dist/element.js",
+    "limit": "3.5 kB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
     "name": "laneflow-react (binding only)",
     "path": "packages/react/dist/index.js",
     "ignore": ["laneflow", "react", "react-dom"],

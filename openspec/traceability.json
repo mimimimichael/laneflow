@@ -180,7 +180,8 @@
       "e2e/docs.spec.ts :: renders a virtualized flow with plain JavaScript"
     ],
     "Adding a new binding": [
-      "scripts/bindings.test.ts :: bindings use only the public entry points of laneflow"
+      "scripts/bindings.test.ts :: bindings use only the public entry points of laneflow",
+      "scripts/bindings.test.ts :: the custom element inside laneflow uses only its public root entry"
     ],
     "Supported React versions": [
       "packages/react/src/LaneFlow.browser.test.tsx :: runs against the React major of this project"
@@ -201,6 +202,42 @@
     ],
     "Framework removes its own server markup": [
       "packages/core/src/runtime/flow.browser.test.ts :: leaves server content alone and renders into its own content element"
+    ],
+    "Explicit registration": [
+      "packages/core/src/element/element.browser.test.ts :: registers nothing on import, then once per name"
+    ],
+    "Element renders a flow": [
+      "packages/core/src/element/element.browser.test.ts :: renders the same cells at the same positions as createLaneFlow"
+    ],
+    "Properties set before upgrade": [
+      "packages/core/src/element/element.browser.test.ts :: uses properties set before the element was upgraded"
+    ],
+    "Attributes configure scalar options": [
+      "packages/core/src/element/element.browser.test.ts :: reads scalar options from attributes and applies changes without a restart"
+    ],
+    "Batched updates without restart": [
+      "packages/core/src/element/element.browser.test.ts :: batches changes into one update and keeps its cells when identities change"
+    ],
+    "Load requests as events": [
+      "packages/core/src/element/element.browser.test.ts :: fires laneflow-end-reached and waits for the promise handed to waitUntil",
+      "packages/core/src/element/element.browser.test.ts :: requests nothing while nobody listens for the end"
+    ],
+    "Impressions and warnings as events": [
+      "packages/core/src/element/element.browser.test.ts :: fires laneflow-impression and laneflow-warning; a cancelled warning stays out of the console"
+    ],
+    "Imperative handle on the element": [
+      "packages/core/src/element/element.browser.test.ts :: acts on the flow through pause, resume, scrollToItem and getAnchor",
+      "packages/core/src/element/element.browser.test.ts :: counts a pause button made for the element as the flow pause control"
+    ],
+    "Removal and reconnection": [
+      "packages/core/src/element/element.browser.test.ts :: destroys the flow when removed and comes back at the reading position"
+    ],
+    "Light DOM": [
+      "packages/core/src/element/element.browser.test.ts :: renders cells into the light DOM, styled by page CSS"
+    ],
+    "Server-rendered element": [
+      "packages/core/src/element/element.browser.test.ts :: takes over server cells without moving them",
+      "packages/core/src/server/server.test.ts :: renders the root as a custom element when given a tag name"
     ]
   },
   "impressions": {

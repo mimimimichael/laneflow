@@ -24,6 +24,10 @@
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
     },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -1,4 +1,11 @@
-import { type LaneFlow, pauseControls } from './flow.ts'
+import { pauseControls } from './flow.ts'
+
+/** Anything whose drift can be paused: a flow, or an element that wraps one. */
+export interface Pausable {
+  pause(): void
+  resume(): void
+  readonly paused: boolean
+}
 
 export interface PauseButtonOptions {
   /** Text while drift runs. Default "Pause motion". */
@@ -15,8 +22,8 @@ export interface PauseButtonOptions {
  * says what it does next. It reflects `flow.paused` when clicked, and
  * `sync()` updates it after the app called `pause` or `resume`.
  */
-export function createPauseButton<T>(
-  flow: LaneFlow<T>,
+export function createPauseButton(
+  flow: Pausable,
   { pauseLabel = 'Pause motion', resumeLabel = 'Resume motion' }: PauseButtonOptions = {},
 ): HTMLButtonElement & { sync(): void } {
   const button = Object.assign(document.createElement('button'), {

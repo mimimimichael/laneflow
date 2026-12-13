@@ -31,3 +31,17 @@ it('bindings use only the public entry points of laneflow', () => {
   }
   expect(checked).toBeGreaterThan(0)
 })
+
+it('the custom element inside laneflow uses only its public root entry', () => {
+  const dir = join(root, 'packages/core/src/element')
+  let checked = 0
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue
+    const source = readFileSync(join(dir, file), 'utf8')
+    for (const [, specifier] of source.matchAll(/from\s+'([^']+)'/g)) {
+      expect(specifier, `${file} imports ${specifier}`).toBe('../index.ts')
+      checked++
+    }
+  }
+  expect(checked).toBeGreaterThan(0)
+})

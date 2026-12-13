@@ -53,7 +53,7 @@ export interface Announcements {
   failed?: string | undefined
 }
 
-/** Flows that have a ready-made pause button, set by `createPauseButton`. */
+/** Flows, or their root elements, that have a ready-made pause button, set by `createPauseButton`. */
 export const pauseControls: WeakMap<object, HTMLElement> = new WeakMap()
 
 /** What `onEndReached` receives. */
@@ -625,7 +625,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (time - movingSince < 5000) return
     pauseChecked = true
     if ((driftOptions()?.pauseControl ?? 'auto') !== 'auto') return
-    const button = pauseControls.get(api)
+    const button = pauseControls.get(api) ?? pauseControls.get(root)
     if (!button) {
       warn(
         'no-pause-control',

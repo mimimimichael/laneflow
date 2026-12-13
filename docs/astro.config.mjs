@@ -31,7 +31,10 @@ export default defineConfig({
         },
         {
           label: 'Frameworks',
-          items: [{ label: 'React', slug: 'react' }],
+          items: [
+            { label: 'React', slug: 'react' },
+            { label: 'Web Component', slug: 'web-component' },
+          ],
         },
         {
           label: 'Guides',
