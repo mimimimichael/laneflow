@@ -181,6 +181,23 @@ describe('accessibility', () => {
     expect(feed(root).getAttribute('aria-busy')).toBe('false')
   })
 
+  it('marks an empty feed busy until its first items arrive', async () => {
+    let finish = (): void => {}
+    const { root, flow } = mount({
+      items: [],
+      onEndReached: () => new Promise<void>((resolve) => (finish = resolve)),
+    })
+    expect(feed(root).getAttribute('aria-busy')).toBe('true')
+    await frames()
+    // Settling before the new items arrive keeps the empty feed busy.
+    finish()
+    await frames()
+    expect(feed(root).getAttribute('aria-busy')).toBe('true')
+    flow.update({ items: products(6), exhausted: true })
+    await frames()
+    expect(feed(root).getAttribute('aria-busy')).toBe('false')
+  })
+
   it('pauses drift for good with the ready-made pause button', async () => {
     const { root, flow } = mount({ drift: { speed: 300, idle: 100, easing: 1 } })
     const button = createPauseButton(flow)

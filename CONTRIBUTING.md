@@ -42,7 +42,7 @@ CI runs all of these on every pull request.
 
 ## Tests
 
-- Every scenario in the specs (`openspec/changes/*/specs`) maps to at least one test. `pnpm test` checks that every scenario is referenced.
+- Every scenario in the specs (`openspec/specs`, and the deltas of open changes) maps to at least one test in `openspec/traceability.json`. `pnpm test` checks that every scenario is mapped and every mapped test exists.
 - The layout engine has property-based tests (fast-check); prefer an invariant over a single example where you can.
 - Runtime and binding tests run in real browsers, never in jsdom: layout, scrolling and motion cannot be faked.
 - A failing test is fixed, never skipped. A flaky test has a cause; find it.
@@ -50,7 +50,7 @@ CI runs all of these on every pull request.
 
 ## Design decisions with OpenSpec
 
-laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.
+laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). `openspec/specs` describes what laneflow does today; finished changes, with their design decisions, are in `openspec/changes/archive` (the rewrite is `2026-12-13-define-v1-foundation`). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.
 
 A change in behavior starts with the spec: propose it, agree on it, then implement it. Validate with `openspec validate <change> --strict`. Specs, code, comments, commits and docs are written in English.
 

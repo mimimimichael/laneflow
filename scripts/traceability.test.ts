@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * Every scenario in the specs maps to at least one test (design decision
- * D14). openspec/traceability.json holds the mapping; this test keeps it
+ * D14 of the archived v1 change). openspec/traceability.json holds the mapping; this test keeps it
  * complete and checks that every referenced test exists. CI runs all
  * referenced tests, so a mapped scenario is a passing scenario.
  */
@@ -16,12 +16,14 @@ const map = JSON.parse(readFileSync(join(root, 'openspec/traceability.json'), 'u
 const scripts = Object.keys(
   (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts: object }).scripts,
 )
-const tasks = readFileSync(join(root, 'openspec/changes/define-v1-foundation/tasks.md'), 'utf8')
 
-/** Spec folders: the active change's deltas and, once archived, the main specs. */
+/** Spec folders: the main specs and the spec deltas of every active change. */
+const changes = join(root, 'openspec/changes')
 const specDirs = [
-  join(root, 'openspec/changes/define-v1-foundation/specs'),
   join(root, 'openspec/specs'),
+  ...readdirSync(changes)
+    .filter((name) => name !== 'archive')
+    .map((name) => join(changes, name, 'specs')),
 ].filter(existsSync)
 
 const scenarios = new Map<string, Set<string>>()
@@ -46,15 +48,10 @@ describe('traceability', () => {
     for (const name of names) {
       it(`${capability}: "${name}" is mapped to a test`, () => {
         const references = map[capability]?.[name] ?? []
-        expect(references.filter((ref) => !ref.startsWith('manual:')).length).toBeGreaterThan(0)
+        expect(references.length).toBeGreaterThan(0)
         for (const ref of references) {
           if (ref.startsWith('ci:')) {
             expect(scripts).toContain(ref.slice(3))
-          } else if (ref.startsWith('manual:')) {
-            expect(tasks).toContain(`- [`)
-            expect(tasks).toMatch(
-              new RegExp(`^- \\[[ x]\\] ${ref.slice(7).replace('.', '\\.')} `, 'm'),
-            )
           } else {
             const [path, title] = ref.split(' :: ') as [string, string]
             expect(existsSync(join(root, path)), `${path} exists`).toBe(true)
