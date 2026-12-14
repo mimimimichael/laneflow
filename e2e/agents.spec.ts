@@ -22,7 +22,9 @@ test.describe('docs for agents', () => {
     expect(markdown.startsWith('# Drift\n')).toBe(true)
     expect(markdown).toContain('## Turning it on')
     expect(markdown).toContain('```tsx\n<LaneFlow')
-    expect(markdown).not.toContain('<script')
+    // Code blocks may show <script>, as in Vue examples; the prose may not.
+    const prose = markdown.replace(/```[\s\S]*?```/g, '')
+    expect(prose).not.toContain('<script')
     expect(markdown).not.toContain('Signage flow with lanes drifting')
     expect(markdown).not.toContain('Skip to content')
   })

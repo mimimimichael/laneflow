@@ -115,6 +115,7 @@ With `loop: true`, the items repeat seamlessly in both directions once `exhauste
 - **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
 - **Pause control.** Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2). `createPauseButton(flow)` makes a button that pauses and resumes; put it before the flow. With your own control, call `flow.pause()`, `flow.resume()` and read `flow.paused`, and set `drift.pauseControl: 'custom'`; on a screen nobody touches, set `'none'`. Without either, laneflow warns in development.
 - **Reduced motion.** When the system asks for reduced motion, drift stays off, unless you set `reducedMotion: 'ignore'` for an installation where motion is essential.
+- **Following music.** `speed: bpmToSpeed(bpm, pixelsPerBeat)` from `laneflow` sets the speed from a tempo. Call `flow.update({ drift: … })` with a new speed whenever the tempo changes: the lanes keep their place and move on at the new speed. See [Following music](../../drift/#following-music).
 - **Placement.** Lanes with different speeds are filled round-robin, so they can drift apart forever while memory stays flat.
 
 Drift runs on the browser's compositor by default, so the main thread stays nearly idle. See [Drift](../../drift/) for how it works.

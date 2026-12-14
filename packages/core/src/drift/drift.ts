@@ -39,7 +39,11 @@ export interface DriftOptions {
 export type DriftHold = 'hover' | 'focus' | 'pointer'
 
 export interface Drift {
-  /** Applies options; `reduced` is the system's reduced-motion preference. */
+  /**
+   * Applies options; `reduced` is the system's reduced-motion preference.
+   * A running motion continues from the current offsets at the new speeds,
+   * instead of applying them since the last rest.
+   */
   configure(options: DriftOptions | undefined, laneCount: number, reduced: boolean): void
   /** A user interaction: stops drift at once, restarts the idle delay and refreshes holds. */
   interact(now: number): void
@@ -84,6 +88,16 @@ export interface Motion {
   restUntil: number
   easing: number
   speeds: readonly number[]
+}
+
+/**
+ * Drift speed in pixels per second that covers `distancePerBeat` pixels per
+ * beat at `bpm` beats per minute, for drift that follows music. Invalid input
+ * gives `0`; the direction comes from `drift.lanes`.
+ */
+export function bpmToSpeed(bpm: number, distancePerBeat: number): number {
+  const valid = (value: number): boolean => Number.isFinite(value) && value >= 0
+  return valid(bpm) && valid(distancePerBeat) ? (bpm / 60) * distancePerBeat : 0
 }
 
 /** Offset of a lane at time `t` along a motion: rest, smoothstep ease-in, then full speed. */
@@ -149,6 +163,14 @@ export function createDrift(): Drift {
         next !== undefined &&
         speeds.some((s) => s !== 0) &&
         (!reduced || next.reducedMotion === 'ignore')
+      if (!Number.isNaN(restUntil) && !Number.isNaN(last)) {
+        // The offsets hold for the time of the last frame or sync. Choose
+        // anchors so the motion with the new speeds and easing passes through
+        // them then, keeping the ease-in phase.
+        const easing = Math.max(finite(next?.easing, 1200), 1)
+        const covered = -offsetAt({ anchor: [0], restUntil, easing, speeds: [1] }, 0, last)
+        anchor = offsets.map((offset, lane) => offset + (speeds[lane] as number) * covered)
+      }
     },
     interact(now) {
       for (const reason of holds.keys()) holds.set(reason, now)

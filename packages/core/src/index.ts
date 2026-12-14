@@ -5,6 +5,7 @@
  */
 
 export type { DriftOptions } from './drift/drift.ts'
+export { bpmToSpeed } from './drift/drift.ts'
 export type { Impression, ImpressionOptions } from './impressions/impressions.ts'
 export { resolveLaneCount } from './layout/lanes.ts'
 export type { Layout, LayoutResult } from './layout/layout.ts'

@@ -170,6 +170,19 @@
     ],
     "End of content without looping": [
       "packages/core/src/runtime/drift.browser.test.ts :: stops at the end of content without looping"
+    ],
+    "Faster tempo while drifting": [
+      "packages/core/src/drift/drift.test.ts :: continue from where the lanes are, at the new speed",
+      "packages/core/src/runtime/drift.browser.test.ts :: changes speed while drifting without a jump"
+    ],
+    "Change during the ease-in": [
+      "packages/core/src/drift/drift.test.ts :: keep the ease-in phase when the change comes while easing in"
+    ],
+    "Converting a tempo": [
+      "packages/core/src/drift/drift.test.ts :: converts a tempo to a speed"
+    ],
+    "Invalid tempo": [
+      "packages/core/src/drift/drift.test.ts :: converts a tempo to a speed"
     ]
   },
   "framework-bindings": {

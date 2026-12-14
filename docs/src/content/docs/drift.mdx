@@ -3,7 +3,11 @@ title: Drift
 description: Let lanes move on their own, also in opposite directions, for storefront windows and unattended screens.
 ---
 
-import { TabItem, Tabs } from '@astrojs/starlight/components'
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import elementTempo from '../../snippets/element/tempo.ts?raw'
+import jsTempo from '../../snippets/js/tempo.ts?raw'
+import reactTempo from '../../snippets/react/tempo.tsx?raw'
+import vueTempo from '../../snippets/vue/TempoScreen.vue?raw'
 import Demo from '../../components/Demo.astro'
 
 Drift lets lanes move on their own, without user input. Each lane has its own speed and direction, so neighboring lanes can run against each other.
@@ -148,6 +152,29 @@ Use this for your own pause control, or use the ready-made `createPauseButton` (
 drift: { pauseControl: 'custom' } // your own button calls flow.pause() and flow.resume()
 drift: { pauseControl: 'none' } // unattended signage: nobody to pause it
 ```
+
+## Following music
+
+Drift can follow the tempo of music: decide how far the lanes move per beat, and `bpmToSpeed(bpm, distancePerBeat)` from `laneflow` turns beats per minute into a speed in pixels per second. At 120 BPM and 300 pixels per beat, that is 600 px/s.
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+    <Code code={jsTempo} lang="ts" title="music-screen.ts" />
+  </TabItem>
+  <TabItem label="React">
+    <Code code={reactTempo} lang="tsx" title="MusicScreen.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vueTempo} lang="vue" title="TempoScreen.vue" />
+  </TabItem>
+  <TabItem label="Web Component">
+    <Code code={elementTempo} lang="ts" title="music-screen.ts" />
+  </TabItem>
+</Tabs>
+
+Change the speed whenever the tempo changes, as often as you like: the lanes keep their place and move on at the new speed, also halfway through easing in. Where the tempo comes from is up to your app: a number per track, a tap-tempo button, an audio analysis or a MIDI clock.
+
+This matches the tempo, not the beat itself. Input, pauses and easing in shift the motion against the beat, and items of different sizes cannot pass by one per beat. For a shop window or a lobby screen, matching the tempo is what makes the motion feel right.
 
 ## Reduced motion
 

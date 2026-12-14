@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDrift, isUniform } from './drift.ts'
+import { bpmToSpeed, createDrift, isUniform, offsetAt } from './drift.ts'
 
 /** Runs a drift at 60 fps from `from` to `to` ms. */
 function run(drift: ReturnType<typeof createDrift>, from: number, to: number): void {
@@ -187,5 +187,64 @@ describe('drift', () => {
     expect(isUniform(undefined)).toBe(true)
     expect(isUniform({ lanes: [2, 2] })).toBe(true)
     expect(isUniform({ lanes: [1, -1] })).toBe(false)
+  })
+
+  describe('speed changes while drifting', () => {
+    it('continue from where the lanes are, at the new speed', () => {
+      const drift = createDrift()
+      drift.configure({ speed: 100, lanes: [1, -1], easing: 1 }, 2, false)
+      drift.restart(0)
+      drift.sync(10_000)
+      const before = [drift.offset(0), drift.offset(1)]
+      drift.configure({ speed: 200, lanes: [1, -1], easing: 1 }, 2, false)
+      const m = drift.motion()
+      if (!m) throw new Error('no motion')
+      // At the moment of the change, nothing jumps.
+      expect(offsetAt(m, 0, 10_000)).toBeCloseTo(before[0] as number, 6)
+      expect(offsetAt(m, 1, 10_000)).toBeCloseTo(before[1] as number, 6)
+      // One second later, each lane moved 200 px in its direction.
+      expect(offsetAt(m, 0, 11_000) - (before[0] as number)).toBeCloseTo(-200, 6)
+      expect(offsetAt(m, 1, 11_000) - (before[1] as number)).toBeCloseTo(200, 6)
+    })
+
+    it('keep the ease-in phase when the change comes while easing in', () => {
+      const drift = createDrift()
+      drift.configure({ speed: 100, easing: 1000 }, 1, false)
+      drift.restart(0)
+      drift.sync(400)
+      const before = drift.offset(0)
+      drift.configure({ speed: 200, easing: 1000 }, 1, false)
+      const m = drift.motion()
+      if (!m) throw new Error('no motion')
+      expect(offsetAt(m, 0, 400)).toBeCloseTo(before, 6)
+      // Still easing: slower than full speed right after the change, full speed later.
+      const step = (t: number): number => offsetAt(m, 0, t) - offsetAt(m, 0, t + 10)
+      expect(step(400) / 0.01).toBeLessThan(200)
+      expect(step(2000) / 0.01).toBeCloseTo(200, 6)
+    })
+
+    it('apply the same way in the frame engine', () => {
+      const drift = createDrift()
+      drift.configure({ speed: 100, easing: 1 }, 1, false)
+      run(drift, 0, 2000)
+      const before = drift.offset(0)
+      drift.configure({ speed: 300, easing: 1 }, 1, false)
+      run(drift, 2000, 3000)
+      expect(drift.offset(0) - before).toBeCloseTo(-300, 3)
+    })
+  })
+
+  it('converts a tempo to a speed', () => {
+    expect(bpmToSpeed(120, 300)).toBe(600)
+    expect(bpmToSpeed(60, 250)).toBe(250)
+    expect(bpmToSpeed(0, 300)).toBe(0)
+    for (const [bpm, distance] of [
+      [-120, 300],
+      [120, -1],
+      [Number.NaN, 300],
+      [120, Number.POSITIVE_INFINITY],
+    ] as const) {
+      expect(bpmToSpeed(bpm, distance)).toBe(0)
+    }
   })
 })
