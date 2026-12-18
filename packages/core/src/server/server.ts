@@ -75,14 +75,22 @@ export function renderServerLayout<T>(
 ): ServerLayout<T> {
   // Restricted to characters that are safe in attributes and CSS selectors.
   const id = (options.id ?? 'lf').replace(/[^\w-]/g, '_')
-  const count = Math.max(0, Math.min(Math.floor(options.count ?? 24), items.length))
+  // Missing (`null` or `undefined`) entries take no slot; `index` stays the caller's.
+  const present: { item: T; index: number }[] = []
+  const wanted = Math.max(0, Math.floor(options.count ?? 24))
+  for (let index = 0; index < items.length && present.length < wanted; index++) {
+    const item = items[index]
+    if (item != null) present.push({ item, index })
+  }
+  const count = present.length
   const vertical = (options.direction ?? 'vertical') === 'vertical'
   const win = options.scroller === 'window' && vertical
   const gap = clampPixels(options.gap ?? DEFAULT_GAP)
   const padding = clampPixels(options.padding ?? 0)
   const drift = options.drift === true ? {} : options.drift === false ? undefined : options.drift
   const placement = options.placement ?? (isUniform(drift) ? 'balanced' : 'round-robin')
-  const first = items.slice(0, count)
+  // The first items with their gaps, so the layout passes the caller's indices to callbacks.
+  const first = items.slice(0, (present.at(-1)?.index ?? -1) + 1)
 
   const root = `[data-laneflow="${id}"]`
   const content = `${root}>[data-laneflow-content]`
@@ -141,7 +149,9 @@ export function renderServerLayout<T>(
     )
   }
 
-  const setSize = options.exhausted ? String(items.length) : '-1'
+  const setSize = options.exhausted
+    ? String(items.reduce((n: number, item) => (item == null ? n : n + 1), 0))
+    : '-1'
   return {
     css: css.join('\n'),
     rootAttributes: { 'data-laneflow': id },
@@ -149,21 +159,21 @@ export function renderServerLayout<T>(
       'data-laneflow-content': '',
       role: 'feed',
       // An empty feed that may still receive items is busy, not empty.
-      'aria-busy': String(first.length === 0 && !options.exhausted),
+      'aria-busy': String(count === 0 && !options.exhausted),
       ...(options.label ? { 'aria-label': options.label } : {}),
     },
-    cells: first.map((item, index) => {
+    cells: present.map(({ item, index }, slot) => {
       const key = options.getKey(item, index)
       return {
         item,
         index,
         key,
         attributes: {
-          'data-laneflow-slot': String(index),
+          'data-laneflow-slot': String(slot),
           // Lets the client check that it takes over the same item.
           'data-laneflow-key': String(key),
           role: 'article',
-          'aria-posinset': String(index + 1),
+          'aria-posinset': String(slot + 1),
           'aria-setsize': setSize,
           tabindex: '0',
           ...labelOf(options, item, index),

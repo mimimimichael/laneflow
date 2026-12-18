@@ -6,6 +6,7 @@ import {
   type Sighting,
 } from '../impressions/impressions.ts'
 import { isDev } from '../layout/env.ts'
+import { POSITION, type WithPosition } from '../layout/holes.ts'
 import { createLayout, type Layout } from '../layout/layout.ts'
 import type { ItemRect, Key, LayoutOptions, LayoutWarning } from '../layout/types.ts'
 import { createWheelHandler, type WheelMode } from './wheel.ts'
@@ -175,6 +176,8 @@ interface Cell<T> {
   hydrating?: boolean
   /** The transform last written, to skip writes that change nothing. */
   transform?: string
+  /** The size last written, as `width,height`. */
+  box?: string
   /** Compositor engine: the running drift animation and the motion it follows. */
   motion?:
     | {
@@ -246,6 +249,14 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     rem: o.rem ?? rem,
   })
   let layout = createLayout<T>(layoutOptions())
+  /** Slot of the item at `index` in the first cycle, or -1 for a missing (`null`) entry. */
+  const slotOfIndex = (index: number): number =>
+    (layout as Layout<T> & WithPosition)[POSITION](index)
+  /** Key of the item at `index`, or `undefined` for a missing entry. */
+  const keyAt = (items: readonly T[], index: number): Key | undefined => {
+    const item = items[index]
+    return item == null ? undefined : o.getKey(item, index)
+  }
   const drift = createDrift()
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let animation = 0
@@ -544,7 +555,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     for (const cell of cells.values()) {
       const { rect } = cell
       const base = mainStart(rect) + shift
-      const cross = v ? rect.x : rect.y
+      const cross = snap(v ? rect.x : rect.y)
       const motion = cell.motion
       // A cell that moved in the layout needs new keyframes too. Animations
       // are renewed halfway through, staggered by slot so that not every
@@ -570,7 +581,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         const main = base + offset
         return {
           offset: (at - start) / HORIZON,
-          transform: `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`,
+          transform: `translate(${v ? cross : main}px,${v ? main : cross}px)`,
         }
       })
       const animation = cell.el.animate(frames, { duration: HORIZON, fill: 'both' })
@@ -824,13 +835,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
    * `undefined` if no item has that key. `hint` is checked first.
    */
   function slotOfKey(key: Key, hint: number, near: number): number | undefined {
-    const n = o.items.length
+    const n = layout.itemCount
     if (n === 0) return undefined
-    const at = ((hint % n) + n) % n
-    let index = at < n && o.getKey(o.items[at] as T, at) === key ? at : -1
-    if (index < 0) index = o.items.findIndex((item, i) => o.getKey(item, i) === key)
-    if (index < 0) return undefined
-    return layout.looping ? index + n * Math.round((near - index) / n) : index
+    let index = keyAt(o.items, hint) === key ? hint : -1
+    if (index < 0) index = o.items.findIndex((_, i) => keyAt(o.items, i) === key)
+    const slot = index < 0 ? -1 : slotOfIndex(index)
+    if (slot < 0) return undefined
+    return layout.looping ? slot + n * Math.round((near - slot) / n) : slot
   }
 
   /** Puts the item with `key` at `offset` from the start of the viewport; false if it is not loaded. */
@@ -968,7 +979,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
           const el = root.ownerDocument.createElement('div')
           el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
           el.setAttribute('role', 'article')
-          el.setAttribute('aria-posinset', String(rect.index + 1))
+          el.setAttribute('aria-posinset', String(rect.slot - rect.cycle * layout.itemCount + 1))
           el.setAttribute('data-laneflow-slot', String(rect.slot))
           el.tabIndex = 0
           slotOf.set(el, rect.slot)
@@ -1030,12 +1041,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     target: { key: Key } | { index: number },
     options: ScrollToItemOptions = {},
   ): boolean {
-    const n = o.items.length
-    let index =
+    const n = layout.itemCount
+    let index = slotOfIndex(
       'index' in target
         ? target.index
-        : o.items.findIndex((item, i) => o.getKey(item, i) === target.key)
-    if (!Number.isInteger(index) || index < 0 || index >= n) return false
+        : o.items.findIndex((_, i) => keyAt(o.items, i) === target.key),
+    )
+    if (index < 0) return false
     // While looping, use the repetition closest to the current view.
     if (layout.looping) {
       let near = index
@@ -1095,27 +1107,52 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
   }
 
-  /** Writes a cell's position, unless it is unchanged: every write invalidates style. */
-  function position(cell: Cell<T>, rect: ItemRect): void {
+  /** Rounds to the device pixel grid, as CSS layout does for boxes. */
+  const snap = (value: number): number => {
+    const ratio = globalThis.devicePixelRatio || 1
+    return Math.round(value * ratio) / ratio
+  }
+  /** Main-axis edges are snapped unless drift moves them, where fractions keep motion smooth. */
+  const still = (): boolean => !drift.enabled || drift.paused
+
+  /**
+   * A cell's box with its edges on device pixels: the start and the end are
+   * snapped, the size is what lies between, so borders and images stay sharp.
+   */
+  function box(rect: ItemRect): { x: number; y: number; width: number; height: number } {
     const v = vertical()
+    const crossStart = v ? rect.x : rect.y
+    const c0 = snap(crossStart)
+    const c1 = snap(crossStart + (v ? rect.width : rect.height))
     const main = domStart(rect)
-    const transform = `translate(${v ? rect.x : main}px,${v ? main : rect.y}px)`
-    if (cell.transform !== transform) {
+    const m0 = still() ? snap(main) : main
+    const m1 = still() ? snap(main + mainSize(rect)) : main + mainSize(rect)
+    return v
+      ? { x: c0, y: m0, width: c1 - c0, height: m1 - m0 }
+      : { x: m0, y: c0, width: m1 - m0, height: c1 - c0 }
+  }
+
+  /** Writes a cell's position and size, unless unchanged: every write invalidates style. */
+  function position(cell: Cell<T>, rect: ItemRect, move = true): void {
+    const b = box(rect)
+    const transform = `translate(${b.x}px,${b.y}px)`
+    if (move && cell.transform !== transform) {
       cell.transform = transform
       cell.el.style.transform = transform
+    }
+    const size = `${b.width},${b.height}`
+    if (cell.box !== size) {
+      cell.box = size
+      cell.el.style.width = `${b.width}px`
+      cell.el.style.height = `${b.height}px`
     }
   }
 
   function place(cell: Cell<T>, rect: ItemRect, item: T): void {
-    const s = cell.el.style
     const prev = cell.rect
     // A running drift animation overrides the position; it is written when the animation stops.
-    if (!cell.motion) position(cell, rect)
+    position(cell, rect, !cell.motion)
     const sized = prev.width !== rect.width || prev.height !== rect.height
-    if (sized) {
-      s.width = `${rect.width}px`
-      s.height = `${rect.height}px`
-    }
     cell.rect = rect
     if (sized || cell.item !== item) {
       cell.item = item
@@ -1181,7 +1218,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       slot === focusing || (cells.get(slot) as Cell<T>).el.contains(active)
     for (const slot of slots)
       if (preferred(slot)) exposed.add((cells.get(slot) as Cell<T>).rect.index)
-    const size = o.exhausted ? String(o.items.length) : '-1'
+    const size = o.exhausted ? String(layout.itemCount) : '-1'
     let prev: Element | null = null
     for (const slot of slots) {
       const cell = cells.get(slot) as Cell<T>
@@ -1209,7 +1246,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
    * may receive items: an empty feed that is not busy has no required articles.
    */
   function busy(): boolean {
-    return pending || (o.items.length === 0 && !o.exhausted && o.onEndReached !== undefined)
+    return pending || (layout.itemCount === 0 && !o.exhausted && o.onEndReached !== undefined)
   }
 
   /** Scrolls a slot into view and renders, so it and its neighbors are mounted. */
@@ -1314,7 +1351,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     if (!dir) return
     const target = slot + dir
-    const n = o.items.length
+    const n = layout.itemCount
     // One pass through the items from where focus entered; then focus leaves the flow.
     const pass = entry ?? { slot, back: false }
     const inCycle = layout.looping
@@ -1329,8 +1366,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   function loadMore(end: number, view: number): void {
     if (!o.onEndReached || o.exhausted || layout.looping) return
-    const count = o.items.length
-    const last = count ? o.getKey(o.items[count - 1] as T, count - 1) : null
+    let count = o.items.length
+    while (count > 0 && o.items[count - 1] == null) count--
+    const last = count ? keyAt(o.items, count - 1) : null
     if (last === requestedFor) return
     const reach = end + view * (o.endThreshold ?? 1)
     if (!layout.complete) layout.query(end, reach)
@@ -1384,7 +1422,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (next.length < prev.length) return false
     if (prev.length === 0) return true
     const same = (i: number): boolean =>
-      next[i] === prev[i] || o.getKey(next[i] as T, i) === o.getKey(prev[i] as T, i)
+      next[i] === prev[i] || (prev[i] != null && keyAt(next, i) === keyAt(prev, i))
     return same(0) && same(prev.length - 1)
   }
 
@@ -1406,15 +1444,18 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Focus fell to the page because its item was removed: move it to the item now there. */
   function recoverFocus(index: number, slot: number): void {
-    const n = o.items.length
+    const n = layout.itemCount
     if (n === 0) {
       content.tabIndex = -1
       content.focus({ preventScroll: true })
       return
     }
-    const target = Math.min(index, n - 1)
+    // The item now at that index, or the closest present one before it.
+    let at = Math.min(index, o.items.length - 1)
+    while (at > 0 && o.items[at] == null) at--
+    const target = Math.max(0, slotOfIndex(at))
     for (const cell of cells.values()) {
-      if (cell.rect.index === target && !cell.hidden) {
+      if (cell.rect.slot - cell.rect.cycle * n === target && !cell.hidden) {
         cell.el.focus({ preventScroll: true })
         return
       }
@@ -1476,10 +1517,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       // Keep the first visible item where it was, or start over if it is gone.
       if (anchor) {
         const near = nearSlot(anchor.rect.slot)
-        const first = o.items[0]
+        const first = o.items.findIndex((item) => item != null)
+        const firstKey = first < 0 ? undefined : keyAt(o.items, first)
         if (
           !restore(anchor.rect.key, offset, anchor.rect.index, near) &&
-          !(first !== undefined && restore(o.getKey(first, 0), 0, 0, nearSlot(0)))
+          !(firstKey !== undefined && restore(firstKey, 0, first, nearSlot(0)))
         ) {
           resize()
           setPos(0)
@@ -1564,6 +1606,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       catchUp()
       drift.setPaused(true, now())
       animate()
+      // Stopped edges snap to device pixels.
+      schedule()
     },
     resume() {
       drift.setPaused(false, now())
