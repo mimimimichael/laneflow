@@ -25,6 +25,8 @@ export default defineConfig({
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
       ],
       sidebar,
+      components: { Sidebar: './src/components/Sidebar.astro' },
+      routeMiddleware: './src/route-data.ts',
     }),
     react(),
     vue(),

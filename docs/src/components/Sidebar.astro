@@ -1,0 +1,199 @@
+---
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter'
+// Replaces Starlight's sidebar: the framework tracks share one place under a
+// framework picker instead of taking four top-level sections. A framework page
+// shows its own track, and the picker leads to the same page in another
+// framework. A shared page shows the reader's framework, remembered with the
+// key that Starlight's synced framework tabs use, so tabs and picker agree.
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro'
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro'
+import { frameworkOfSlug, frameworks } from '../../sidebar.mjs'
+
+type Entry = (typeof Astro.locals.starlightRoute.sidebar)[number]
+
+const { sidebar, id } = Astro.locals.starlightRoute
+const current = frameworkOfSlug(id)
+const shown = current ?? frameworks[0]
+const trackLabels = new Set(frameworks.map((framework) => framework.label))
+const isTrack = (entry: Entry) => entry.type === 'group' && trackLabels.has(entry.label)
+const firstTrack = sidebar.findIndex(isTrack)
+const before = firstTrack === -1 ? sidebar : sidebar.slice(0, firstTrack)
+const after = firstTrack === -1 ? [] : sidebar.slice(firstTrack).filter((entry) => !isTrack(entry))
+const tracks = frameworks.flatMap((framework) => {
+  const group = sidebar.find((entry) => entry.type === 'group' && entry.label === framework.label)
+  return group?.type === 'group' ? [{ framework, entries: group.entries }] : []
+})
+// The page within the track: '' (quick start), 'guide' or 'api'.
+const page = current ? id.slice(current.id.length).replace(/^\//, '') : ''
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const hrefOf = (frameworkId: string) => `${base}${frameworkId}/${page ? `${page}/` : ''}`
+---
+
+<SidebarPersister>
+  <SidebarSublist sublist={before} />
+  <lf-framework-picker
+    class="framework"
+    data-current={current?.id ?? ''}
+    data-frameworks={JSON.stringify(frameworks)}
+  >
+    <label for="lf-framework" class="framework-label">Framework</label>
+    <div class="framework-select">
+      <select id="lf-framework" autocomplete="off">
+        {
+          frameworks.map((framework) => (
+            <option value={framework.id} data-href={hrefOf(framework.id)} selected={framework.id === shown.id}>
+              {framework.label}
+            </option>
+          ))
+        }
+      </select>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+        <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+    {
+      tracks.map(({ framework, entries }) => (
+        <div class="framework-track" data-framework={framework.id} hidden={framework.id !== shown.id}>
+          <SidebarSublist sublist={entries} nested />
+        </div>
+      ))
+    }
+    <script is:inline>
+      // A shared page shows the remembered framework before the sidebar paints.
+      ;(() => {
+        const picker = document.currentScript.closest('lf-framework-picker')
+        if (picker.dataset.current) return
+        let label = null
+        try {
+          label = localStorage.getItem('starlight-synced-tabs__framework')
+        } catch {}
+        const framework = JSON.parse(picker.dataset.frameworks).find((f) => f.tab === label)
+        if (!framework) return
+        picker.querySelector('select').value = framework.id
+        for (const track of picker.querySelectorAll('.framework-track')) {
+          track.hidden = track.dataset.framework !== framework.id
+        }
+      })()
+    </script>
+  </lf-framework-picker>
+  <SidebarSublist sublist={after} />
+</SidebarPersister>
+
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
+
+<script>
+  type Framework = { id: string; label: string; tab: string }
+  const STORAGE_KEY = 'starlight-synced-tabs__framework'
+
+  class FrameworkPicker extends HTMLElement {
+    connectedCallback() {
+      const frameworks: Framework[] = JSON.parse(this.dataset.frameworks ?? '[]')
+      const select = this.querySelector('select')
+      if (!select) return
+      const current = frameworks.find((framework) => framework.id === this.dataset.current)
+      // Visiting a framework's page makes it the reader's framework.
+      if (current) remember(current)
+
+      select.addEventListener('change', () => {
+        const framework = frameworks.find((f) => f.id === select.value)
+        if (!framework) return
+        if (current) {
+          const option = select.selectedOptions[0]
+          if (option?.dataset.href) window.location.assign(option.dataset.href)
+          return
+        }
+        this.show(framework.id)
+        remember(framework)
+        // Switch the page's framework tabs too; Starlight syncs the rest.
+        const tab = [
+          ...document.querySelectorAll<HTMLElement>('starlight-tabs[data-sync-key="framework"] [role="tab"]'),
+        ].find((el) => el.textContent?.trim() === framework.tab)
+        tab?.click()
+      })
+
+      if (current) return
+      // A framework tab picked on a shared page switches the sidebar too.
+      document.addEventListener('click', (event) => {
+        const tab = (event.target as Element | null)?.closest?.('starlight-tabs[data-sync-key="framework"] [role="tab"]')
+        const framework = frameworks.find((f) => f.tab === tab?.textContent?.trim())
+        if (!framework) return
+        select.value = framework.id
+        this.show(framework.id)
+      })
+    }
+
+    show(id: string) {
+      for (const track of this.querySelectorAll<HTMLElement>('.framework-track')) {
+        track.hidden = track.dataset.framework !== id
+      }
+    }
+  }
+
+  function remember(framework: Framework) {
+    try {
+      localStorage.setItem(STORAGE_KEY, framework.tab)
+    } catch {
+      // Storage may be unavailable, for example in private mode.
+    }
+  }
+
+  customElements.define('lf-framework-picker', FrameworkPicker)
+</script>
+
+<style>
+  .framework {
+    display: block;
+    margin-block: 1rem 0.75rem;
+    padding: 0.75rem 0.5rem 0.25rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+  }
+  .framework-label {
+    display: block;
+    padding-inline: 0.25rem;
+    margin-block-end: 0.375rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  .framework-select {
+    position: relative;
+    color: var(--sl-color-white);
+  }
+  .framework-select svg {
+    position: absolute;
+    inset-inline-end: 0.625rem;
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  select {
+    appearance: none;
+    width: 100%;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background: var(--sl-color-black);
+    color: inherit;
+    font: inherit;
+    font-size: var(--sl-text-base);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  select:hover {
+    border-color: var(--sl-color-gray-3);
+  }
+  select:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 1px;
+  }
+  .framework-track {
+    margin-block-start: 0.5rem;
+  }
+  .framework-track[hidden] {
+    display: none;
+  }
+</style>

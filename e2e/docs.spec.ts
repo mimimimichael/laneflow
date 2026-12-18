@@ -192,3 +192,68 @@ test('old page addresses redirect to their new place', async ({ page }) => {
   await page.goto('runtime/')
   await expect(page).toHaveURL(/\/js\/guide\/$/)
 })
+
+test.describe('the framework picker', () => {
+  test('shows only the current track on a framework page and leads to the same page in another framework', async ({
+    page,
+  }) => {
+    await page.goto('react/guide/')
+    const sidebar = page.locator('#starlight__sidebar')
+    const picker = sidebar.getByLabel('Framework')
+    await expect(picker).toHaveValue('react')
+    await expect(sidebar.getByRole('link', { name: 'Guide' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveCount(1)
+    await expect(sidebar.getByText('Plain JavaScript', { exact: true })).toBeHidden()
+    // Previous and next stay within the track.
+    await expect(page.locator('.pagination-links a[rel="next"]')).toHaveAttribute(
+      'href',
+      /\/react\/api\/$/,
+    )
+
+    await picker.selectOption('vue')
+    await expect(page).toHaveURL(/\/vue\/guide\/$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Vue guide' })).toBeVisible()
+  })
+
+  test('remembers the framework on shared pages and keeps it in sync with the framework tabs', async ({
+    page,
+  }) => {
+    await page.goto('vue/')
+    await page.goto('drift/')
+    const sidebar = page.locator('#starlight__sidebar')
+    const picker = sidebar.getByLabel('Framework')
+    await expect(picker).toHaveValue('vue')
+    await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
+      'href',
+      /\/vue\/$/,
+    )
+    await expect(page.getByRole('tab', { name: 'Vue' }).first()).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await picker.selectOption('web-component')
+    await expect(page).toHaveURL(/\/drift\/$/)
+    await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
+      'href',
+      /\/web-component\/$/,
+    )
+    await expect(page.getByRole('tab', { name: 'Web Component' }).first()).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await page.getByRole('tab', { name: 'React' }).first().click()
+    await expect(picker).toHaveValue('react')
+    await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
+      'href',
+      /\/react\/$/,
+    )
+
+    await page.goto('layout/')
+    await expect(page.locator('#starlight__sidebar').getByLabel('Framework')).toHaveValue('react')
+  })
+})
