@@ -101,4 +101,88 @@ describe('windowed queries', () => {
     // so a generous bound keeps shared CI runners from flaking while still catching it.
     expect(large / small).toBeLessThan(4)
   })
+
+  it('keeps the content size estimate exact through placing and dropping slots', () => {
+    // Reference: the estimate computed from scratch out of the placed rects.
+    const reference = (layout: ReturnType<typeof createLayout<Item>>, count: number): number => {
+      const placed = layout.placedSlots ?? { first: 0, last: -1 }
+      let max = 0
+      let min = Number.POSITIVE_INFINITY
+      for (let lane = 0; lane < layout.laneCount; lane++) {
+        const last = layout.getLaneSlots(lane).at(-1)
+        const rect = last === undefined ? undefined : layout.getRect(last)
+        const end = rect ? rect.y + rect.height : 0
+        max = Math.max(max, end)
+        min = Math.min(min, end)
+      }
+      const remaining = count - (placed.last + 1)
+      if (remaining <= 0) return max
+      const placedCount = placed.last - placed.first + 1
+      let total = 0
+      for (let slot = placed.first; slot <= placed.last; slot++) {
+        total += (layout.getRect(slot) as ItemRect).height + 12
+      }
+      const average = placedCount > 0 ? total / placedCount : layout.laneSize + 12
+      return Math.max(max, min + Math.ceil(remaining / layout.laneCount) * average)
+    }
+    const op = fc.oneof(
+      fc.record({ kind: fc.constant('query' as const), at: fc.integer({ min: 0, max: 40_000 }) }),
+      fc.record({ kind: fc.constant('cut' as const), at: fc.integer({ min: 0, max: 400 }) }),
+      fc.record({ kind: fc.constant('append' as const), at: fc.integer({ min: 1, max: 200 }) }),
+      fc.record({ kind: fc.constant('replace' as const), at: fc.integer({ min: 0, max: 400 }) }),
+      fc.record({ kind: fc.constant('resize' as const), at: fc.integer({ min: 300, max: 1500 }) }),
+    )
+    fc.assert(
+      fc.property(fc.array(op, { maxLength: 12 }), (ops) => {
+        let list = makeItems(400)
+        let next = 400
+        const layout = createLayout(options())
+        layout.setCrossSize(1200)
+        layout.setItems(list)
+        for (const { kind, at } of ops) {
+          if (kind === 'query') layout.query(at, at + 1000)
+          else if (kind === 'cut') list = list.slice(0, at)
+          else if (kind === 'append')
+            list = [...list, ...makeItems(at, next).map((item) => ({ ...item, id: next++ }))]
+          else if (kind === 'replace' && at < list.length) {
+            list = list.with(at, { id: next++, ratio: 2, extra: 0 })
+          } else if (kind === 'resize') layout.setCrossSize(at)
+          if (kind === 'cut' || kind === 'append' || kind === 'replace') layout.setItems(list)
+          const expected = reference(layout, list.length)
+          expect(layout.contentSize).toBeCloseTo(expected, 6)
+        }
+      }),
+      { numRuns: 300 },
+    )
+  })
+
+  it('keeps the content size estimate cheap deep in a partly placed list', () => {
+    const median = (placed: number): number => {
+      const layout = createLayout(options())
+      layout.setCrossSize(1200)
+      layout.setItems(makeItems(200_000))
+      layout.getRect(placed)
+      // Time per read over fixed 10 ms rounds, so a slow read cannot stall the suite.
+      const samples: number[] = []
+      for (let round = 0; round < 15; round++) {
+        const t0 = performance.now()
+        let reads = 0
+        let elapsed = 0
+        do {
+          for (let i = 0; i < 100; i++) layout.contentSize
+          reads += 100
+          elapsed = performance.now() - t0
+        } while (elapsed < 10)
+        samples.push(elapsed / reads)
+      }
+      samples.sort((a, b) => a - b)
+      return samples[Math.floor(samples.length / 2)] as number
+    }
+    median(1_000)
+    median(100_000)
+    const shallow = median(1_000)
+    const deep = median(100_000)
+    // Summing every placed slot per read would be ~100x here.
+    expect(deep / shallow).toBeLessThan(4)
+  })
 })
