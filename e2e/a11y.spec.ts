@@ -26,6 +26,7 @@ const pages = [
   'agents/',
   'performance/',
   'migration/',
+  'demos/hover-panels/',
 ]
 
 for (const path of pages) {

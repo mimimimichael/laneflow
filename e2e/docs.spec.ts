@@ -257,3 +257,43 @@ test.describe('the framework picker', () => {
     await expect(page.locator('#starlight__sidebar').getByLabel('Framework')).toHaveValue('react')
   })
 })
+
+test.describe('the hover panel demo', () => {
+  const boxes = (page: import('@playwright/test').Page) =>
+    page.locator('laneflow-hover-demo [data-laneflow-slot]').evaluateAll((cells) =>
+      cells.map((cell) => {
+        const r = cell.getBoundingClientRect()
+        return [cell.getAttribute('data-laneflow-slot'), r.x, r.y, r.width, r.height].join()
+      }),
+    )
+
+  test('grows a tile over its neighbours without moving any item', async ({ page }) => {
+    await page.goto('demos/hover-panels/')
+    const demo = page.getByRole('region', { name: 'Products with hover panels' })
+    const cell = demo.locator('[data-laneflow-slot="1"]')
+    await expect(cell.locator('.tile')).toBeVisible()
+    const before = await boxes(page)
+    const closed = await cell.locator('.tile').boundingBox()
+    await cell.hover()
+    await expect(cell.getByRole('button', { name: 'Add to bag' })).toBeVisible()
+    const opened = await cell.locator('.tile').boundingBox()
+    expect(opened?.width).toBeGreaterThan((closed?.width ?? 0) * 1.3)
+    // The panel stays inside the flow.
+    const frame = await demo.boundingBox()
+    expect(opened?.x).toBeGreaterThanOrEqual(frame?.x ?? 0)
+    expect((opened?.x ?? 0) + (opened?.width ?? 0)).toBeLessThanOrEqual(
+      (frame?.x ?? 0) + (frame?.width ?? 0),
+    )
+    expect(await boxes(page)).toEqual(before)
+  })
+
+  test('opens on keyboard focus and closes with Escape', async ({ page }) => {
+    await page.goto('demos/hover-panels/')
+    const demo = page.getByRole('region', { name: 'Products with hover panels' })
+    const cell = demo.locator('[data-laneflow-slot="0"]')
+    await cell.focus()
+    await expect(cell).toHaveClass(/open/)
+    await page.keyboard.press('Escape')
+    await expect(cell).not.toHaveClass(/open/)
+  })
+})

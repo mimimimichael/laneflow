@@ -45,6 +45,10 @@ export const sidebar = [
     ],
   },
   {
+    label: 'Demos',
+    items: [{ label: 'Hover panels', slug: 'demos/hover-panels' }],
+  },
+  {
     label: 'Guides',
     items: [
       { label: 'Migrating from react-lanelayout', slug: 'migration' },
