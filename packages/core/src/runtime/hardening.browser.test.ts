@@ -378,12 +378,17 @@ describe('crisp edges', () => {
     const cells = [...root.querySelectorAll<HTMLElement>('[data-laneflow-slot]')]
     expect(cells.length).toBeGreaterThan(3)
     for (const cell of cells) {
-      const [x = Number.NaN, y = Number.NaN] = (
-        cell.style.transform.match(/-?[\d.e+-]+(?=px)/g) ?? []
-      ).map(Number)
+      // Firefox serializes `translate(x, 0px)` as `translate(x)`.
+      const [x = Number.NaN, y = 0] = (cell.style.transform.match(/-?[\d.e+-]+(?=px)/g) ?? []).map(
+        Number,
+      )
       const width = Number.parseFloat(cell.style.width)
       const height = Number.parseFloat(cell.style.height)
-      expect([x, y, x + width, y + height].every(onGrid)).toBe(true)
+      const edges = [x, y, x + width, y + height]
+      expect(
+        edges.filter((v) => !onGrid(v)),
+        `${cell.style.transform} ${cell.style.width} ${cell.style.height}`,
+      ).toEqual([])
     }
     // The lanes still meet the configured gap within one device pixel.
     const lefts = [...new Set(cells.map((c) => c.getBoundingClientRect().left))].sort(
