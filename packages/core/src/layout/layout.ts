@@ -1,4 +1,5 @@
 import { NumberDeque } from './deque.ts'
+import { withHoles } from './holes.ts'
 import { laneSize, referenceCrossSize, resolveLaneRange } from './lanes.ts'
 import { createWarn, type Measure, readMeasure, validateLanes } from './measure.ts'
 import { clampPixels, mainScale } from './sizing.ts'
@@ -86,8 +87,13 @@ function mod(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor
 }
 
-export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
-  if (initialOptions.placement === 'round-robin') return createStrips(initialOptions)
+export function createLayout<T>(options: LayoutOptions<T>): Layout<T> {
+  return withHoles(options, (inner) =>
+    options.placement === 'round-robin' ? createStrips(inner) : createBalanced(inner),
+  )
+}
+
+function createBalanced<T>(initialOptions: LayoutOptions<T>): Layout<T> & WithTerms {
   let options = initialOptions
   let items: readonly T[] = []
   let keys: (Key | undefined)[] = []
@@ -695,8 +701,9 @@ export function computeLayout<T>(
   const layout = createLayout({ ...options, loop: false })
   layout.setCrossSize(crossSize)
   layout.setItems(items)
-  const rects: ItemRect[] = new Array(items.length)
-  for (let i = 0; i < items.length; i++) rects[i] = layout.getRect(i) as ItemRect
+  // One rect per present item: missing (`null` or `undefined`) entries take no slot.
+  const rects: ItemRect[] = new Array(layout.itemCount)
+  for (let i = 0; i < rects.length; i++) rects[i] = layout.getRect(i) as ItemRect
   return {
     laneCount: layout.laneCount,
     laneSize: layout.laneSize,

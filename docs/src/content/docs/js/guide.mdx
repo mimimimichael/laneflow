@@ -44,7 +44,7 @@ createLaneFlow(element, {
 })
 ```
 
-- **`getKey`** returns a stable, unique key. Items are measured once per key and cached.
+- **`getKey`** returns a stable, unique key. Items are measured once per key and cached. Entries that are `null` or `undefined` are skipped; `index` still refers to the position in the items.
 - **`getAspectRatio`** returns width divided by height. In vertical lanes an item is as wide as the lane and `laneWidth / aspectRatio + extra` tall; in horizontal lanes it is as tall as the lane and `laneHeight × aspectRatio + extra` wide.
 - **`getExtra`** returns pixels that do not scale with the lane, such as a caption or a price. It receives the root font size as `rem`, so text space can grow when people enlarge text; laneflow lays out again when the size changes.
 - **`lanes`** is a count or breakpoints from a minimum container size to a count. The container size is the flow's width for vertical lanes and its height for horizontal lanes.

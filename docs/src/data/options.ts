@@ -474,6 +474,10 @@ export const warnings: Record<LayoutWarning['code'], string> = {
   'invalid-aspect-ratio': 'An aspect ratio is not a finite number above 0; `1` is used.',
   'invalid-extra': 'An extra is not a finite number of 0 or more; `0` is used.',
   'invalid-lane-count': 'A lane count is below 1, not a number or above 256; it is clamped.',
+  'invalid-item':
+    'The items contain `null` or `undefined`; those entries are skipped and indices keep referring to the items array.',
+  'lanes-too-narrow':
+    'The container leaves lanes under 1px across for the lane count, gap and padding; use fewer lanes, breakpoints, or a smaller gap or padding.',
   'unsupported-scroller': "`scroller: 'window'` with horizontal lanes; `'self'` is used.",
   'hydration-mismatch':
     'A server-rendered cell holds another item than the client has at that position; it is rendered again.',

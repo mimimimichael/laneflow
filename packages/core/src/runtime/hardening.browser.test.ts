@@ -317,3 +317,103 @@ describe('looping that cannot start', () => {
     expect(warnings).toEqual([])
   })
 })
+
+describe('missing items', () => {
+  it('skips null and undefined entries, keeping the indices of the items array', async () => {
+    const warnings: LayoutWarning[] = []
+    const seen: number[] = []
+    const list = products(6) as (Product | null | undefined)[]
+    list.splice(1, 0, null)
+    list.splice(4, 0, undefined)
+    const { flow, root } = mount({
+      items: list as Product[],
+      exhausted: true,
+      getKey: (p, i) => {
+        if (p == null) throw new Error(`getKey got ${String(p)} at ${i}`)
+        return p.id
+      },
+      render: (cell, p, info) => {
+        seen.push(info.index)
+        cell.dataset.key = String(p.id)
+      },
+      onWarning: (w) => warnings.push(w),
+    })
+    await frames()
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-laneflow-slot]')]
+    expect(cells.map((c) => c.dataset.key)).toEqual(['0', '1', '2', '3', '4', '5'])
+    expect(seen.sort((a, b) => a - b)).toEqual([0, 2, 3, 5, 6, 7])
+    expect(cells.map((c) => c.getAttribute('aria-posinset'))).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+    ])
+    expect(cells.every((c) => c.getAttribute('aria-setsize') === '6')).toBe(true)
+    expect(warnings.map((w) => w.code)).toEqual(['invalid-item'])
+    expect(flow.scrollTo({ index: 1 })).toBe(false)
+    expect(flow.scrollTo({ index: 7 })).toBe(true)
+    expect(flow.scrollTo({ key: 5 })).toBe(true)
+  })
+
+  it('appends after a trailing null and keeps the first item in place', async () => {
+    const list = [...products(40), null] as Product[]
+    const { flow, root } = mount({ items: list })
+    await frames()
+    flow.update({ items: [...list, ...products(10, 40)] })
+    await frames()
+    expect(root.querySelector('[data-key="0"]')).not.toBeNull()
+  })
+})
+
+describe('crisp edges', () => {
+  it('puts cell edges on device pixels when lanes have fractional sizes', async () => {
+    // Heights follow aspect ratios, so item edges along the lanes are fractional.
+    const { root } = mount({ lanes: 3, gap: 10 })
+    await frames()
+    const ratio = devicePixelRatio || 1
+    const onGrid = (value: number): boolean =>
+      Math.abs(value * ratio - Math.round(value * ratio)) < 1e-6
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-laneflow-slot]')]
+    expect(cells.length).toBeGreaterThan(3)
+    for (const cell of cells) {
+      const [x = Number.NaN, y = Number.NaN] = (
+        cell.style.transform.match(/-?[\d.e+-]+(?=px)/g) ?? []
+      ).map(Number)
+      const width = Number.parseFloat(cell.style.width)
+      const height = Number.parseFloat(cell.style.height)
+      expect([x, y, x + width, y + height].every(onGrid)).toBe(true)
+    }
+    // The lanes still meet the configured gap within one device pixel.
+    const lefts = [...new Set(cells.map((c) => c.getBoundingClientRect().left))].sort(
+      (a, b) => a - b,
+    )
+    const width = cells[0]?.getBoundingClientRect().width ?? 0
+    expect(Math.abs((lefts[1] as number) - (lefts[0] as number) - width - 10)).toBeLessThanOrEqual(
+      1 / ratio + 1e-6,
+    )
+  })
+
+  it('keeps the box size that the render callback reports for the layout', async () => {
+    const sizes: number[] = []
+    mount({ lanes: 3, gap: 10, render: (_cell, _p, info) => sizes.push(info.height) })
+    await frames()
+    expect(sizes.some((h) => !Number.isInteger(h))).toBe(true)
+  })
+})
+
+describe('lanes too narrow', () => {
+  it('warns once when the container leaves lanes under a pixel wide', async () => {
+    const warnings: LayoutWarning[] = []
+    const { root, flow } = mount({ lanes: 4, gap: 10, onWarning: (w) => warnings.push(w) })
+    await frames()
+    expect(warnings).toEqual([])
+    ;(root.parentElement as HTMLElement).style.width = '30px'
+    await frames(3)
+    flow.update({ gap: 11 })
+    await frames()
+    expect(warnings.map((w) => w.code)).toEqual(['lanes-too-narrow'])
+    expect(warnings[0]?.message).toMatch(/fewer lanes|smaller gap/)
+  })
+})

@@ -36,7 +36,7 @@ const CHUNK = 32
  * prefix-sum lookup. This lets lanes drift apart without bound while memory
  * stays flat.
  */
-export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> {
+export function createStrips<T>(initialOptions: LayoutOptions<T>): Layout<T> & WithTerms {
   let options = initialOptions
   let items: readonly T[] = []
   let keys: (Key | undefined)[] = []

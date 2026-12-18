@@ -360,6 +360,24 @@
     ],
     "Root font size changes at runtime": [
       "packages/core/src/runtime/a11y-hardening.browser.test.ts :: grows rem extras with the root font size"
+    ],
+    "Null between items": [
+      "packages/core/src/layout/holes.test.ts :: skips null and undefined entries without a slot, space or gap",
+      "packages/core/src/layout/holes.test.ts :: passes the index in the items array to every callback",
+      "packages/core/src/runtime/hardening.browser.test.ts :: skips null and undefined entries, keeping the indices of the items array",
+      "packages/core/src/runtime/hardening.browser.test.ts :: appends after a trailing null and keeps the first item in place"
+    ],
+    "Looping with missing entries": [
+      "packages/core/src/layout/holes.test.ts :: repeats only the present items while looping"
+    ],
+    "Server rendering with missing entries": [
+      "packages/core/src/layout/holes.test.ts :: renders the first present items on the server with the indices of the items array"
+    ],
+    "Fractional lane sizes": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: puts cell edges on device pixels when lanes have fractional sizes"
+    ],
+    "Sizes reported to render": [
+      "packages/core/src/runtime/hardening.browser.test.ts :: keeps the box size that the render callback reports for the layout"
     ]
   },
   "lane-layout": {
@@ -405,6 +423,13 @@
       "packages/core/src/layout/layout.test.ts :: Scenario: Next page loaded",
       "packages/core/src/layout/layout.property.test.ts :: appending in any number of steps equals laying out all items at once",
       "packages/core/src/layout/strips.test.ts :: places the same as a fresh layout, however items arrive and ranges are queried"
+    ],
+    "Container narrower than its gaps": [
+      "packages/core/src/layout/holes.test.ts :: warns once when lanes would be under a pixel across",
+      "packages/core/src/runtime/hardening.browser.test.ts :: warns once when the container leaves lanes under a pixel wide"
+    ],
+    "Options that leave no room": [
+      "packages/core/src/layout/holes.test.ts :: warns when options make lanes too narrow"
     ]
   },
   "looping": {

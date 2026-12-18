@@ -33,6 +33,8 @@ export interface LayoutWarning {
     | 'invalid-aspect-ratio'
     | 'invalid-extra'
     | 'invalid-lane-count'
+    | 'invalid-item'
+    | 'lanes-too-narrow'
     | 'unsupported-scroller'
     | 'hydration-mismatch'
     | 'loop-not-exhausted'
