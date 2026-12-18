@@ -444,7 +444,8 @@
     ],
     "1,000 versus 100,000 items": [
       "perf/perf.spec.ts :: per-frame cost does not grow from 1,000 to 100,000 items",
-      "packages/core/src/layout/window.test.ts :: has a per-query cost independent of the item count"
+      "packages/core/src/layout/window.test.ts :: has a per-query cost independent of the item count",
+      "packages/core/src/layout/window.test.ts :: keeps the content size estimate cheap deep in a partly placed list"
     ],
     "Placements": [
       "perf/perf.spec.ts :: placement: 'balanced'",

@@ -118,6 +118,12 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
   // Origin of the coordinate space, in the same `a`/`b` form.
   let originA = 0
   let originB = 0
+  // Sums of the scale and extra of all placed slots, for the average item
+  // size behind the content size estimate. Placing adds to them; dropping
+  // slots marks them stale, and the next estimate sums them again once.
+  let sumScale = 0
+  let sumExtra = 0
+  let sumsValid = true
 
   const gap = (): number => clampPixels(options.gap ?? DEFAULT_GAP)
   const padding = (): number => clampPixels(options.padding ?? 0)
@@ -181,6 +187,9 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     startB = new Array(lanes).fill(0)
     originA = 0
     originB = 0
+    sumScale = 0
+    sumExtra = 0
+    sumsValid = true
   }
 
   const placedCount = (): number => slotLane.length
@@ -195,6 +204,11 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
 
   function itemIndex(slot: number): number {
     return mod(slot, items.length)
+  }
+
+  function addToSums(index: number): void {
+    sumScale += scale[index] as number
+    sumExtra += extra[index] as number
   }
 
   function placeForward(): boolean {
@@ -219,6 +233,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     ;(laneSlots[best] as NumberDeque).pushBack(slot)
     endA[best] = a + (scale[index] as number)
     endB[best] = b + (extra[index] as number) + gap()
+    addToSums(index)
     return true
   }
 
@@ -245,6 +260,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     ;(laneSlots[best] as NumberDeque).pushFront(slot)
     startA[best] = a
     startB[best] = b
+    addToSums(index)
     return true
   }
 
@@ -312,6 +328,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       reset(0)
       return
     }
+    sumsValid = false
     while (lastSlot() >= slot) {
       const lane = slotLane.popBack() as number
       slotA.popBack()
@@ -328,6 +345,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       reset(0)
       return
     }
+    sumsValid = false
     while (firstSlot < 0) {
       const lane = slotLane.popFront() as number
       slotA.popFront()
@@ -367,15 +385,17 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
     }
   }
 
+  /** Average main-axis size of a placed slot including its gap. Constant time while placing. */
   function averageMainSize(s: number): number {
     const count = placedCount()
     if (count === 0) return s + gap()
-    let total = 0
-    for (let i = 0; i < count; i++) {
-      const index = itemIndex(firstSlot + i)
-      total += s * (scale[index] as number) + (extra[index] as number) + gap()
+    if (!sumsValid) {
+      sumScale = 0
+      sumExtra = 0
+      for (let i = 0; i < count; i++) addToSums(itemIndex(firstSlot + i))
+      sumsValid = true
     }
-    return total / count
+    return (s * sumScale + sumExtra) / count + gap()
   }
 
   const layout: Layout<T> & WithTerms = {
@@ -645,6 +665,7 @@ export function createLayout<T>(initialOptions: LayoutOptions<T>): Layout<T> {
       }
       if (back > 0) rebuildEnds()
       evicted = front + back
+      if (evicted > 0) sumsValid = false
       return evicted
     },
   }
