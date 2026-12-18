@@ -1,0 +1,121 @@
+---
+import '../snippets/js/hover-panel.css'
+
+/** The hover panel recipe, live on a sample product flow. */
+---
+
+<laneflow-hover-demo class="not-content">
+  <div class="frame" role="region" aria-label="Products with hover panels">
+    <div class="flow"></div>
+  </div>
+</laneflow-hover-demo>
+
+<script>
+  import { createLaneFlow } from 'laneflow'
+  import { hoverPanels } from '../snippets/js/hover-panel.ts'
+
+  const names = ['Linen shirt', 'Canvas tote', 'Wool beanie', 'Trail sneaker', 'Rain shell']
+  const products = Array.from({ length: 300 }, (_, i) => ({
+    id: i,
+    name: `${names[i % names.length]} ${Math.floor(i / names.length) + 1}`,
+    price: 19 + ((i * 37) % 180),
+    ratio: 0.6 + ((i * 7919) % 97) / 97,
+    hue: (i * 47) % 360,
+  }))
+
+  class HoverDemo extends HTMLElement {
+    connectedCallback(): void {
+      const root = this.querySelector<HTMLElement>('.flow')
+      if (!root) return
+      createLaneFlow(root, {
+        items: products,
+        getKey: (p) => p.id,
+        getAspectRatio: (p) => p.ratio,
+        getExtra: () => 60,
+        lanes: { 0: 2, 560: 3, 840: 4 },
+        gap: 14,
+        padding: 14,
+        label: 'Products',
+        getLabel: (p) => p.name,
+        render(cell, p) {
+          cell.dataset.ratio = String(p.ratio)
+          const tile = document.createElement('div')
+          tile.className = 'tile'
+          tile.style.setProperty('--ratio', String(p.ratio))
+          tile.innerHTML = `<div class="pic" style="background:linear-gradient(135deg,hsl(${p.hue} 70% 72%),hsl(${(p.hue + 40) % 360} 60% 58%))"></div>
+            <div class="name"></div><div class="price"></div>
+            <div class="more"><p>Soft, durable and made to last. Free returns within 30 days.</p>
+            <div class="sizes"><span>XS</span><span>S</span><span>M</span><span>L</span><span>XL</span></div>
+            <button type="button">Add to bag</button></div>`
+          ;(tile.querySelector('.name') as HTMLElement).textContent = p.name
+          ;(tile.querySelector('.price') as HTMLElement).textContent = `€${p.price}`
+          cell.replaceChildren(tile)
+        },
+      })
+      hoverPanels(root)
+    }
+  }
+  if (!customElements.get('laneflow-hover-demo')) customElements.define('laneflow-hover-demo', HoverDemo)
+</script>
+
+<style>
+  laneflow-hover-demo {
+    display: block;
+    margin-block: 1.5rem;
+  }
+  .frame {
+    position: relative;
+    height: 640px;
+    border-radius: 12px;
+    background: #ececf1;
+    overflow: hidden;
+    color: #111;
+  }
+  .frame :global(.name) {
+    padding: 8px 12px 0;
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .frame :global(.price) {
+    padding: 0 12px 10px;
+    font-size: 14px;
+    opacity: 0.75;
+  }
+  .frame :global(.more) {
+    padding: 0 12px 14px;
+    font-size: 14px;
+  }
+  .frame :global(.more p) {
+    margin: 0 0 10px;
+  }
+  .frame :global(.sizes) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .frame :global(.sizes span) {
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+  .frame :global(.more button) {
+    font: 600 15px/1 inherit;
+    min-height: 44px;
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    background: #00a86b;
+    color: #fff;
+    cursor: pointer;
+  }
+  .frame :global([data-laneflow-slot]:focus-visible) {
+    outline: none;
+  }
+  .frame :global([data-laneflow-slot]:focus-visible .tile) {
+    box-shadow: 0 0 0 3px #00a86b;
+  }
+</style>
