@@ -648,6 +648,12 @@
     ],
     "Installed package": [
       "e2e/agents.spec.ts :: packed packages contain AGENTS.md and their docs"
+    ],
+    "Framework page": [
+      "e2e/docs.spec.ts :: shows only the current track on a framework page and leads to the same page in another framework"
+    ],
+    "Shared page": [
+      "e2e/docs.spec.ts :: remembers the framework on shared pages and keeps it in sync with the framework tabs"
     ]
   }
 }

@@ -1,21 +1,37 @@
 /** The docs navigation, shared by Starlight and the Markdown outputs for agents. */
 
-/** @param {string} base @param {string} label */
-const track = (base, label) => ({
+/**
+ * The framework tracks, in sidebar order. The first one is the default when a
+ * reader has not picked a framework yet. `tab` is the label of the framework's
+ * tab on shared pages (`<Tabs syncKey="framework">`).
+ */
+export const frameworks = [
+  { id: 'js', label: 'Plain JavaScript', tab: 'JavaScript' },
+  { id: 'react', label: 'React', tab: 'React' },
+  { id: 'vue', label: 'Vue', tab: 'Vue' },
+  { id: 'web-component', label: 'Web Component', tab: 'Web Component' },
+]
+
+/** The framework whose track holds a page, or undefined for a shared page. @param {string} slug */
+export function frameworkOfSlug(slug) {
+  return frameworks.find(
+    (framework) => slug === framework.id || slug.startsWith(`${framework.id}/`),
+  )
+}
+
+/** @param {{ id: string, label: string }} framework */
+const track = ({ id, label }) => ({
   label,
   items: [
-    { label: 'Quick start', slug: base },
-    { label: 'Guide', slug: `${base}/guide` },
-    { label: 'API reference', slug: `${base}/api` },
+    { label: 'Quick start', slug: id },
+    { label: 'Guide', slug: `${id}/guide` },
+    { label: 'API reference', slug: `${id}/api` },
   ],
 })
 
 export const sidebar = [
   { label: 'Concepts', slug: 'concepts' },
-  track('js', 'Plain JavaScript'),
-  track('react', 'React'),
-  track('vue', 'Vue'),
-  track('web-component', 'Web Component'),
+  ...frameworks.map(track),
   {
     label: 'How it works',
     items: [
