@@ -67,6 +67,16 @@ function createPauseButton(
 
 A button that pauses and resumes drift, labelled with what it does next ("Pause motion", "Resume motion"), at least 24 by 24 pixels. Put it before the flow. Call `sync()` after your code called `pause` or `resume`, so the label follows.
 
+## bpmToSpeed
+
+```ts
+import { bpmToSpeed } from 'laneflow'
+
+function bpmToSpeed(bpm: number, distancePerBeat: number): number
+```
+
+The drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute: `bpmToSpeed(120, 300)` is `600`. Negative, `NaN` or infinite input returns `0`; the direction comes from `drift.lanes`. See [Following music](../../drift/#following-music).
+
 ## laneflow/server
 
 ```ts

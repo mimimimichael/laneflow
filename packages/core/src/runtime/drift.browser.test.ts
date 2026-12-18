@@ -119,6 +119,23 @@ for (const which of ['compositor', 'frame'] as const)
       expect(Math.abs(a + b)).toBeLessThan(Math.abs(a) * 0.2)
     })
 
+    it('changes speed while drifting without a jump', async () => {
+      const { root, flow } = mount({ drift: { speed: 60, easing: 1 } })
+      await wait(1500)
+      const before = tops(root)
+      flow.update({ drift: { speed: 120, easing: 1, engine } })
+      await frames(2)
+      const atChange = tops(root)
+      // Two frames at 120 px/s, not the 90 px the old speed covered so far.
+      const [jump] = movement(before, atChange)
+      expect(Math.abs(jump as number)).toBeLessThan(12)
+      await wait(500)
+      const [moved] = movement(atChange, tops(root))
+      // About 60 px in 500 ms at the new speed.
+      expect(moved).toBeLessThan(-40)
+      expect(moved).toBeGreaterThan(-80)
+    })
+
     it('stops within one frame when touched and keeps the content in place', async () => {
       const { root } = mount({ drift: { speed: 300, easing: 1 } })
       await wait(200)

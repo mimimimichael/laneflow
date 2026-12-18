@@ -78,6 +78,16 @@ Through a template ref (`LaneFlowExposed`): `pause`, `resume`, `paused`, `scroll
 
 <OptionTable framework="vue" of="impression" />
 
+## bpmToSpeed
+
+```ts
+import { bpmToSpeed } from 'laneflow'
+
+function bpmToSpeed(bpm: number, distancePerBeat: number): number
+```
+
+The drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute: `bpmToSpeed(120, 300)` is `600`. Negative, `NaN` or infinite input returns `0`; the direction comes from `drift.lanes`. See [Following music](../../drift/#following-music).
+
 ## Types
 
 `laneflow-vue` exports `LaneFlowProps`, `LaneFlowSlotProps` and `LaneFlowExposed`, and re-exports the runtime types that appear in props and listeners: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.

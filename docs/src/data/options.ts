@@ -266,7 +266,7 @@ export const driftOptions: Record<keyof DriftOptions, SubOptionDoc> = {
     type: 'number',
     default: '30',
     description:
-      'Base speed in pixels per second. Positive moves content toward the start, like scrolling forward.',
+      'Base speed in pixels per second. Positive moves content toward the start, like scrolling forward. Changing it while drifting continues from where the lanes are. `bpmToSpeed(bpm, distancePerBeat)` derives it from a tempo.',
   },
   lanes: {
     type: 'readonly number[]',
