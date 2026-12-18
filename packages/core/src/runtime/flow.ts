@@ -189,10 +189,22 @@ interface Cell<T> {
 }
 
 /**
- * Size of the scrollable area while looping. Large enough that users never
- * reach an edge between rebases, small enough for every browser's limits.
+ * Bound for positions while looping. Large enough that users never reach an
+ * edge between rebases, small enough for every browser's limits.
  */
 const SPAN = 1_000_000
+/**
+ * Size of the own scroller's area while looping, in viewports. Small enough
+ * that the native scrollbar's thumb moves the content at a usable pace,
+ * large enough that wheel and touch gestures rarely reach an edge.
+ */
+const SPAN_VIEWS = 50
+/**
+ * Share of the area at either edge where the scroll position is moved back
+ * to the middle once scrolling ends. Elsewhere it stays where the user left
+ * it, so the scrollbar's thumb does not jump.
+ */
+const EDGE = 1 / 8
 /** True where the browser reports the end of scrolling with `scrollend`. */
 const hasScrollEnd = typeof window !== 'undefined' && 'onscrollend' in window
 /** Scroll idle time in ms before the coordinate space may be rebased, without `scrollend`. */
@@ -265,6 +277,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   let sightings: Sighting<T>[] = []
   let impressionTimer: ReturnType<typeof setTimeout> | undefined
   let shift = 0
+  // A pointer is down on the flow, maybe dragging the scrollbar's thumb.
+  let pressed = false
   let crossSize = -1
   let frame = 0
   let idleTimer: ReturnType<typeof setTimeout> | undefined
@@ -722,9 +736,21 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     if (win) addEventListener('resize', schedule)
     const wheel = vertical() || o.wheel === 'native' ? undefined : createWheelHandler(root, o.wheel)
     if (wheel) root.addEventListener('wheel', wheel, { passive: false })
-    const release = hold('pointer', false)
+    const holdPointer = hold('pointer', true)
+    const releasePointer = hold('pointer', false)
+    const press = (event: Event): void => {
+      pressed = true
+      holdPointer(event)
+    }
+    const release = (event: Event): void => {
+      releasePointer(event)
+      if (!pressed) return
+      pressed = false
+      // A rebase skipped during a scrollbar drag happens now.
+      rebase()
+    }
     const listeners: Array<[EventTarget, string, (event: Event) => void]> = [
-      [root, 'pointerdown', hold('pointer', true)],
+      [root, 'pointerdown', press],
       [window, 'pointerup', release],
       [window, 'pointercancel', release],
       [root, 'pointerenter', hold('hover', true)],
@@ -747,6 +773,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     for (const [t, type, fn] of listeners) t.addEventListener(type, fn, { passive: true })
     root.addEventListener('keydown', onKey)
     unbind = () => {
+      pressed = false
       observer.disconnect()
       target.removeEventListener('scroll', onScroll)
       target.removeEventListener('scrollend', rebase)
@@ -823,19 +850,37 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   /** Sizes the scrollable content and keeps the view in place when the shift changes. */
   function resize(): void {
     const looping = layout.looping
-    const next = looping && !win ? SPAN / 2 : 0
-    const size = `${looping ? SPAN : layout.contentSize}px`
+    const span = loopSpan()
+    const next = looping && !win ? span / 2 : 0
+    const size = `${looping ? span : layout.contentSize}px`
     const axis = vertical() ? 'height' : 'width'
+    // Read before the size changes: a smaller area can clamp the position.
+    const pos = next !== shift ? getPos() : 0
     if (style[axis] !== size) {
       style[axis] = size
       // A shorter content can move the scroll position.
       scrolled = undefined
     }
     if (next !== shift) {
-      const pos = getPos()
-      setPos(pos + next - shift)
+      let start = pos - shift
+      if (looping && !win && Math.abs(start) > span * (0.5 - EDGE)) {
+        // The view lies outside the new area's middle: move the origin to it.
+        const target = start - (layout.placement === 'balanced' ? drift.offset(0) : 0)
+        const delta = layout.rebase(target)
+        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
+        start -= delta
+        schedule()
+      }
+      setPos(start + next)
       shift = next
     }
+  }
+
+  /** Size of the scrollable area while looping. */
+  function loopSpan(): number {
+    if (win) return SPAN
+    const view = viewSize()
+    return view > 0 ? Math.min(SPAN, Math.round(view * SPAN_VIEWS)) : SPAN
   }
 
   function render(): void {
@@ -1315,9 +1360,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Moves the coordinate origin near the view while looping, so positions stay small. */
   function rebase(): void {
-    if (!layout.looping) return
+    // Moving the position under a dragged scrollbar thumb fights the drag;
+    // releasing the pointer calls this again.
+    if (!layout.looping || pressed) return
     const pos = getPos() - shift
-    if (win ? pos < SPAN / 2 : Math.abs(pos) < SPAN / 4) return
+    if (win ? pos < SPAN / 2 : Math.abs(pos) < loopSpan() * (0.5 - EDGE)) return
     const offset = layout.placement === 'balanced' ? drift.offset(0) : 0
     const target = (win ? pos - SPAN / 8 : pos) - offset
     const delta = layout.rebase(target)

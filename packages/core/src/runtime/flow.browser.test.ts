@@ -196,6 +196,48 @@ describe('self scroller', () => {
     expectNear(cell(root, key)?.getBoundingClientRect().top, top)
   })
 
+  it('sizes the looping scroll area to keep the scrollbar thumb usable', async () => {
+    const { root } = mount(host(800, 600), { items: products(200), loop: true, exhausted: true })
+    await frames()
+    // 50 viewports: a thumb pixel moves the content by tens of pixels, not thousands.
+    expect(root.scrollHeight).toBe(30_000)
+    expect(root.scrollTop).toBe(15_000)
+  })
+
+  it('leaves the scroll position where the user left it, away from the edges', async () => {
+    const { root } = mount(host(), { items: products(200), loop: true, exhausted: true })
+    await frames()
+    const start = root.scrollTop
+    root.scrollTop = start + 9000
+    await frames()
+    const key = firstVisible(root, root.getBoundingClientRect().top)
+    const top = cell(root, key)?.getBoundingClientRect().top as number
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await frames()
+    expect(root.scrollTop).toBe(start + 9000)
+    expectNear(cell(root, key)?.getBoundingClientRect().top, top)
+  })
+
+  it('does not move the scroll position while a pointer is down', async () => {
+    const { root } = mount(host(), { items: products(200), loop: true, exhausted: true })
+    await frames()
+    const start = root.scrollTop
+    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+    root.scrollTop = root.scrollHeight
+    await frames()
+    const edge = root.scrollTop
+    const key = firstVisible(root, root.getBoundingClientRect().top)
+    const top = cell(root, key)?.getBoundingClientRect().top as number
+    root.dispatchEvent(new Event('scrollend'))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await frames()
+    expect(root.scrollTop).toBe(edge)
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse' }))
+    await frames()
+    expect(Math.abs(root.scrollTop - start)).toBeLessThan(2000)
+    expectNear(cell(root, key)?.getBoundingClientRect().top, top)
+  })
+
   it('loops backwards with the user scroll', async () => {
     const { root } = mount(host(), { items: products(50), loop: true, exhausted: true })
     await frames()

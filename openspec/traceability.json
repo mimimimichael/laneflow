@@ -592,6 +592,15 @@
     ],
     "Banner above the flow grows": [
       "packages/core/src/runtime/flow.browser.test.ts :: keeps the rendered items matching the viewport when a banner above grows"
+    ],
+    "Dragging the thumb": [
+      "packages/core/src/runtime/flow.browser.test.ts :: sizes the looping scroll area to keep the scrollbar thumb usable"
+    ],
+    "Letting go away from the edges": [
+      "packages/core/src/runtime/flow.browser.test.ts :: leaves the scroll position where the user left it, away from the edges"
+    ],
+    "Holding the thumb at an edge": [
+      "packages/core/src/runtime/flow.browser.test.ts :: does not move the scroll position while a pointer is down"
     ]
   },
   "virtualization": {
