@@ -28,6 +28,7 @@ import {
   ref,
   shallowRef,
   Teleport,
+  useId,
   type VNode,
   type VNodeProps,
   watch,
@@ -38,7 +39,7 @@ export interface LaneFlowProps<T>
   extends Omit<LaneFlowOptions<T>, 'render' | 'release' | 'hydrate'> {
   /** Number of items rendered on the server and in the first client render. Default 24; 0 turns it off. */
   serverCount?: number | undefined
-  /** Identifies the flow in the page, to scope its server CSS. Default `'lf'`. */
+  /** Identifies the flow in the page, to scope its server CSS. Default: generated per component. */
   id?: string | undefined
 }
 
@@ -82,6 +83,8 @@ const PLAIN_KEYS = [
   'label',
   'rem',
 ] as const
+/** Accessors and listeners whose presence alone matters to the runtime. */
+const OPTIONAL_KEYS = ['getExtra', 'getLabel', 'onEndReached', 'onImpression'] as const
 const ACCESSOR_KEYS = [
   'getKey',
   'getAspectRatio',
@@ -186,7 +189,7 @@ const Component = defineComponent({
     const snapshot = (): Record<string, unknown> => {
       const out: Record<string, unknown> = {}
       for (const key of [...PLAIN_KEYS, ...VALUE_KEYS]) out[key] = p[key]
-      out.onImpression = p.onImpression
+      for (const key of OPTIONAL_KEYS) out[key] = p[key]
       return out
     }
 
@@ -216,7 +219,7 @@ const Component = defineComponent({
         getAspectRatio: stable.getAspectRatio,
         getExtra: p.getExtra ? stable.getExtra : undefined,
         getLabel: p.getLabel ? stable.getLabel : undefined,
-        onEndReached: stable.onEndReached,
+        onEndReached: p.onEndReached ? stable.onEndReached : undefined,
         onImpression: p.onImpression ? stable.onImpression : undefined,
         onWarning: stable.onWarning,
         hydrate: false,
@@ -250,16 +253,15 @@ const Component = defineComponent({
 
     // Pass changed props to the runtime.
     watch(
-      (): unknown[] => [...[...PLAIN_KEYS, ...VALUE_KEYS].map((key) => p[key]), p.onImpression],
+      (): unknown[] => [...PLAIN_KEYS, ...VALUE_KEYS, ...OPTIONAL_KEYS].map((key) => p[key]),
       () => {
         if (!flow) return
         const next = snapshot()
         const changes: Record<string, unknown> = {}
         for (const key of PLAIN_KEYS) if (applied[key] !== next[key]) changes[key] = next[key]
         for (const key of VALUE_KEYS) if (!same(applied[key], next[key])) changes[key] = next[key]
-        if (!!applied.onImpression !== !!next.onImpression) {
-          changes.onImpression = next.onImpression ? stable.onImpression : undefined
-        }
+        for (const key of OPTIONAL_KEYS)
+          if (!applied[key] !== !next[key]) changes[key] = next[key] ? stable[key] : undefined
         applied = next
         if (Object.keys(changes).length > 0) flow.update(changes)
       },
@@ -290,10 +292,12 @@ const Component = defineComponent({
 
     // Server markup: the first items, laid out by CSS, until the runtime takes over.
     const serverCount = p.serverCount ?? 24
+    const id = useId()
     const server =
       serverCount > 0
         ? renderServerLayout(p.items, {
             ...(p as LaneFlowProps<unknown>),
+            id: p.id ?? id,
             count: serverCount,
           })
         : undefined

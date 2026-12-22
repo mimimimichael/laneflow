@@ -74,7 +74,7 @@ export function withHoles<T>(
     narrow = true
     warn({
       code: 'lanes-too-narrow',
-      message: `The container is ${crossSize}px across: too small for ${lanes} lane${lanes === 1 ? '' : 's'} with a ${gap}px gap and ${padding}px padding, so items are less than ${MIN_LANE_SIZE}px across. Use fewer lanes or breakpoints, or a smaller gap or padding.`,
+      message: `The container is ${crossSize}px across: too small for ${lanes} lanes with a ${gap}px gap and ${padding}px padding. Use fewer lanes, breakpoints, or a smaller gap or padding.`,
     })
   }
 

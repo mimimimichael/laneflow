@@ -102,7 +102,9 @@ export function renderServerLayout<T>(
       ? `${root}{position:relative;overflow:clip;overflow-anchor:none;container-type:inline-size}`
       : `${root}{position:absolute;inset:0;overflow-anchor:none;overflow-x:${vertical ? 'hidden' : 'auto'};overflow-y:${vertical ? 'auto' : 'hidden'};container-type:${vertical ? 'inline-size' : 'size'}}`,
     `${content}{position:relative;contain:strict;${cross}:100%}`,
-    `${content}>[data-laneflow-slot]{position:absolute;left:0;top:0;contain:strict}`,
+    `${content}>[data-laneflow-slot]{position:absolute;inset-inline-start:0;top:0;contain:strict}`,
+    // Right-to-left pages count x from the right, like the runtime.
+    `${content}{--lf-x:1}${root}:dir(rtl)>[data-laneflow-content]{--lf-x:-1}`,
   ]
 
   for (const range of laneRanges(options.lanes ?? 1)) {
@@ -126,7 +128,7 @@ export function renderServerLayout<T>(
       const extent = `calc(${size} * ${num(t.scale)} + ${num(t.extra)}px)`
       const [x, y] = vertical ? [across, start] : [start, across]
       rules.push(
-        `${content}>[data-laneflow-slot="${slot}"]{transform:translate(${x},${y});${cross}:${size};${main}:${extent}}`,
+        `${content}>[data-laneflow-slot="${slot}"]{transform:translate(calc(var(--lf-x) * ${x}),${y});${cross}:${size};${main}:${extent}}`,
       )
       ends.set(
         t.lane,

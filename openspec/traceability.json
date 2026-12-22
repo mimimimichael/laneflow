@@ -95,6 +95,15 @@
     ],
     "Larger root font size": [
       "packages/core/src/runtime/a11y-hardening.browser.test.ts :: grows rem extras with the root font size"
+    ],
+    "Focused item scrolls away in a shadow tree": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: keeps the focused item mounted and focused while it scrolls away"
+    ],
+    "Focused item removed in a shadow tree": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: moves focus to the item now there when the focused one is removed"
+    ],
+    "Leaving a feed in a shadow tree": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: leaves the feed to the page around the shadow host"
     ]
   },
   "debug-overlay": {
@@ -183,6 +192,9 @@
     ],
     "Invalid tempo": [
       "packages/core/src/drift/drift.test.ts :: converts a tempo to a speed"
+    ],
+    "Blocked main thread": [
+      "packages/core/src/runtime/drift.browser.test.ts :: stays covered while the main thread is blocked"
     ]
   },
   "framework-bindings": {
@@ -270,6 +282,21 @@
     "Vue unmount": [
       "packages/vue/src/LaneFlow.browser.test.ts :: stops the runtime and leaves no cells behind on unmount",
       "packages/vue/src/LaneFlow.browser.test.ts :: comes back from KeepAlive at the reading position without repeating the end request"
+    ],
+    "No load handler": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: is not busy without onEndReached, warns about a loop that cannot start, and takes both later",
+      "packages/vue/src/LaneFlow.browser.test.ts :: is not busy without @end-reached, warns about a loop that cannot start, and takes both later"
+    ],
+    "Accessors added and removed later": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: applies rem, and accessors that are added or removed later",
+      "packages/vue/src/LaneFlow.browser.test.ts :: applies rem, and accessors that are added or removed later"
+    ],
+    "New runtime option": [
+      "scripts/bindings.test.ts :: bindings pass every runtime option on"
+    ],
+    "Two flows on one page": [
+      "packages/react/src/LaneFlow.browser.test.tsx :: gives each flow its own server CSS without an id",
+      "packages/vue/src/LaneFlow.browser.test.ts :: gives each flow its own server CSS without an id"
     ]
   },
   "impressions": {
@@ -378,6 +405,15 @@
     ],
     "Sizes reported to render": [
       "packages/core/src/runtime/hardening.browser.test.ts :: keeps the box size that the render callback reports for the layout"
+    ],
+    "Two items with one key": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: warns once with both indices"
+    ],
+    "Repetitions are not duplicates": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: does not take loop repetitions for duplicates"
+    ],
+    "Changed on a running flow": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: applies `rem` and `getLabel` to mounted cells"
     ]
   },
   "lane-layout": {
@@ -430,6 +466,15 @@
     ],
     "Options that leave no room": [
       "packages/core/src/layout/holes.test.ts :: warns when options make lanes too narrow"
+    ],
+    "Mirrored lanes": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: mirrors ${direction} lanes"
+    ],
+    "Mouse wheel over right-to-left lanes": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: scrolls forward with the mouse wheel in horizontal lanes"
+    ],
+    "Drift on right-to-left pages": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: drifts toward the start with the ${engine} engine"
     ]
   },
   "looping": {
@@ -577,6 +622,9 @@
     ],
     "Layout Instability": [
       "packages/core/src/server/server.browser.test.ts :: causes no layout shift when the runtime takes over"
+    ],
+    "Takeover on a right-to-left page": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: takes over server-rendered cells without moving them"
     ]
   },
   "user-scroll": {
@@ -655,6 +703,18 @@
     ],
     "Looping flow": [
       "packages/core/src/runtime/hardening.browser.test.ts :: restores in a looping flow without placing the repetitions in between"
+    ],
+    "Hidden and shown again": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: keeps the position${loop ? ' while looping' : ''} and renders nothing again"
+    ],
+    "Resized while hidden": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: keeps the first visible item when the size changed meanwhile"
+    ],
+    "Updated while hidden": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: keeps the position when items are appended while hidden"
+    ],
+    "Drift and impressions while hidden": [
+      "packages/core/src/runtime/embedding.browser.test.ts :: rests drift and impressions while hidden with the ${engine} engine"
     ]
   },
   "documentation": {

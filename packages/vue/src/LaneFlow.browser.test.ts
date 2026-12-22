@@ -197,6 +197,63 @@ describe(`LaneFlow on Vue ${version}`, () => {
     expect(tiles(container).some((el) => el.dataset.id === '300')).toBe(true)
   })
 
+  it('is not busy without @end-reached, warns about a loop that cannot start, and takes both later', async () => {
+    const codes: string[] = []
+    const requests: unknown[] = []
+    const props = reactive<Record<string, unknown>>({
+      ...base(),
+      items: products(8),
+      loop: true,
+      announce: true,
+      onWarning: (warning: LayoutWarning) => codes.push(warning.code),
+    })
+    const { container } = mount(() => ({ ...props }))
+    const busy = () => container.querySelector('[role=feed]')?.getAttribute('aria-busy')
+    await settle()
+    expect(busy()).toBe('false')
+    expect(container.querySelector('[role=status]')?.textContent).toBe('')
+    expect(codes).toEqual(['loop-not-exhausted'])
+    props.onEndReached = (context: EndReachedContext) => {
+      requests.push(context)
+      return new Promise<void>(() => {})
+    }
+    await settle()
+    expect(requests.length).toBe(1)
+    expect(busy()).toBe('true')
+  })
+
+  it('applies rem, and accessors that are added or removed later', async () => {
+    const props = reactive<Record<string, unknown>>(base())
+    const { container } = mount(() => ({ ...props }))
+    const article = () => container.querySelector('[role=article]') as HTMLElement
+    await settle()
+    const height = article().offsetHeight
+    props.rem = 50
+    props.getExtra = (_p: Product, _i: number, { rem }: { rem: number }) => rem
+    props.getLabel = (p: Product) => `Item ${p.id}`
+    await settle()
+    expect(article().offsetHeight).toBe(height + 50)
+    expect(article().getAttribute('aria-label')).toBe('Item 0')
+    props.rem = 70
+    props.getLabel = undefined
+    await settle()
+    expect(article().offsetHeight).toBe(height + 70)
+    expect(article().hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('gives each flow its own server CSS without an id', async () => {
+    const container = host()
+    const flow = (lanes: number) =>
+      h('div', { style: 'position:relative;height:300px' }, [
+        h(LaneFlow as never, { ...base(), serverCount: 8, lanes }, { default: tile }),
+      ])
+    container.innerHTML = await renderToString(createSSRApp({ render: () => [flow(4), flow(2)] }))
+    const widths = [...container.querySelectorAll('[role=feed]')].map(
+      (feed) => (feed.firstElementChild as HTMLElement).offsetWidth,
+    )
+    expect(widths[1]).toBeGreaterThan((widths[0] as number) * 1.8)
+  })
+
   it('stops the runtime and leaves no cells behind on unmount', async () => {
     const container = host()
     const { app } = mount(() => base(), container)

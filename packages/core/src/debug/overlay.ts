@@ -16,12 +16,16 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
   layer.setAttribute('aria-hidden', 'true')
   layer.dataset.laneflowDebug = ''
   layer.style.cssText =
-    'position:sticky;top:0;left:0;width:0;height:0;overflow:visible;z-index:2147483647;pointer-events:none'
+    'position:sticky;top:0;inset-inline-start:0;width:0;height:0;overflow:visible;z-index:2147483647;pointer-events:none'
   const canvas = doc.createElement('canvas')
-  canvas.style.cssText = 'position:absolute;left:0;top:0'
+  canvas.style.cssText = 'position:absolute;inset-inline-start:0;top:0'
   layer.append(canvas)
   root.prepend(layer)
   const ctx = canvas.getContext('2d')
+  const rtl = getComputedStyle(root).direction === 'rtl'
+  let width = 0
+  /** Left edge of a box whose `x` counts from the right in right-to-left pages. */
+  const left = (x: number, size: number): number => (rtl ? width - x - size : x)
   let frame = requestAnimationFrame(draw)
 
   function draw(): void {
@@ -29,7 +33,7 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
     if (!ctx) return
     const snap = flow.inspect()
     const vertical = snap.direction === 'vertical'
-    const width = root.clientWidth
+    width = root.clientWidth
     const height = vertical
       ? Math.min(root.clientHeight || snap.viewSize, snap.viewSize)
       : root.clientHeight
@@ -47,13 +51,13 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
     ctx.clearRect(0, 0, width, height)
     // Overlay coordinates: main axis relative to the viewport, cross axis as is.
     const rect = (cross: number, crossSize: number, main: number, mainSize: number): void => {
-      if (vertical) ctx.rect(cross, main, crossSize, mainSize)
-      else ctx.rect(main, cross, mainSize, crossSize)
+      if (vertical) ctx.rect(left(cross, crossSize), main, crossSize, mainSize)
+      else ctx.rect(left(main, mainSize), cross, mainSize, crossSize)
     }
     const mainExtent = vertical ? height : width
     drawLanes(snap, mainExtent, rect)
     drawCells(snap, vertical)
-    drawMinimap(snap, width, height, vertical)
+    drawMinimap(snap, height, vertical)
   }
 
   function drawLanes(
@@ -87,7 +91,7 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
     ctx.textBaseline = 'top'
     for (const { rect, start } of snap.cells) {
       const main = start - snap.viewStart
-      const x = vertical ? rect.x : main
+      const x = left(vertical ? rect.x : main, rect.width)
       const y = vertical ? main : rect.y
       ctx.strokeStyle = 'rgba(17, 24, 39, 0.7)'
       ctx.strokeRect(x + 0.5, y + 0.5, rect.width - 1, rect.height - 1)
@@ -100,7 +104,7 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
     }
   }
 
-  function drawMinimap(snap: FlowSnapshot, width: number, height: number, vertical: boolean): void {
+  function drawMinimap(snap: FlowSnapshot, height: number, vertical: boolean): void {
     if (!ctx) return
     // A strip at the trailing edge, showing the overscan window around the viewport.
     const span = snap.viewSize + 4 * snap.overscan
@@ -110,8 +114,8 @@ export function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => voi
     const at = (main: number): number => 8 + (main - (snap.viewStart - 2 * snap.overscan)) * scale
     const box = (main: number, size: number, cross: number, crossSize: number): void => {
       const base = (vertical ? width : height) - thickness - 8
-      if (vertical) ctx.fillRect(base + cross, at(main), crossSize, size * scale)
-      else ctx.fillRect(at(main), base + cross, size * scale, crossSize)
+      if (vertical) ctx.fillRect(left(base + cross, crossSize), at(main), crossSize, size * scale)
+      else ctx.fillRect(left(at(main), size * scale), base + cross, size * scale, crossSize)
     }
     ctx.fillStyle = 'rgba(17, 24, 39, 0.75)'
     box(snap.viewStart - 2 * snap.overscan, span, 0, thickness)

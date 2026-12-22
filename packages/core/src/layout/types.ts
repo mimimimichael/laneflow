@@ -35,6 +35,7 @@ export interface LayoutWarning {
     | 'invalid-lane-count'
     | 'invalid-item'
     | 'lanes-too-narrow'
+    | 'duplicate-key'
     | 'unsupported-scroller'
     | 'hydration-mismatch'
     | 'loop-not-exhausted'

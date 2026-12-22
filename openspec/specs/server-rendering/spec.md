@@ -51,3 +51,10 @@ When the client runtime takes over server-rendered items, it SHALL pass each of 
 - **GIVEN** the server rendered item "p-3" at position 3
 - **WHEN** the client's item at position 3 is "p-9"
 - **THEN** the server element is replaced by a rendered "p-9" and a development warning names the mismatch
+
+### Requirement: Server output on right-to-left pages
+Server-rendered items SHALL be at the same positions as the runtime puts them when the page or an ancestor sets `dir="rtl"`.
+
+#### Scenario: Takeover on a right-to-left page
+- **WHEN** the runtime takes over server-rendered cells on a right-to-left page, with either lane direction
+- **THEN** no cell moves
