@@ -16,8 +16,8 @@ laneflow is the successor of [react-lanelayout](https://github.com/mimimimichael
 - **Drift**: lanes move on their own, at their own speeds, pause while people interact and respect reduced motion.
 - **Server rendering**: the first items in the HTML, positioned by CSS for every lane count, taken over without a shift.
 - **Accessible**: a feed of articles, keyboard navigation, a pause control, tested with axe in three browser engines.
-- **Small and fast**: no dependencies, about 9 kB min+gzip for core and runtime, budgets enforced in CI ([Performance](https://mimimimichael.github.io/laneflow/performance/)).
-- **Framework-free core**, with a React binding for React 18 and 19.
+- **Small and fast**: no dependencies, under 15 kB min+gzip for core and runtime, budgets enforced in CI ([Performance](https://mimimimichael.github.io/laneflow/performance/)).
+- **Framework-free core**, with bindings for React 18 and 19 and for Vue 3.5 and later, and a `<lane-flow>` custom element for everything else.
 
 ## Status
 

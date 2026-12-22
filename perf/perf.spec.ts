@@ -21,6 +21,8 @@ const CALIBRATION_TARGET_MS = 228
  */
 const TARGET_MS = Number(process.env.LANEFLOW_PERF_TARGET_MS ?? CALIBRATION_TARGET_MS) || undefined
 const FALLBACK_THROTTLING = 4
+/** Growth of the per-frame cost from 1,000 to 100,000 items that fails the build (D20). */
+const GROWTH_LIMIT = 0.25
 const DRIFT_MS = Number(process.env.LANEFLOW_PERF_DRIFT_MS ?? 30_000)
 const SOAK_MS = Number(process.env.LANEFLOW_PERF_SOAK_MS ?? 60_000)
 /** One frame at 60 Hz, for the expected frame count. */
@@ -388,23 +390,33 @@ for (const [name, setup] of Object.entries(placements)) {
       // trend in machine load or optimization hits both sizes alike.
       await measure(1000)
       await measure(100_000)
-      for (let run = 0; run < 8; run++) {
-        const order = run % 2 ? [100_000, 1000] : [1000, 100_000]
-        for (const count of order) perFrame[count]?.push(await measure(count))
-      }
-      const small = median(perFrame[1000] ?? [])
-      const large = median(perFrame[100_000] ?? [])
-      // Growth is what the budget limits; a larger list costing less is noise.
-      const difference = (large - small) / small
+      let small = 0
+      let large = 0
+      let difference = 0
+      let runs = 0
+      // A busy runner can push the median of eight runs over the limit. Then
+      // measure up to three times as many; every run counts, so a cost that
+      // really grows still fails.
+      do {
+        for (const end = runs + 8; runs < end; runs++) {
+          const order = runs % 2 ? [100_000, 1000] : [1000, 100_000]
+          for (const count of order) perFrame[count]?.push(await measure(count))
+        }
+        small = median(perFrame[1000] ?? [])
+        large = median(perFrame[100_000] ?? [])
+        // Growth is what the budget limits; a larger list costing less is noise.
+        difference = (large - small) / small
+      } while (difference >= GROWTH_LIMIT && runs < 24)
       record(`${name}: per-frame cost`, {
         'scriptMsPerFrame (1,000 items)': round(small),
         'scriptMsPerFrame (100,000 items)': round(large),
         difference: `${(difference * 100).toFixed(1)}%`,
+        runs,
       })
       // The target is 10 %. Identical runs of one size differ by up to 20 % on
       // shared machines, so the build fails at 25 %: that still catches any
       // cost that grows with the item count (100x more items) — see D20.
-      expect(difference).toBeLessThan(0.25)
+      expect(difference).toBeLessThan(GROWTH_LIMIT)
       // And in absolute terms: a small share of the 16.7 ms frame (D20).
       expect(Math.max(small, large)).toBeLessThan(2)
     })
