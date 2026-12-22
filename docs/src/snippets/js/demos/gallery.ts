@@ -98,7 +98,16 @@ export function gallery(
     { signal },
   )
   // Focus goes to the picture seen last, not to the one that opened the dialog.
-  lightbox.addEventListener('close', () => thumbnail()?.focus(), { signal })
+  // Some browsers leave a half-visible element where it is, so the page scrolls explicitly.
+  lightbox.addEventListener(
+    'close',
+    () => {
+      const print = thumbnail()
+      print?.focus({ preventScroll: true })
+      print?.scrollIntoView({ block: 'nearest' })
+    },
+    { signal },
+  )
 
   return () => {
     controller.abort()
