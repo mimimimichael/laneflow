@@ -111,7 +111,13 @@ export function withHoles<T>(
       checkLanes()
     },
     setItems(next: readonly T[]) {
-      const missing = next.findIndex((item) => item == null)
+      // This looks at every item on each change. `includes` does it natively,
+      // where a callback per item would cost milliseconds on long lists.
+      // (`includes(undefined)` also finds the gaps of sparse arrays.)
+      const missing =
+        next.includes(null as T) || next.includes(undefined as T)
+          ? next.findIndex((item) => item == null)
+          : -1
       if (missing < 0) {
         origin = undefined
         engine.setItems(next)
