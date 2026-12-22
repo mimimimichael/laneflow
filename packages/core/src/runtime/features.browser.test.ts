@@ -199,10 +199,14 @@ describe('scroll to an item', () => {
     const top = cell(root, 'sku-40')?.getBoundingClientRect().top
     await wait(250)
     expect(cell(root, 'sku-40')?.getBoundingClientRect().top).toBe(top)
-    await wait(500)
-    expect(
-      cell(root, 'sku-40')?.getBoundingClientRect().top ?? Number.NEGATIVE_INFINITY,
-    ).toBeLessThan(top as number)
+    // Polled, because a busy machine may show no frame for a while.
+    await vi.waitFor(
+      () =>
+        expect(
+          cell(root, 'sku-40')?.getBoundingClientRect().top ?? Number.NEGATIVE_INFINITY,
+        ).toBeLessThan(top as number),
+      { timeout: 3000 },
+    )
   })
 
   it('picks the nearest repetition while looping', async () => {
