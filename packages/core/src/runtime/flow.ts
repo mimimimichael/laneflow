@@ -461,6 +461,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     render()
     const t = now()
     const m = drift.motion()
+    const moving = m !== undefined && m.restUntil - LEAD <= t
     let wait: number
     if (!m) wait = drift.restingUntil(t) - t
     else if (m.restUntil - LEAD > t) wait = m.restUntil - LEAD - t
@@ -470,10 +471,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         () => {
           sleep = undefined
           if (animation) return
-          // At once: waiting for a frame costs time on a busy main thread.
-          // A hidden tab waits for its next frame, so nothing runs unseen.
-          if (root.ownerDocument.hidden) animation = requestAnimationFrame(pump)
-          else pump()
+          // In motion at once: waiting for a frame costs time on a busy main
+          // thread. After rest in a frame, because the document's clock stands
+          // still while nothing moves (Firefox); in a hidden tab in its next one.
+          if (moving && !root.ownerDocument.hidden) pump()
+          else animation = requestAnimationFrame(pump)
         },
         Math.max(wait, 16),
       )
