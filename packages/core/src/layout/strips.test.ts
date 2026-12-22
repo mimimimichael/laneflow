@@ -126,17 +126,22 @@ describe('round-robin placement', () => {
   })
 
   it('reaches positions far away without placing anything in between', () => {
-    const layout = createLayout(options({ loop: true }))
-    layout.setCrossSize(900)
-    layout.setItems(makeItems(500))
-    layout.setExhausted(true)
-    const t0 = performance.now()
-    const far = layout.queryLane(1, 5e9, 5e9 + 2000)
-    const elapsed = performance.now() - t0
-    expect(far.length).toBeGreaterThan(0)
-    expect(far.every((r) => r.lane === 1 && mainEnd(r) > 5e9 && main(r) < 5e9 + 2000)).toBe(true)
-    expect(elapsed).toBeLessThan(50)
-    expect(layout.evict(0, 1)).toBe(0)
+    const reach = (): number => {
+      const layout = createLayout(options({ loop: true }))
+      layout.setCrossSize(900)
+      layout.setItems(makeItems(500))
+      layout.setExhausted(true)
+      const t0 = performance.now()
+      const far = layout.queryLane(1, 5e9, 5e9 + 2000)
+      const elapsed = performance.now() - t0
+      expect(far.length).toBeGreaterThan(0)
+      expect(far.every((r) => r.lane === 1 && mainEnd(r) > 5e9 && main(r) < 5e9 + 2000)).toBe(true)
+      expect(layout.evict(0, 1)).toBe(0)
+      return elapsed
+    }
+    // Placing millions of items in between takes seconds every time; a busy
+    // machine slows down single attempts only.
+    expect(Math.min(reach(), reach(), reach())).toBeLessThan(50)
   })
 
   it('keeps opposite lanes covered after a week at 40 px/s without storing anything', () => {

@@ -57,7 +57,7 @@ jobs:
       # with it the browser install fail. Install from Ubuntu's sources only.
       - name: Drop unused third-party apt sources
         run: sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: scripts/install-browser.sh ${{ matrix.browser }}
       - run: pnpm build
       - run: pnpm test:browser
       - run: pnpm docs:build
@@ -79,7 +79,7 @@ jobs:
       # with it the browser install fail. Install from Ubuntu's sources only.
       - name: Drop unused third-party apt sources
         run: sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: scripts/install-browser.sh chromium
       - run: pnpm build
       - run: pnpm test:perf
       - name: Report performance

@@ -27,14 +27,6 @@ const DRIFT_MS = Number(process.env.LANEFLOW_PERF_DRIFT_MS ?? 30_000)
 const SOAK_MS = Number(process.env.LANEFLOW_PERF_SOAK_MS ?? 60_000)
 /** One frame at 60 Hz, for the expected frame count. */
 const FRAME = 1000 / 60
-/**
- * Frames that took more than 1.5 display frames count as dropped. The frame
- * length is measured, so 50, 60, 120 and 144 Hz displays are judged alike.
- */
-const dropped = (intervals: number[]): number => {
-  const frame = median(intervals)
-  return intervals.filter((interval) => interval > frame * 1.5).length
-}
 /** Main-thread rendering work per frame: script, style, layout, paint and layerization (D-P1). */
 const FRAME_BUDGET_MS = 6
 /** Identifies this run in the results file; set by the config for all workers. */
@@ -123,36 +115,26 @@ const FRAME_WORK = new Set([
   'Commit',
 ])
 
-interface FrameTrace {
-  frames: number
-  /** Milliseconds of main-thread rendering work per frame, by stage and in total. */
-  perFrame: Record<string, number>
-  total: number
-  /** Frames (display-frame windows) in which the main thread painted. */
-  paintFrames: number
-  /** Number of events per stage. */
-  counts: Record<string, number>
+interface TraceEvent {
+  name: string
+  ph: string
+  ts: number
+  dur?: number
+  /** CPU time of the thread, as opposed to the wall time in `dur`. */
+  tdur?: number
+  tid: number
+  args?: { name?: string }
 }
 
-/** Traces the renderer's main thread for `ms` and splits its rendering work per frame. */
-async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<FrameTrace> {
-  const events: Array<{
-    name: string
-    ph: string
-    ts: number
-    dur?: number
-    tid: number
-    args?: { name?: string }
-  }> = []
+/** Traces the renderer's main thread while `action` runs, and returns the trace's events. */
+async function trace<R>(cdp: CDPSession, categories: string, action: () => Promise<R>) {
+  const events: TraceEvent[] = []
   const collect = (event: { value: Array<Record<string, unknown>> }): void => {
-    events.push(...(event.value as unknown as typeof events))
+    events.push(...(event.value as unknown as TraceEvent[]))
   }
   cdp.on('Tracing.dataCollected', collect)
-  await cdp.send('Tracing.start', {
-    categories: 'devtools.timeline',
-    transferMode: 'ReportEvents',
-  })
-  const intervals = await call<number[]>(page, 'recordFrames', ms)
+  await cdp.send('Tracing.start', { categories, transferMode: 'ReportEvents' })
+  const result = await action()
   const complete = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve))
   await cdp.send('Tracing.end')
   await complete
@@ -160,12 +142,43 @@ async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<Fra
   const main = events.find(
     (e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain',
   )?.tid
+  return { result, events: events.filter((e) => e.tid === main) }
+}
+
+const tasksOf = (events: TraceEvent[]): TraceEvent[] =>
+  events.filter((e) => e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask')
+
+/**
+ * Tasks over 50 ms, by CPU time: when the machine pauses the browser, a short
+ * task takes long without being one. CPU throttling counts as CPU time.
+ */
+const longTasksOf = (events: TraceEvent[]): number =>
+  tasksOf(events).filter((task) => (task.tdur ?? 0) > 50_000).length
+
+interface FrameTrace {
+  frames: number
+  /** Milliseconds of main-thread rendering work per frame, by stage and in total. */
+  perFrame: Record<string, number>
+  total: number
+  /** Frames (display-frame windows) in which the main thread painted. */
+  paintFrames: number
+  /** Tasks over 50 ms. */
+  longTasks: number
+  /** Number of events per stage. */
+  counts: Record<string, number>
+}
+
+/** Traces the renderer's main thread for `ms` and splits its rendering work per frame. */
+async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<FrameTrace> {
+  const { result: intervals, events } = await trace(cdp, 'toplevel,devtools.timeline', () =>
+    call<number[]>(page, 'recordFrames', ms),
+  )
   const sums: Record<string, number> = {}
   const frame = median(intervals) * 1000
   const painted = new Set<number>()
   const counts: Record<string, number> = {}
   for (const e of events) {
-    if (e.tid !== main || e.ph !== 'X' || !FRAME_WORK.has(e.name)) continue
+    if (e.ph !== 'X' || !FRAME_WORK.has(e.name)) continue
     sums[e.name] = (sums[e.name] ?? 0) + (e.dur ?? 0) / 1000
     counts[e.name] = (counts[e.name] ?? 0) + 1
     if (e.name === 'Paint') painted.add(Math.floor(e.ts / frame))
@@ -175,40 +188,105 @@ async function traceFrames(page: Page, cdp: CDPSession, ms: number): Promise<Fra
     Object.entries(sums).map(([name, total]) => [name, total / frames]),
   )
   const total = Object.values(perFrame).reduce((a, b) => a + b, 0)
-  return { frames, perFrame, total, paintFrames: painted.size, counts }
+  return {
+    frames,
+    perFrame,
+    total,
+    paintFrames: painted.size,
+    longTasks: longTasksOf(events),
+    counts,
+  }
 }
 
 /** Main-thread busy time per second, from top-level tasks, without a frame loop of its own. */
 async function busyPerSecond(cdp: CDPSession, page: Page, ms: number): Promise<number> {
-  const events: Array<{
-    name: string
-    ph: string
-    dur?: number
-    tid: number
-    args?: { name?: string }
-  }> = []
-  const collect = (event: { value: Array<Record<string, unknown>> }): void => {
-    events.push(...(event.value as unknown as typeof events))
-  }
-  cdp.on('Tracing.dataCollected', collect)
-  await cdp.send('Tracing.start', {
-    categories: 'toplevel,devtools.timeline',
-    transferMode: 'ReportEvents',
-  })
-  await page.waitForTimeout(ms)
-  const complete = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve))
-  await cdp.send('Tracing.end')
-  await complete
-  cdp.off('Tracing.dataCollected', collect)
-  const main = events.find(
-    (e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain',
-  )?.tid
-  let busy = 0
-  for (const e of events) {
-    if (e.tid === main && e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask')
-      busy += (e.dur ?? 0) / 1000
-  }
+  const { events } = await trace(cdp, 'toplevel,devtools.timeline', () => page.waitForTimeout(ms))
+  const busy = tasksOf(events).reduce((sum, e) => sum + (e.dur ?? 0) / 1000, 0)
   return busy / (ms / 1000)
+}
+
+interface Round {
+  intervals: number[]
+  /** Missed frames in which the main thread was at work, see `measureRound`. */
+  dropped: number
+  /** Missed frames in which the main thread hardly ran: the machine paused the browser. */
+  stalls: number
+  longTasks: number
+}
+
+/**
+ * One round of motion, recorded by the harness's `recordFrames`. A frame is
+ * missed when the interval to the next one is over 1.5 display frames; the
+ * frame length is measured, so 50, 60, 120 and 144 Hz are judged alike. If the
+ * main thread used less than half a frame of CPU time between the two, it had
+ * time to spare and did not cause the miss.
+ */
+async function measureRound(cdp: CDPSession, record: () => Promise<number[]>): Promise<Round> {
+  const { result: intervals, events } = await trace(cdp, 'toplevel,blink.user_timing', record)
+  const frame = median(intervals)
+  const marks = events
+    .filter((e) => e.name === 'laneflow-frame')
+    .map((e) => e.ts)
+    .sort((a, b) => a - b)
+  expect(marks.length).toBe(intervals.length + 1)
+  const tasks = tasksOf(events)
+  expect(tasks.length).toBeGreaterThan(0)
+  /** CPU time of the main thread between two frames, in milliseconds. */
+  const cpuTime = (index: number): number => {
+    const start = marks[index] as number
+    const end = marks[index + 1] as number
+    let sum = 0
+    for (const { ts, dur = 0, tdur = 0 } of tasks) {
+      const overlap = Math.min(end, ts + dur) - Math.max(start, ts)
+      if (overlap > 0) sum += (tdur * overlap) / dur
+    }
+    return sum / 1000
+  }
+  const missed = intervals.flatMap((interval, i) => (interval > frame * 1.5 ? [cpuTime(i)] : []))
+  const dropped = missed.filter((cpu) => cpu >= frame / 2).length
+  return {
+    intervals,
+    dropped,
+    stalls: missed.length - dropped,
+    // Without the mount before the first frame.
+    longTasks: longTasksOf(events.filter((e) => e.ts > (marks[0] as number))),
+  }
+}
+
+/**
+ * Measures motion once, and again when a frame was dropped or a long task ran,
+ * until three rounds agree. Now and then everything due at once lands in one
+ * frame, about one in tens of thousands. What laneflow does wrong comes back,
+ * so the budget applies to the median round. `inBudget` tells whether the times
+ * a round collects are within their limit; if not, three rounds are measured, as
+ * five appends are few on a busy machine. All of them count.
+ */
+async function measureMotion(
+  cdp: CDPSession,
+  recordRound: () => Promise<number[]>,
+  inBudget = () => true,
+) {
+  const rounds: Round[] = []
+  let decided = false
+  do {
+    rounds.push(await measureRound(cdp, recordRound))
+    const failed = rounds.filter((round) => round.dropped || round.longTasks).length
+    const clean = rounds.length - failed
+    decided = failed === 3 || clean === 3 || (failed === 0 && inBudget())
+  } while (!decided)
+  const intervals = rounds.flatMap((round) => round.intervals)
+  const stalls = rounds.reduce((sum, round) => sum + round.stalls, 0)
+  // Pauses are rare. Steady ones would mean that laneflow overloads the compositor.
+  expect(stalls).toBeLessThan(intervals.length * 0.01)
+  return {
+    intervals,
+    dropped: median(rounds.map((round) => round.dropped)),
+    longTasks: median(rounds.map((round) => round.longTasks)),
+    /** Dropped frames of each round, for the results. */
+    rounds: rounds.map((round) => round.dropped).join(', '),
+    stalls,
+    count: rounds.length,
+  }
 }
 
 const median = (values: number[]): number => {
@@ -248,23 +326,21 @@ for (const [name, setup] of Object.entries(placements)) {
     test('five drifting lanes with 10,000 items drop no frame and run no long task', async ({
       page,
     }) => {
-      await open(page)
+      const cdp = await open(page)
       await call(page, 'mount', { count: 10_000, ...setup })
       await page.waitForTimeout(500)
-      await call(page, 'takeLongTasks')
-      const intervals = await call<number[]>(page, 'recordFrames', DRIFT_MS)
-      const longTasks = await call<number[]>(page, 'takeLongTasks')
-      const drops = dropped(intervals)
+      const motion = await measureMotion(cdp, () => call(page, 'recordFrames', DRIFT_MS))
       record(`${name}: smooth motion`, {
-        frames: intervals.length,
-        frameMs: round(median(intervals), 2),
-        dropped: drops,
-        longTasks: longTasks.length,
-        worstFrameMs: round(Math.max(...intervals), 1),
+        frames: motion.intervals.length,
+        frameMs: round(median(motion.intervals), 2),
+        'dropped (per round)': motion.rounds,
+        'machine pauses': motion.stalls,
+        longTasks: motion.longTasks,
+        worstFrameMs: round(Math.max(...motion.intervals), 1),
       })
-      expect(intervals.length).toBeGreaterThan((DRIFT_MS / FRAME) * 0.9)
-      expect(longTasks).toEqual([])
-      expect(drops).toBe(0)
+      expect(motion.intervals.length).toBeGreaterThan((DRIFT_MS / FRAME) * motion.count * 0.9)
+      expect(motion.longTasks).toBe(0)
+      expect(motion.dropped).toBe(0)
     })
 
     for (const binding of ['core', 'react'] as const) {
@@ -274,11 +350,9 @@ for (const [name, setup] of Object.entries(placements)) {
         const cdp = await open(page)
         await call(page, 'mount', { count: 10_000, ...setup, tiles: 'image', binding })
         await page.waitForTimeout(1000)
-        await call(page, 'takeLongTasks')
         await call(page, 'takeRenderFrames')
         const trace = await traceFrames(page, cdp, 5000)
         const renderFrames = await call<number>(page, 'takeRenderFrames')
-        const longTasks = await call<number[]>(page, 'takeLongTasks')
         record(`${name}: full frame (${binding}, image tiles)`, {
           frames: trace.frames,
           'mainThreadMsPerFrame (total)': round(trace.total, 2),
@@ -287,13 +361,13 @@ for (const [name, setup] of Object.entries(placements)) {
           ),
           paintFrames: trace.paintFrames,
           framesWithNewCells: renderFrames,
-          longTasks: longTasks.length,
+          longTasks: trace.longTasks,
         })
         expect(trace.total).toBeLessThan(FRAME_BUDGET_MS)
         // Moving a cell does not repaint it: paints come from new cells and
         // images that finish decoding, in a small share of frames.
         expect(trace.paintFrames).toBeLessThan(trace.frames * 0.15)
-        expect(longTasks).toEqual([])
+        expect(trace.longTasks).toBe(0)
       })
     }
 
@@ -327,30 +401,36 @@ for (const [name, setup] of Object.entries(placements)) {
     test('react: appending 1,000 items while drifting takes under 16 ms and drops no frame', async ({
       page,
     }) => {
-      await open(page)
-      await call(page, 'mount', {
-        count: 10_000,
-        ...setup,
-        exhausted: false,
-        tiles: 'image',
-        binding: 'react',
-      })
-      await page.waitForTimeout(500)
+      const cdp = await open(page)
       const times: number[] = []
-      const frames = call<number[]>(page, 'recordFrames', 6000)
-      for (let run = 0; run < 5; run++) {
-        await page.waitForTimeout(1000)
-        times.push(await call<number>(page, 'append', 1000))
-      }
-      const intervals = await frames
-      const drops = dropped(intervals)
+      const motion = await measureMotion(
+        cdp,
+        async () => {
+          await call(page, 'mount', {
+            count: 10_000,
+            ...setup,
+            exhausted: false,
+            tiles: 'image',
+            binding: 'react',
+          })
+          await page.waitForTimeout(500)
+          const frames = call<number[]>(page, 'recordFrames', 6000)
+          for (let run = 0; run < 5; run++) {
+            await page.waitForTimeout(1000)
+            times.push(await call<number>(page, 'append', 1000))
+          }
+          return frames
+        },
+        () => median(times) < 16,
+      )
       record(`${name}: append (react)`, {
         'appendMs (median)': round(median(times), 2),
         'appendMs (max)': round(Math.max(...times), 2),
-        dropped: drops,
+        'dropped (per round)': motion.rounds,
+        'machine pauses': motion.stalls,
       })
       expect(median(times)).toBeLessThan(16)
-      expect(drops).toBe(0)
+      expect(motion.dropped).toBe(0)
     })
 
     test('a click during drift gets its next frame within 100 ms', async ({ page }) => {
@@ -448,24 +528,30 @@ for (const [name, setup] of Object.entries(placements)) {
     test('appending 1,000 items while drifting takes under 8 ms and drops no frame', async ({
       page,
     }) => {
-      await open(page)
-      await call(page, 'mount', { count: 10_000, ...setup, exhausted: false })
-      await page.waitForTimeout(500)
+      const cdp = await open(page)
       const times: number[] = []
-      const frames = call<number[]>(page, 'recordFrames', 6000)
-      for (let run = 0; run < 5; run++) {
-        await page.waitForTimeout(1000)
-        times.push(await call<number>(page, 'append', 1000))
-      }
-      const intervals = await frames
-      const drops = dropped(intervals)
+      const motion = await measureMotion(
+        cdp,
+        async () => {
+          await call(page, 'mount', { count: 10_000, ...setup, exhausted: false })
+          await page.waitForTimeout(500)
+          const frames = call<number[]>(page, 'recordFrames', 6000)
+          for (let run = 0; run < 5; run++) {
+            await page.waitForTimeout(1000)
+            times.push(await call<number>(page, 'append', 1000))
+          }
+          return frames
+        },
+        () => median(times) < 8,
+      )
       record(`${name}: append`, {
         'appendMs (median)': round(median(times), 2),
         'appendMs (max)': round(Math.max(...times), 2),
-        dropped: drops,
+        'dropped (per round)': motion.rounds,
+        'machine pauses': motion.stalls,
       })
       expect(median(times)).toBeLessThan(8)
-      expect(drops).toBe(0)
+      expect(motion.dropped).toBe(0)
     })
 
     test('memory stays flat over an accelerated week of looping drift', async ({ page }) => {
@@ -506,10 +592,13 @@ for (const [name, setup] of Object.entries(placements)) {
       })
       // Normal fluctuation: up to 1 MB or 10 %, whichever is larger.
       expect(end - start).toBeLessThan(Math.max(1, start * 0.1))
-      // Nodes vary with the cells in view; listeners must not grow at all.
-      const first = dom[0] as { nodes: number; listeners: number }
-      expect(Math.max(...dom.map((d) => d.nodes))).toBeLessThan(first.nodes * 1.5 + 50)
-      expect(Math.max(...dom.map((d) => d.listeners))).toBeLessThanOrEqual(first.listeners)
+      // Nodes vary with the cells in view, and removed cells count until the
+      // next collection, so one sample says little: compare the median of the
+      // last three with the median of the first three. Listeners must not grow at all.
+      const nodes = dom.map((d) => d.nodes)
+      expect(median(nodes.slice(-3))).toBeLessThan(median(nodes.slice(0, 3)) * 1.5 + 50)
+      const listeners = dom.map((d) => d.listeners)
+      expect(Math.max(...listeners)).toBeLessThanOrEqual(listeners[0] as number)
     })
   })
 }

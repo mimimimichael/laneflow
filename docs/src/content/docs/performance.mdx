@@ -32,7 +32,7 @@ Every scenario runs twice: with the `balanced` placement, where all lanes drift 
 | Server CSS | first items for four lane-count ranges | at most 300 bytes per item and range |
 | Bundle size | minified and gzipped, reported on every run | 15 kB core and runtime, 3 kB per binding |
 
-A frame counts as dropped when it takes more than 1.5 times the measured frame interval, so the gate means the same on 60 Hz and 120 Hz displays. Image tiles show a decoded JPEG and a caption, like a product card.
+A frame counts as dropped when it takes more than 1.5 times the measured frame interval, so the gate means the same on 60 Hz and 120 Hz displays. When the main thread had time to spare in that frame, the machine paused the browser, and the results list the frame as a pause. On shared machines, single frames also get lost at rare moments when all work falls together. A scenario with a dropped frame is therefore measured again until three rounds agree, and the build fails when the drops come back. Image tiles show a decoded JPEG and a caption, like a product card.
 
 With the default compositor engine, cells move by Web Animations and the main thread only works when cells mount or leave; see [Engines](../drift/#engines). The per-frame budgets below the first row are measured with a frame loop running, so they also hold for the frame engine.
 

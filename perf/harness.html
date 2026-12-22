@@ -196,6 +196,8 @@
           let last
           const end = performance.now() + ms
           const tick = (now) => {
+            // Finds the frame in a trace: when it was due, not when this callback ran.
+            performance.mark('laneflow-frame', { startTime: now })
             if (last !== undefined) intervals.push(now - last)
             last = now
             if (now < end) window.harnessRaf(tick)
@@ -203,13 +205,6 @@
           }
           window.harnessRaf(tick)
         })
-
-      /** Long tasks (over 50 ms) seen since the last call. */
-      const longTasks = []
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) longTasks.push(entry.duration)
-      }).observe({ type: 'longtask' })
-      window.takeLongTasks = () => longTasks.splice(0)
 
       /**
        * Event Timing: time from input to the next frame, per interaction,
