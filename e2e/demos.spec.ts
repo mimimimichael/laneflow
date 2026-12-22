@@ -17,6 +17,10 @@ const boxes = (feed: Locator) =>
 
 /** How far each mounted cell moves along an axis within `ms`. */
 async function motion(page: Page, feed: Locator, axis: 'x' | 'y', ms = 600) {
+  // Lanes that just stopped snap to device pixels in the next frame.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
   const before = new Map((await boxes(feed)).map((box) => [box.slot, box]))
   await page.waitForTimeout(ms)
   return (await boxes(feed)).flatMap((box) => {
