@@ -1,0 +1,36 @@
+---
+title: Shop window screen
+description: A screen that runs on its own, reacts to touch, and goes back to running when people leave.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import Demo from '../../../components/demos/ShopWindow.astro'
+import css from '../../../snippets/js/demos/shop-window.css?raw'
+import html from '../../../snippets/js/demos/shop-window.html?raw'
+import script from '../../../snippets/js/demos/shop-window.ts?raw'
+
+An upright screen for a shop window or a kiosk. The lanes run on their own until someone touches a product. Its details slide in, and after 20 seconds without a touch the screen puts them away and moves on.
+
+<Demo />
+
+## How it works
+
+- **Lanes at their own speed**, the middle one against the others. `loop` makes the catalog endless; memory stays flat however long the screen runs.
+- **Touch wins.** laneflow stops the lanes as soon as someone touches them. While the details are open, `pause()` holds them.
+- **It recovers by itself.** `idle` and `maxHold` start the lanes again after a touch, and a timer closes forgotten details. Someone who paused the lanes with the button finds them still paused.
+
+On a screen that nobody can touch, leave out the button and the details, and set `pauseControl: 'none'`. To follow music, see [Following music](../../drift/#following-music).
+
+## Code
+
+<Tabs>
+  <TabItem label="TypeScript">
+    <Code code={script} lang="ts" title="shop-window.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="shop-window.html" />
+  </TabItem>
+  <TabItem label="CSS">
+    <Code code={css} lang="css" title="shop-window.css" />
+  </TabItem>
+</Tabs>

@@ -1,0 +1,85 @@
+#filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+#filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#filters legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#filters fieldset label {
+  position: relative;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+#filters input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#filters label:has(input:checked) {
+  border-color: #b4472b;
+  background: #b4472b;
+  color: #fff;
+}
+#filters label:has(input:focus-visible) {
+  outline: 3px solid #4c7dff;
+  outline-offset: 2px;
+}
+#filters select {
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+}
+#filters output {
+  margin-inline-start: auto;
+}
+.shop {
+  position: relative;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f1eee8;
+  color: #1d1b19;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 0.6rem;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+}
+.tile img {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.name,
+.price {
+  padding-inline: 0.75rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}

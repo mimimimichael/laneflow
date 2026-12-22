@@ -1,0 +1,23 @@
+---
+import '../../snippets/js/demos/filter-and-sort.css'
+import html from '../../snippets/js/demos/filter-and-sort.html?raw'
+
+/** Runs the "filter-and-sort" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { products } from '../../data/shop.ts'
+  import { filterAndSort } from '../../snippets/js/demos/filter-and-sort.ts'
+
+  const get = <E extends HTMLElement = HTMLElement>(selector: string) =>
+    document.querySelector(selector) as E
+  filterAndSort(get('#products'), get<HTMLFormElement>('#filters'), products)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>

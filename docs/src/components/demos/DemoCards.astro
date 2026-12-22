@@ -1,0 +1,85 @@
+---
+import { demos } from '../../data/demos.ts'
+
+/** Links to every demo, each with a sketch of its lanes. */
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+---
+
+<ul class="demo-cards">
+  {
+    demos.map(({ slug, title, description, sketch }) => (
+      <li>
+        <svg viewBox="0 0 120 80" aria-hidden="true">
+          {sketch.map(([x, y, width, height, tone]) => (
+            <rect x={x} y={y} width={width} height={height} rx="2.5" class={tone ?? 'plain'} />
+          ))}
+        </svg>
+        <a href={`${base}demos/${slug}/`}>{title}</a>
+        <span>{description}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .demo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .demo-cards li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0 0 1rem;
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+  .demo-cards li:hover {
+    border-color: var(--sl-color-gray-3);
+  }
+  .demo-cards svg {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.875rem;
+    background: var(--sl-color-gray-6);
+  }
+  .plain {
+    fill: var(--sl-color-gray-4);
+  }
+  .soft {
+    fill: var(--sl-color-gray-5);
+  }
+  .accent {
+    fill: var(--sl-color-accent);
+  }
+  .demo-cards a {
+    padding-inline: 1rem;
+    color: var(--sl-color-white);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  /* The whole card is the link's target. */
+  .demo-cards a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .demo-cards a:focus-visible {
+    outline: none;
+  }
+  .demo-cards a:focus-visible::after {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: -2px;
+  }
+  .demo-cards span {
+    padding-inline: 1rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+</style>

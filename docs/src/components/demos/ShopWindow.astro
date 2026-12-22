@@ -1,0 +1,22 @@
+---
+import '../../snippets/js/demos/shop-window.css'
+import html from '../../snippets/js/demos/shop-window.html?raw'
+
+/** Runs the "shop-window" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { products } from '../../data/shop.ts'
+  import { shopWindow } from '../../snippets/js/demos/shop-window.ts'
+
+  const get = (selector: string) => document.querySelector(selector) as HTMLElement
+  shopWindow(get('.screen'), products)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>

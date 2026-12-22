@@ -1,0 +1,36 @@
+---
+title: Filter and sort
+description: Filter and sort a catalog, with products that glide to their new places.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import Demo from '../../../components/demos/FilterAndSort.astro'
+import css from '../../../snippets/js/demos/filter-and-sort.css?raw'
+import html from '../../../snippets/js/demos/filter-and-sort.html?raw'
+import script from '../../../snippets/js/demos/filter-and-sort.ts?raw'
+
+Pick a category or another order. Products that stay glide to their new places, new ones fade in.
+
+<Demo />
+
+## How it works
+
+- **A filter is a new array.** Pass the filtered or sorted items to `update`. laneflow matches them by key and renders at once, so positions can be read right after the call.
+- **The motion is yours.** laneflow places cells with `transform`. The separate CSS property `translate` is free, so the recipe notes where each product was, updates, and animates from the old place to the new one. With reduced motion, products change places at once.
+- **Start at the top, or do not.** Without the call to `scrollTo`, the first visible product stays where it is if it is still in the list.
+
+If a filter can match nothing, show your own message next to the flow; an empty flow renders no cells.
+
+## Code
+
+<Tabs>
+  <TabItem label="TypeScript">
+    <Code code={script} lang="ts" title="filter-and-sort.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="filter-and-sort.html" />
+  </TabItem>
+  <TabItem label="CSS">
+    <Code code={css} lang="css" title="filter-and-sort.css" />
+  </TabItem>
+</Tabs>

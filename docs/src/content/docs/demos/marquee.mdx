@@ -1,0 +1,37 @@
+---
+title: Logo marquee
+description: Endless rows of logos that run against each other, with a pause button.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import Demo from '../../../components/demos/Marquee.astro'
+import css from '../../../snippets/js/demos/marquee.css?raw'
+import html from '../../../snippets/js/demos/marquee.html?raw'
+import script from '../../../snippets/js/demos/marquee.ts?raw'
+
+Two rows of partner logos, without end and at different speeds. Drag, swipe or scroll them, or stop them with the button.
+
+<Demo />
+
+## How it works
+
+- **Horizontal lanes** with a fixed height: the frame's height sets the size of the logos, and each logo is as wide as its aspect ratio asks for.
+- **`loop` repeats a short list** as often as the screen needs. Screen readers and the Tab key meet each logo once.
+- **A factor per row** in `drift.lanes`: a negative one runs the other way. For a single row, use `lanes: 1` and `drift: { speed: 45 }`.
+- **The pause button** comes before the moving content. Motion that lasts longer than five seconds needs one (WCAG 2.2.2). With reduced motion, the rows stand still and can still be scrolled.
+
+The same recipe works for reviews, press quotes or a news ticker.
+
+## Code
+
+<Tabs>
+  <TabItem label="TypeScript">
+    <Code code={script} lang="ts" title="marquee.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="marquee.html" />
+  </TabItem>
+  <TabItem label="CSS">
+    <Code code={css} lang="css" title="marquee.css" />
+  </TabItem>
+</Tabs>

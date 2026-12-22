@@ -1,0 +1,36 @@
+---
+title: Mixed feed
+description: Put quotes, running deals and links between products, each with its own size.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import Demo from '../../../components/demos/MixedFeed.astro'
+import css from '../../../snippets/js/demos/mixed-feed.css?raw'
+import html from '../../../snippets/js/demos/mixed-feed.html?raw'
+import script from '../../../snippets/js/demos/mixed-feed.ts?raw'
+
+Not every tile is a product. This feed mixes in customer quotes, deals with a running clock and links to guides.
+
+<Demo />
+
+## How it works
+
+- **One list, several types.** Stories go into the same array as the products, and `render` picks the markup by type.
+- **Text is sized in rem.** Pictures keep their aspect ratio. For text tiles the ratio only gives a flat base, and `getExtra` adds room in `rem`, so the text still fits in narrow lanes and with larger text.
+- **Only what is visible runs.** `render` starts a deal's clock and `release` stops it when the tile leaves the view. Videos and other live content work the same way.
+
+An item always takes one lane. For a banner across all lanes, end one flow, place the banner in the page and start another flow below it, with `scroller: 'window'` on both.
+
+## Code
+
+<Tabs>
+  <TabItem label="TypeScript">
+    <Code code={script} lang="ts" title="mixed-feed.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="mixed-feed.html" />
+  </TabItem>
+  <TabItem label="CSS">
+    <Code code={css} lang="css" title="mixed-feed.css" />
+  </TabItem>
+</Tabs>

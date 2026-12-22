@@ -1,0 +1,22 @@
+---
+import '../../snippets/js/demos/product-details.css'
+import html from '../../snippets/js/demos/product-details.html?raw'
+
+/** Runs the "product-details" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { products } from '../../data/shop.ts'
+  import { productDetails } from '../../snippets/js/demos/product-details.ts'
+
+  const get = (selector: string) => document.querySelector(selector) as HTMLElement
+  productDetails(get('#products'), products)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>

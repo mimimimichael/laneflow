@@ -26,7 +26,13 @@ const pages = [
   'agents/',
   'performance/',
   'migration/',
-  'demos/hover-panels/',
+  'demos/',
+  'demos/product-details/',
+  'demos/filter-and-sort/',
+  'demos/gallery/',
+  'demos/mixed-feed/',
+  'demos/marquee/',
+  'demos/shop-window/',
 ]
 
 for (const path of pages) {

@@ -1,0 +1,23 @@
+---
+import '../../snippets/js/demos/gallery.css'
+import html from '../../snippets/js/demos/gallery.html?raw'
+
+/** Runs the "gallery" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { prints } from '../../data/shop.ts'
+  import { gallery } from '../../snippets/js/demos/gallery.ts'
+
+  const get = <E extends HTMLElement = HTMLElement>(selector: string) =>
+    document.querySelector(selector) as E
+  gallery(get('#prints'), get<HTMLDialogElement>('#lightbox'), prints)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>

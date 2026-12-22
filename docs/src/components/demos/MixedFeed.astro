@@ -1,0 +1,46 @@
+---
+import '../../snippets/js/demos/mixed-feed.css'
+import html from '../../snippets/js/demos/mixed-feed.html?raw'
+
+/** Runs the "mixed-feed" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { prints, products } from '../../data/shop.ts'
+  import { mixedFeed, type Story } from '../../snippets/js/demos/mixed-feed.ts'
+
+  const get = (selector: string) => document.querySelector(selector) as HTMLElement
+  const guide = (index: number, title: string, href: string): Story => {
+    const print = prints[index] as (typeof prints)[number]
+    const ratio = print.width / print.height
+    return { type: 'guide', id: `guide-${index}`, title, href, image: print.image, ratio }
+  }
+  const HOUR = 3_600_000
+  const stories: Story[] = [
+    { type: 'deal', id: 'deal-1', title: 'All lamps 20% off', ends: Date.now() + 2.4 * HOUR },
+    {
+      type: 'quote',
+      id: 'quote-1',
+      text: 'The stool moved with us three times. It still looks new.',
+      author: 'Hanna, Bremen',
+    },
+    guide(6, 'How to hang a gallery wall', '../gallery/'),
+    {
+      type: 'quote',
+      id: 'quote-2',
+      text: 'Ordered one mug. Came back for six.',
+      author: 'Tarek, Vienna',
+    },
+    guide(5, 'Our shop window, explained', '../shop-window/'),
+    { type: 'deal', id: 'deal-2', title: 'Free delivery today', ends: Date.now() + 5.1 * HOUR },
+  ]
+  mixedFeed(get('#feed'), products, stories)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>
