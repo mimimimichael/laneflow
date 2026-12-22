@@ -70,9 +70,23 @@ Every user-facing change comes with a changeset (`pnpm changeset`). laneflow sta
 
 Keep a pull request to one topic. Describe what changes for users and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`.
 
-## Releasing 1.0
+## Release todo list
 
-Before the maintainer declares 1.0:
+What is still open before a release. Tick an item in the pull request that completes it.
 
-- Run the performance suite on a real low-end device, a budget Android phone or a Raspberry Pi class signage player, and publish the results with the release. The CI suite is a main-thread regression gate; it does not model a GPU or a specific device.
-- Check the demos by hand with screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari on macOS and on iOS, and TalkBack with Chrome on Android. For each: read the feed in browse mode past the first screen, tab through items and leave the feed with Ctrl+End, pause and resume drift with the pause button, and hear the announcements of the infinite-loading demo with `announce` on. Record the versions and findings with the release.
+### 0.1, the first version on npm
+
+- [ ] Decide the npm names. `laneflow`, `laneflow-react` and `laneflow-vue` are placeholders; check that the chosen names are free. If they change, update the packages, the README, the docs, the pending changesets and `AGENTS.md`.
+- [ ] Remove `private: true` from the three packages.
+- [ ] Remove the note about placeholder names and the missing npm release from the README.
+- [ ] Merge the "Version packages" pull request, which bumps the packages to 0.1.0. It stays open until everything above is done.
+- [ ] Publish 0.1.0 by hand from `main`, with the docs packaged (`pnpm docs:build && pnpm docs:package`). npm accepts trusted publishing only for packages that already exist.
+- [ ] Set up npm trusted publishing for `.github/workflows/release.yml` and add its `publish-script`, as described at the top of that file, so later versions publish from CI.
+
+### 1.0
+
+- [ ] Run 0.1 in a real storefront and fix what turns up.
+- [ ] Run the performance suite on a real low-end device, a budget Android phone or a Raspberry Pi class signage player, and publish the results with the release. The CI suite is a main-thread regression gate; it does not model a GPU or a specific device.
+- [ ] Check the demos by hand with screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari on macOS and on iOS, and TalkBack with Chrome on Android. For each: read the feed in browse mode past the first screen, tab through items and leave the feed with Ctrl+End, pause and resume drift with the pause button, and hear the announcements of the infinite-loading demo with `announce` on. Record the versions and findings with the release.
+- [ ] Find out why the performance suite now and then drops a single frame in "react: appending 1,000 items while drifting" (seen in 1 of 24 local runs, before and after the fixes of December 2026).
+- [ ] The maintainer declares 1.0. Only then allow `major` changesets.
