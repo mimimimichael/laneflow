@@ -1,15 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { bpmToSpeed, createDrift, isUniform, offsetAt } from './drift.ts'
 
+/** A drift that also measures a lane's speed, over the millisecond after the last `advance`. */
+function timedDrift() {
+  const drift = createDrift()
+  const { advance } = drift
+  let time = 0
+  return Object.assign(drift, {
+    advance(now: number): boolean {
+      time = now
+      return advance(now)
+    },
+    velocity(lane: number): number {
+      const before = drift.offset(lane)
+      advance(time + 1)
+      return (before - drift.offset(lane)) * 1000
+    },
+  })
+}
+
 /** Runs a drift at 60 fps from `from` to `to` ms. */
-function run(drift: ReturnType<typeof createDrift>, from: number, to: number): void {
+function run(drift: ReturnType<typeof timedDrift>, from: number, to: number): void {
   for (let t = from; t <= to; t += 1000 / 60) drift.advance(t)
   drift.advance(to)
 }
 
 describe('drift', () => {
   it('moves opposite lanes by their own speeds', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, lanes: [1, -1, 1], easing: 1 }, 3, false)
     drift.advance(0)
     drift.advance(1) // past the 1 ms ease-in
@@ -22,7 +40,7 @@ describe('drift', () => {
   })
 
   it('eases in from rest instead of jumping to full speed', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 60, easing: 1000 }, 1, false)
     drift.advance(0)
     drift.advance(16)
@@ -31,11 +49,11 @@ describe('drift', () => {
     expect(drift.velocity(0)).toBeGreaterThan(20)
     expect(drift.velocity(0)).toBeLessThan(60)
     run(drift, 500, 1500)
-    expect(drift.velocity(0)).toBe(60)
+    expect(drift.velocity(0)).toBeCloseTo(60, 6)
   })
 
   it('stops within one frame on interaction and keeps the content where it was', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, easing: 1 }, 2, false)
     run(drift, 0, 2000)
     drift.interact(2000)
@@ -46,7 +64,7 @@ describe('drift', () => {
   })
 
   it('resumes after the idle delay, smoothly', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 5000, easing: 1000 }, 1, false)
     run(drift, 0, 2000)
     drift.interact(2000)
@@ -56,11 +74,11 @@ describe('drift', () => {
     expect(drift.velocity(0)).toBeGreaterThan(0)
     expect(drift.velocity(0)).toBeLessThan(5)
     run(drift, 7100, 8100)
-    expect(drift.velocity(0)).toBe(30)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
   it('holds while hovering or focused, then waits the idle delay', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 1000, easing: 1 }, 1, false)
     run(drift, 0, 1000)
     drift.hold('hover', true, 1000)
@@ -70,22 +88,22 @@ describe('drift', () => {
     run(drift, 20_000, 20_900)
     expect(drift.velocity(0)).toBe(0)
     run(drift, 20_900, 21_100)
-    expect(drift.velocity(0)).toBe(30)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
   it('ends a hold without activity after maxHold, then waits the idle delay', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 5000, maxHold: 30_000, easing: 1 }, 1, false)
     run(drift, 0, 1000)
     drift.hold('hover', true, 1000)
     run(drift, 1000, 35_900)
     expect(drift.velocity(0)).toBe(0)
     run(drift, 35_900, 36_100)
-    expect(drift.velocity(0)).toBe(30)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
   it('keeps holds while there is activity', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 1000, maxHold: 2000, easing: 1 }, 1, false)
     run(drift, 0, 1000)
     drift.hold('hover', true, 1000)
@@ -101,17 +119,17 @@ describe('drift', () => {
     run(drift, 10_000, 12_900)
     expect(drift.velocity(0)).toBe(0)
     run(drift, 12_900, 13_100)
-    expect(drift.velocity(0)).toBe(30)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
   it('ignores holds with maxHold 0 and keeps them forever with Infinity', () => {
-    const off = createDrift()
+    const off = timedDrift()
     off.configure({ speed: 30, idle: 1000, maxHold: 0, easing: 1 }, 1, false)
     run(off, 0, 1000)
     off.hold('focus', true, 1000)
     run(off, 1000, 2100)
-    expect(off.velocity(0)).toBe(30)
-    const forever = createDrift()
+    expect(off.velocity(0)).toBeCloseTo(30, 6)
+    const forever = timedDrift()
     forever.configure(
       { speed: 30, idle: 1000, maxHold: Number.POSITIVE_INFINITY, easing: 1 },
       1,
@@ -124,7 +142,7 @@ describe('drift', () => {
   })
 
   it('tells when it can move again, so callers can sleep instead of rendering', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 1000, maxHold: 5000, easing: 1 }, 1, false)
     run(drift, 0, 500)
     expect(drift.restingUntil(500)).toBe(500)
@@ -142,7 +160,7 @@ describe('drift', () => {
   })
 
   it('stays paused by the host past the idle delay until resumed', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, idle: 1000, easing: 1 }, 1, false)
     run(drift, 0, 1000)
     drift.setPaused(true, 1000)
@@ -152,11 +170,11 @@ describe('drift', () => {
     expect(drift.advance(60_001)).toBe(false)
     drift.setPaused(false, 60_000)
     run(drift, 60_000, 61_000)
-    expect(drift.velocity(0)).toBe(30)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
   it('is off under reduced motion unless the app opts in', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30 }, 1, true)
     expect(drift.enabled).toBe(false)
     run(drift, 0, 3000)
@@ -166,7 +184,7 @@ describe('drift', () => {
   })
 
   it('does not jump after a long pause between frames', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 30, easing: 1 }, 1, false)
     run(drift, 0, 1000)
     const at = drift.offset(0)
@@ -175,7 +193,7 @@ describe('drift', () => {
   })
 
   it('shifts and clamps offsets', () => {
-    const drift = createDrift()
+    const drift = timedDrift()
     drift.configure({ speed: 10 }, 2, false)
     drift.shift(100)
     expect(drift.offset(1)).toBe(100)
@@ -191,7 +209,7 @@ describe('drift', () => {
 
   describe('speed changes while drifting', () => {
     it('continue from where the lanes are, at the new speed', () => {
-      const drift = createDrift()
+      const drift = timedDrift()
       drift.configure({ speed: 100, lanes: [1, -1], easing: 1 }, 2, false)
       drift.restart(0)
       drift.sync(10_000)
@@ -208,7 +226,7 @@ describe('drift', () => {
     })
 
     it('keep the ease-in phase when the change comes while easing in', () => {
-      const drift = createDrift()
+      const drift = timedDrift()
       drift.configure({ speed: 100, easing: 1000 }, 1, false)
       drift.restart(0)
       drift.sync(400)
@@ -224,7 +242,7 @@ describe('drift', () => {
     })
 
     it('apply the same way in the frame engine', () => {
-      const drift = createDrift()
+      const drift = timedDrift()
       drift.configure({ speed: 100, easing: 1 }, 1, false)
       run(drift, 0, 2000)
       const before = drift.offset(0)

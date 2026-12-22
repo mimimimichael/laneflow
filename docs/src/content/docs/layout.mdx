@@ -39,6 +39,14 @@ The container size is its width for vertical lanes and its height for horizontal
 
 `gap` (default 16) separates lanes and the items within a lane. `padding` (default 0) adds space around the content.
 
+## Right-to-left pages
+
+On a page or inside an element with `dir="rtl"`, the flow is mirrored: horizontal lanes start at the right and scroll to the left, and the first vertical lane is the rightmost one, as in CSS grid. `x` in rects and in `cells` counts from the right then. Use the `dir` attribute, not only the CSS `direction` property, so [server-rendered](../server-rendering/) items are mirrored as well. The direction is read when the flow starts.
+
+## Hidden flows
+
+A flow inside a closed tab or another container with `display: none` keeps its position and its cells. Drift and impressions rest until it is shown again. With `scroller: 'window'`, the position belongs to the page.
+
 ## Placement
 
 Each item goes into the lane whose end is closest to the start. Ties go to the lane with the lowest index.
@@ -82,6 +90,7 @@ laneflow never crashes or produces `NaN` positions because of bad data. In devel
 | --- | --- |
 | Aspect ratio that is not a finite number greater than 0 | `1` |
 | `extra` that is not a finite number of 0 or more | `0` |
+| Two items with the same key | both get the size of the first one measured; warned about when they are close to each other |
 | Lane count below 1, not a number, or above 256 | clamped to 1 to 256, fractions floored |
 | Negative or non-finite gap, padding or container size | `0` |
 

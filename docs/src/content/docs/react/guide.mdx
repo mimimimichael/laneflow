@@ -107,7 +107,7 @@ Drift runs on the browser's compositor by default, so the main thread stays near
 <LaneFlow {...props} direction="horizontal" lanes={{ 0: 1, 360: 2 }} wheel="auto">
 ```
 
-Breakpoints now refer to the flow's height. Most mice scroll only vertically: `wheel` decides what a vertical wheel does over horizontal lanes. `"auto"` (default) scrolls the flow sideways only if nothing around it can scroll vertically, `"native"` never interferes, `"horizontal"` always scrolls sideways. Trackpad swipes and zoom gestures are never touched.
+Breakpoints now refer to the flow's height. Most mice scroll only vertically: `wheel` decides what a vertical wheel does over horizontal lanes. `"auto"` (default) scrolls the flow sideways only if nothing around it can scroll vertically, `"native"` never interferes, `"horizontal"` always scrolls sideways. Trackpad swipes and zoom gestures are never touched. On pages with `dir="rtl"`, the lanes start at the right.
 
 ## Scrolling with the page
 

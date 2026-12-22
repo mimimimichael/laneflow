@@ -287,6 +287,78 @@ describe(`LaneFlow on React ${version}`, () => {
     expect(signals[0]?.aborted).toBe(true)
   })
 
+  it('is not busy without onEndReached, warns about a loop that cannot start, and takes both later', async () => {
+    const container = host()
+    const root = mountRoot(container)
+    const onWarning = vi.fn()
+    const onEndReached = vi.fn(() => new Promise<void>(() => {}))
+    const render = (props: Partial<LaneFlowProps<Product>> = {}) =>
+      act(async () =>
+        root.render(
+          <LaneFlow {...base} items={products(8)} loop announce onWarning={onWarning} {...props}>
+            {(p: Product) => <Tile product={p} />}
+          </LaneFlow>,
+        ),
+      )
+    const busy = () => container.querySelector('[role=feed]')?.getAttribute('aria-busy')
+    await render()
+    await settle()
+    expect(busy()).toBe('false')
+    expect(container.querySelector('[role=status]')?.textContent).toBe('')
+    expect(onWarning.mock.calls.map(([w]) => w.code)).toEqual(['loop-not-exhausted'])
+    await render({ onEndReached })
+    await settle()
+    expect(onEndReached).toHaveBeenCalledTimes(1)
+    expect(busy()).toBe('true')
+  })
+
+  it('applies rem, and accessors that are added or removed later', async () => {
+    const container = host()
+    const root = mountRoot(container)
+    const render = (props: Partial<LaneFlowProps<Product>> = {}) =>
+      act(async () =>
+        root.render(
+          <LaneFlow {...base} {...props}>
+            {(p: Product) => <Tile product={p} />}
+          </LaneFlow>,
+        ),
+      )
+    const article = () => container.querySelector('[role=article]') as HTMLElement
+    await render()
+    await settle()
+    const height = article().offsetHeight
+    const getExtra: LaneFlowProps<Product>['getExtra'] = (_p, _i, { rem }) => rem
+    await render({ rem: 50, getExtra, getLabel: (p) => `Item ${p.id}` })
+    await settle()
+    expect(article().offsetHeight).toBe(height + 50)
+    expect(article().getAttribute('aria-label')).toBe('Item 0')
+    await render({ rem: 70, getExtra })
+    await settle()
+    expect(article().offsetHeight).toBe(height + 70)
+    expect(article().hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('gives each flow its own server CSS without an id', () => {
+    const container = host()
+    const flow = (lanes: number) => (
+      <div style={{ position: 'relative', height: 300 }}>
+        <LaneFlow {...base} lanes={lanes}>
+          {(p: Product) => <Tile product={p} />}
+        </LaneFlow>
+      </div>
+    )
+    container.innerHTML = renderToString(
+      <>
+        {flow(4)}
+        {flow(2)}
+      </>,
+    )
+    const widths = [...container.querySelectorAll('[role=feed]')].map(
+      (feed) => (feed.firstElementChild as HTMLElement).offsetWidth,
+    )
+    expect(widths[1]).toBeGreaterThan((widths[0] as number) * 1.8)
+  })
+
   it('works in StrictMode: one runtime, one end request, no doubled drift', async () => {
     const container = host()
     const root = mountRoot(container)

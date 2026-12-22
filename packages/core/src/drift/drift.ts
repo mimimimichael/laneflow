@@ -69,8 +69,6 @@ export interface Drift {
   shift(delta: number): void
   /** Keeps a lane offset within `[min, max]`. */
   clamp(lane: number, min: number, max: number): void
-  /** Current speed of a lane in pixels per second, including easing and pauses. */
-  velocity(lane: number): number
   /**
    * The motion from the last rest on, for an engine that animates it ahead
    * of time: offsets at rest, when easing starts, how long it takes, and the
@@ -131,11 +129,13 @@ export function createDrift(): Drift {
   // Drift eases in from rest starting at `restUntil`; NaN until the first frame.
   let restUntil = Number.NaN
   let last = Number.NaN
-  let factor = 0
   let anchor: number[] = []
 
   const finite = (value: number | undefined, fallback: number): number =>
     value !== undefined && Number.isFinite(value) ? value : fallback
+
+  const idleTime = (): number => finite(options?.idle, 5000)
+  const easeTime = (): number => Math.max(finite(options?.easing, 1200), 1)
 
   /** `maxHold` in ms; `Infinity` keeps holds forever, invalid values use the default. */
   const maxHold = (): number => {
@@ -143,8 +143,7 @@ export function createDrift(): Drift {
     return value === undefined || Number.isNaN(value) ? 30_000 : Math.max(value, 0)
   }
 
-  function settle(now: number, delay: number): void {
-    factor = 0
+  function settle(now: number, delay = idleTime()): void {
     restUntil = now + delay
     anchor = offsets.slice()
   }
@@ -167,19 +166,19 @@ export function createDrift(): Drift {
         // The offsets hold for the time of the last frame or sync. Choose
         // anchors so the motion with the new speeds and easing passes through
         // them then, keeping the ease-in phase.
-        const easing = Math.max(finite(next?.easing, 1200), 1)
+        const easing = easeTime()
         const covered = -offsetAt({ anchor: [0], restUntil, easing, speeds: [1] }, 0, last)
         anchor = offsets.map((offset, lane) => offset + (speeds[lane] as number) * covered)
       }
     },
     interact(now) {
       for (const reason of holds.keys()) holds.set(reason, now)
-      settle(now, finite(options?.idle, 5000))
+      settle(now)
     },
     hold(reason, active, now) {
       if (active && maxHold() > 0) holds.set(reason, now)
       else holds.delete(reason)
-      settle(now, finite(options?.idle, 5000))
+      settle(now)
     },
     setPaused(value, now) {
       paused = value
@@ -197,24 +196,19 @@ export function createDrift(): Drift {
       if (Number.isNaN(restUntil)) restUntil = now
       const dt = Math.min(Math.max(now - last, 0), MAX_STEP) / 1000
       last = now
-      if (!enabled || paused) {
-        factor = 0
-        return false
-      }
+      if (!enabled || paused) return false
       const limit = maxHold()
-      const idle = finite(options?.idle, 5000)
       for (const [reason, since] of holds) {
         if (now - since < limit) continue
         holds.delete(reason)
         // The idle delay starts when the hold ended, also if no frame ran then.
-        factor = 0
-        restUntil = Math.max(restUntil, since + limit + idle)
+        restUntil = Math.max(restUntil, since + limit + idleTime())
       }
       if (holds.size > 0) {
-        settle(now, finite(options?.idle, 5000))
+        settle(now)
         return true
       }
-      factor = smoothstep((now - restUntil) / Math.max(finite(options?.easing, 1200), 1))
+      const factor = smoothstep((now - restUntil) / easeTime())
       for (let lane = 0; lane < offsets.length; lane++) {
         offsets[lane] = (offsets[lane] as number) - (speeds[lane] as number) * factor * dt
       }
@@ -241,7 +235,7 @@ export function createDrift(): Drift {
     motion() {
       if (!enabled || paused || holds.size > 0 || Number.isNaN(restUntil)) return undefined
       if (anchor.length !== offsets.length) anchor = offsets.slice()
-      return { anchor, restUntil, easing: Math.max(finite(options?.easing, 1200), 1), speeds }
+      return { anchor, restUntil, easing: easeTime(), speeds }
     },
     restart(now) {
       settle(now, 0)
@@ -250,15 +244,11 @@ export function createDrift(): Drift {
       const m = drift.motion()
       if (!m) return
       for (let lane = 0; lane < offsets.length; lane++) offsets[lane] = offsetAt(m, lane, now)
-      factor = smoothstep((now - restUntil) / m.easing)
       last = now
     },
     clamp(lane, min, max) {
       const value = offsets[lane]
       if (value !== undefined && min <= max) offsets[lane] = Math.min(Math.max(value, min), max)
-    },
-    velocity(lane) {
-      return enabled && !paused ? (speeds[lane] ?? 0) * factor : 0
     },
   }
   return drift

@@ -478,6 +478,8 @@ export const warnings: Record<LayoutWarning['code'], string> = {
     'The items contain `null` or `undefined`; those entries are skipped and indices keep referring to the items array.',
   'lanes-too-narrow':
     'The container leaves lanes under 1px across for the lane count, gap and padding; use fewer lanes, breakpoints, or a smaller gap or padding.',
+  'duplicate-key':
+    'Two items close to each other have the same key; keys must be unique, because items are measured and found by key.',
   'unsupported-scroller': "`scroller: 'window'` with horizontal lanes; `'self'` is used.",
   'hydration-mismatch':
     'A server-rendered cell holds another item than the client has at that position; it is rendered again.',

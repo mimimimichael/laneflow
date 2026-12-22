@@ -31,12 +31,14 @@ export function ancestorScrollsVertically(el: HTMLElement): boolean {
 export function createWheelHandler(
   scroller: HTMLElement,
   mode: WheelMode | undefined,
+  /** `-1` in right-to-left pages, where scrolling forward goes left. */
+  flip = 1,
 ): (event: WheelEvent) => void {
   return (event) => {
     if (event.ctrlKey || event.metaKey || event.deltaX || !event.deltaY) return
     if (mode !== 'horizontal' && ancestorScrollsVertically(scroller)) return
     event.preventDefault()
     const unit = event.deltaMode === 1 ? LINE : event.deltaMode === 2 ? scroller.clientWidth : 1
-    scroller.scrollLeft += event.deltaY * unit
+    scroller.scrollLeft += event.deltaY * unit * flip
   }
 }

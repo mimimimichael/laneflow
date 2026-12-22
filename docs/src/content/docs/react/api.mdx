@@ -30,7 +30,7 @@ import { LaneFlow, type LaneFlowHandle, type LaneFlowProps } from 'laneflow-reac
 | --- | --- | --- | --- |
 | `children` (required) | `(item: T, info: CellInfo) => ReactNode` | – | Renders an item into its cell. A cell renders again only when its item, its info or `children` changes. |
 | `serverCount` | `number` | `24` | Items rendered on the server and in the first client render; `0` turns server rendering off. Read on mount. |
-| `id` | `string` | `'lf'` | Scopes the server CSS; unique per flow on a page. |
+| `id` | `string` | generated | Scopes the server CSS; unique per flow on a page. |
 | `className` | `string` | – | Class of the flow's element. |
 | `style` | `CSSProperties` | – | Style of the flow's element. |
 | `ref` | `Ref<LaneFlowHandle>` | – | The handle below. |

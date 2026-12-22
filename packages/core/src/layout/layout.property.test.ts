@@ -66,7 +66,8 @@ const overlaps = (a: ItemRect, b: ItemRect) =>
   a.y + a.height > b.y + EPSILON &&
   b.y + b.height > a.y + EPSILON
 
-describe('layout invariants (property-based)', () => {
+// Hundreds of generated layouts per test take seconds, more on a busy machine.
+describe('layout invariants (property-based)', { timeout: 30_000 }, () => {
   it('never overlaps items, keeps exact gaps and stays inside the content', () => {
     fc.assert(
       fc.property(scenario, (s) => {

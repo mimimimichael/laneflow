@@ -20,6 +20,7 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -35,7 +36,7 @@ export interface LaneFlowProps<T>
   children: (item: T, info: CellInfo) => ReactNode
   /** Number of items rendered on the server and in the first client render. Default 24; 0 turns it off. */
   serverCount?: number | undefined
-  /** Identifies the flow in the page, to scope its server CSS. Default `'lf'`. */
+  /** Identifies the flow in the page, to scope its server CSS. Default: generated per component. */
   id?: string | undefined
   className?: string | undefined
   style?: CSSProperties | undefined
@@ -116,7 +117,10 @@ const PLAIN_KEYS = [
   'wheel',
   'endThreshold',
   'label',
+  'rem',
 ] as const
+/** Accessors and callbacks whose presence alone matters to the runtime. */
+const OPTIONAL_KEYS = ['getExtra', 'getLabel', 'onEndReached', 'onImpression'] as const
 
 function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -183,6 +187,7 @@ function LaneFlowInner<T>(
       wheel: p.wheel,
       endThreshold: p.endThreshold,
       label: p.label,
+      rem: p.rem,
       announce: p.announce,
       getLabel: p.getLabel ? stable.getLabel : undefined,
       initialAnchor: p.initialAnchor,
@@ -192,7 +197,7 @@ function LaneFlowInner<T>(
       getKey: stable.getKey,
       getAspectRatio: stable.getAspectRatio,
       getExtra: p.getExtra ? stable.getExtra : undefined,
-      onEndReached: stable.onEndReached,
+      onEndReached: p.onEndReached ? stable.onEndReached : undefined,
       onImpression: p.onImpression ? stable.onImpression : undefined,
       onWarning: stable.onWarning,
       hydrate: false,
@@ -221,8 +226,9 @@ function LaneFlowInner<T>(
     for (const key of VALUE_KEYS) {
       if (!same(prev[key], props[key])) (changes as Record<string, unknown>)[key] = props[key]
     }
-    if (!!prev.onImpression !== !!props.onImpression) {
-      changes.onImpression = props.onImpression ? stable.onImpression : undefined
+    for (const key of OPTIONAL_KEYS) {
+      if (!prev[key] !== !props[key])
+        (changes as Record<string, unknown>)[key] = props[key] ? stable[key] : undefined
     }
     applied.current = props
     if (Object.keys(changes).length > 0) instance.update(changes)
@@ -248,10 +254,12 @@ function LaneFlowInner<T>(
 
   // Server markup: the first items, laid out by CSS, until the runtime takes over.
   const serverCount = props.serverCount ?? 24
+  const id = useId()
   const [server] = useState(() =>
     serverCount > 0
       ? renderServerLayout(props.items, {
           ...props,
+          id: props.id ?? id,
           count: serverCount,
         })
       : undefined,

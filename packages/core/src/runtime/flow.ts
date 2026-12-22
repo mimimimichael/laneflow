@@ -219,6 +219,7 @@ const LAYOUT_KEYS = [
   'getKey',
   'getAspectRatio',
   'getExtra',
+  'rem',
   'lanes',
   'gap',
   'padding',
@@ -298,6 +299,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   let unbind = (): void => {}
   let request: AbortController | undefined
   let loopWarned = false
+  let keyWarned = false
 
   /** Warns once if looping is enabled but can never start. */
   function checkLoop(): void {
@@ -305,7 +307,19 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     loopWarned = true
     warn(
       'loop-not-exhausted',
-      'Looping starts only once the source is exhausted: set `exhausted: true` when all items are loaded.',
+      'Looping starts once `exhausted` is true: set it when all items are loaded.',
+    )
+  }
+
+  /** Warns once if another item in reach has the same key: it would share its size and focus. */
+  function checkKey({ key, index }: ItemRect, rects: ItemRect[]): void {
+    if (keyWarned || !(o.onWarning || isDev())) return
+    const other = rects.find((rect) => rect.key === key && rect.index !== index)
+    if (!other) return
+    keyWarned = true
+    warn(
+      'duplicate-key',
+      `The items at index ${other.index} and ${index} have the same key "${String(key)}". Keys must be unique.`,
     )
   }
 
@@ -320,29 +334,53 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   // read would first update their styles.
   let sizes: { view: number; cross: number } | undefined
   let scrolled: number | undefined
+  // In right-to-left pages the x axis is mirrored: `x` counts from the right.
+  let flip = 1
+  // While the flow has no box (`display: none`, a collapsed panel), it keeps
+  // its last size, and this is the position it returns to.
+  let parked: number | undefined
+  let lastPos = 0
   const measure = (): { view: number; cross: number } => {
     sizes ??= vertical()
       ? { view: root.clientHeight, cross: root.clientWidth }
       : { view: root.clientWidth, cross: root.clientHeight }
     return sizes
   }
-  const viewSize = (): number => (win ? innerHeight : measure().view)
+  const viewSize = (): number =>
+    parked !== undefined ? lastView : win ? innerHeight : measure().view
   const getPos = (): number => {
+    if (parked !== undefined) return parked
     if (win) return -root.getBoundingClientRect().top
-    scrolled ??= vertical() ? root.scrollTop : root.scrollLeft
+    scrolled ??= vertical() ? root.scrollTop : root.scrollLeft * flip
     return scrolled
   }
   const setPos = (pos: number): void => {
+    if (parked !== undefined) {
+      parked = pos
+      return
+    }
     expected = pos
     scrolled = undefined
     if (win) scrollTo(scrollX, scrollY + pos - getPos())
     else if (vertical()) root.scrollTop = pos
-    else root.scrollLeft = pos
+    else root.scrollLeft = pos * flip
   }
   const mainStart = (r: ItemRect): number => (vertical() ? r.y : r.x)
   const mainSize = (r: ItemRect): number => (vertical() ? r.height : r.width)
   /** Main-axis position of a rect inside the content element. */
   const domStart = (r: ItemRect): number => mainStart(r) + shift + drift.offset(r.lane)
+  /** The focused element, also when the flow is inside a shadow tree. */
+  const focusedElement = (): Element | null =>
+    (root.getRootNode() as Document | ShadowRoot).activeElement ?? null
+  /** The shadow host around `node`, if any. */
+  const hostOf = (node: Node): Element | undefined => (node.getRootNode() as ShadowRoot).host
+  /** True if `node` comes after the flow in document order, also from inside a shadow tree. */
+  const follows = (node: Node): boolean => {
+    let from: Node = root
+    for (let up = hostOf(from); up && !from.getRootNode().contains(node); up = hostOf(from))
+      from = up
+    return !!(from.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+  }
   const uniform = (): boolean => isUniform(driftOptions())
 
   function configureDrift(): void {
@@ -360,6 +398,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       clearTimeout(sleep)
       sleep = undefined
     }
+    if (parked !== undefined) return
     if (compositing()) {
       // The motion changed: every cell needs a new animation.
       motionVersion++
@@ -408,12 +447,31 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Brings drift offsets to now, which frames would have done. */
   function catchUp(): void {
-    if (!driving) return
+    if (!driving || !Number.isNaN(hiddenAt)) return
     // The time of the frame on screen, so input stops lanes where they are seen.
     const t = (root.ownerDocument.timeline.currentTime as number | null) ?? now()
     drift.sync(t)
     drift.advance(t)
     clampLanes()
+  }
+
+  /** Moves the layout origin to `target`, forgets slots far from it, and returns the distance. */
+  function moveOrigin(target: number): number {
+    const delta = layout.rebase(target)
+    layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
+    return delta
+  }
+
+  /**
+   * Balanced layouts place every slot between the lanes' views; folding the
+   * shared drift into the layout origin keeps that range small.
+   */
+  function foldDrift(): boolean {
+    const offset = drift.offset(0)
+    if (!layout.looping || layout.placement !== 'balanced' || Math.abs(offset) <= SPAN / 8)
+      return false
+    drift.shift(moveOrigin(getPos() - shift - offset))
+    return true
   }
 
   /** Without looping, lanes stop where their content ends. */
@@ -438,6 +496,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   function pump(): void {
     animation = 0
+    if (parked !== undefined) return
     if (!compositing()) {
       // The engine changed: the frame loop takes over from here.
       catchUp()
@@ -448,16 +507,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     driving = true
     catchUp()
     checkPauseControl(now())
-    if (layout.looping && layout.placement === 'balanced') {
-      const offset = drift.offset(0)
-      if (Math.abs(offset) > SPAN / 8) {
-        const target = getPos() - shift - offset
-        const delta = layout.rebase(target)
-        drift.shift(delta)
-        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
-        motionVersion++
-      }
-    }
+    if (foldDrift()) motionVersion++
     render()
     const t = now()
     const m = drift.motion()
@@ -510,20 +560,38 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     return m.restUntil + m.easing / 2 + ((m.anchor[lane] ?? 0) - bound) / v
   }
 
-  // Animations keep their clock in a hidden tab; drift continues where it
-  // stopped instead, like the frame loop, which does not run while hidden.
+  // Animations keep their clock in a hidden tab or a hidden flow; drift
+  // continues where it stopped instead, like the frame loop, which does not
+  // run while hidden.
   let hiddenAt = Number.NaN
+  const unseen = (): boolean => root.ownerDocument.hidden || parked !== undefined
   function onVisibility(): void {
-    if (!driving) return
-    if (root.ownerDocument.hidden) {
+    if (unseen()) {
+      if (!driving || !Number.isNaN(hiddenAt)) return
       catchUp()
       hiddenAt = now()
-    } else if (!Number.isNaN(hiddenAt)) {
-      drift.sync(hiddenAt)
-      drift.restart(now())
-      hiddenAt = Number.NaN
+    } else {
+      if (!Number.isNaN(hiddenAt)) {
+        drift.sync(hiddenAt)
+        drift.restart(now())
+        hiddenAt = Number.NaN
+      }
       animate()
     }
+  }
+
+  /** Keeps position, layout and drift while the flow has no box, and returns to them after. */
+  function park(cross: number): void {
+    if (cross <= 0 === (parked !== undefined) || crossSize <= 0) return
+    if (cross <= 0) {
+      parked = lastPos
+    } else {
+      const pos = parked as number
+      parked = undefined
+      // Browsers may forget the scroll position of an element without a box.
+      if (!win && Math.abs(getPos() - pos) > 1) setPos(pos)
+    }
+    onVisibility()
   }
 
   /** Gives every mounted cell an animation along the current motion. */
@@ -588,7 +656,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         const main = base + offset
         return {
           offset: (at - start) / HORIZON,
-          transform: `translate(${v ? cross : main}px,${v ? main : cross}px)`,
+          transform: `translate(${(v ? cross : main) * flip}px,${v ? main : cross}px)`,
         }
       })
       const animation = cell.el.animate(frames, { duration: HORIZON, fill: 'both' })
@@ -621,25 +689,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   function tick(time: number): void {
     animation = 0
+    if (parked !== undefined) return
     const moving = drift.advance(time)
     checkPauseControl(time)
-    const start = getPos() - shift
-    if (layout.looping) {
-      // Balanced layouts place every slot between the lanes' views; fold the
-      // shared drift into the layout origin so that range stays small.
-      const offset = drift.offset(0)
-      if (layout.placement === 'balanced' && Math.abs(offset) > SPAN / 8) {
-        const target = start - offset
-        const delta = layout.rebase(target)
-        drift.shift(delta)
-        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
-      }
-    } else {
-      const end = start + viewSize()
-      for (let lane = 0; lane < layout.laneCount; lane++) {
-        drift.clamp(lane, end - layout.contentSize, start)
-      }
-    }
+    foldDrift()
+    clampLanes()
     render()
     if (moving) next()
   }
@@ -663,13 +717,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
         'no-pause-control',
         "Drift moves for more than five seconds, but users cannot pause it (WCAG 2.2.2). Add `createPauseButton`, or set `drift.pauseControl` to 'custom' or 'none'.",
       )
-    } else if (
-      button.isConnected &&
-      content.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING
-    ) {
+    } else if (button.isConnected && follows(button)) {
       warn(
         'pause-control-after-feed',
-        'The pause button comes after the feed: place it before, so keyboard and screen reader users reach it before the moving content.',
+        'Place the pause button before the feed, so users reach it before the moving content.',
       )
     }
   }
@@ -727,6 +778,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       )
     }
     root.style.cssText = rootStyle
+    flip = getComputedStyle(root).direction === 'rtl' ? -1 : 1
     const s = root.style
     s.overflowAnchor = 'none'
     if (win) {
@@ -752,7 +804,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     target.addEventListener('scroll', onScroll, { passive: true })
     if (hasScrollEnd) target.addEventListener('scrollend', rebase, { passive: true })
     if (win) addEventListener('resize', schedule)
-    const wheel = vertical() || o.wheel === 'native' ? undefined : createWheelHandler(root, o.wheel)
+    const wheel =
+      vertical() || o.wheel === 'native' ? undefined : createWheelHandler(root, o.wheel, flip)
     if (wheel) root.addEventListener('wheel', wheel, { passive: false })
     const holdPointer = hold('pointer', true)
     const releasePointer = hold('pointer', false)
@@ -883,10 +936,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       let start = pos - shift
       if (looping && !win && Math.abs(start) > span * (0.5 - EDGE)) {
         // The view lies outside the new area's middle: move the origin to it.
-        const target = start - (layout.placement === 'balanced' ? drift.offset(0) : 0)
-        const delta = layout.rebase(target)
-        layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
-        start -= delta
+        start -= moveOrigin(start - (layout.placement === 'balanced' ? drift.offset(0) : 0))
         schedule()
       }
       setPos(start + next)
@@ -906,7 +956,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     frame = 0
     catchUp()
     const v = vertical()
-    const cross = win ? (v ? root.clientWidth : root.clientHeight) : measure().cross
+    let cross = win ? (v ? root.clientWidth : root.clientHeight) : measure().cross
+    park(cross)
+    if (parked !== undefined) cross = crossSize
     if (cross !== crossSize) {
       crossSize = cross
       relayout(() => layout.setCrossSize(cross))
@@ -917,6 +969,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const overscan = (o.overscan ?? 400) + driftReach()
     // Read once, before any write in this frame: a read after a write forces layout.
     const pos = getPos()
+    lastPos = pos
     const startShift = shift
     const start = pos - shift
     const end = start + view
@@ -983,8 +1036,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
           cell = { el: adopted, item, rect: { ...rect, width: -1 }, hydrating: true }
         }
         if (!cell) {
+          checkKey(rect, rects)
           const el = root.ownerDocument.createElement('div')
-          el.style.cssText = 'position:absolute;left:0;top:0;contain:strict'
+          el.style.cssText = 'position:absolute;inset-inline-start:0;top:0;contain:strict'
           el.setAttribute('role', 'article')
           el.setAttribute('aria-posinset', String(rect.slot - rect.cycle * layout.itemCount + 1))
           el.setAttribute('data-laneflow-slot', String(rect.slot))
@@ -997,7 +1051,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       }
       // Cells that left the view, except one that holds keyboard focus.
       for (const [slot, cell] of cells) {
-        const rect = cell.el.contains(root.ownerDocument.activeElement) && layout.getRect(slot)
+        const rect = cell.el.contains(focusedElement()) && layout.getRect(slot)
         if (rect && o.items[rect.index] !== undefined) {
           place(cell, rect, o.items[rect.index] as T)
           next.set(slot, cell)
@@ -1039,7 +1093,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   /** Feeds the impression tracker and wakes up when the next impression is due. */
   function track(): void {
     clearTimeout(impressionTimer)
-    const due = tracker.update(now(), sightings, root.ownerDocument.hidden)
+    const due = tracker.update(now(), sightings, unseen())
     if (due < Number.POSITIVE_INFINITY)
       impressionTimer = setTimeout(track, Math.max(due - now(), 0) + 1)
   }
@@ -1083,7 +1137,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       expected = Number.NaN
       const delta = next - pos
       ;(win ? window : root).scrollBy(
-        vertical() ? { top: delta, behavior: 'smooth' } : { left: delta, behavior: 'smooth' },
+        vertical()
+          ? { top: delta, behavior: 'smooth' }
+          : { left: delta * flip, behavior: 'smooth' },
       )
     } else {
       setPos(next)
@@ -1142,7 +1198,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   /** Writes a cell's position and size, unless unchanged: every write invalidates style. */
   function position(cell: Cell<T>, rect: ItemRect, move = true): void {
     const b = box(rect)
-    const transform = `translate(${b.x}px,${b.y}px)`
+    const transform = `translate(${b.x * flip}px,${b.y}px)`
     if (move && cell.transform !== transform) {
       cell.transform = transform
       cell.el.style.transform = transform
@@ -1153,6 +1209,13 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       cell.el.style.width = `${b.width}px`
       cell.el.style.height = `${b.height}px`
     }
+  }
+
+  /** Names a cell's article from `getLabel`. */
+  function nameCell({ el, item, rect }: Cell<T>): void {
+    const name = o.getLabel?.(item, rect.index)
+    if (name) el.setAttribute('aria-label', name)
+    else el.removeAttribute('aria-label')
   }
 
   function place(cell: Cell<T>, rect: ItemRect, item: T): void {
@@ -1166,11 +1229,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       const { key, index, slot, cycle, lane, width, height } = rect
       const hydrating = cell.hydrating === true
       cell.hydrating = false
-      if (o.getLabel) {
-        const name = o.getLabel(item, rect.index)
-        if (name) cell.el.setAttribute('aria-label', name)
-        else cell.el.removeAttribute('aria-label')
-      }
+      if (o.getLabel) nameCell(cell)
       o.render(cell.el, item, { key, index, slot, cycle, lane, width, height, hydrating })
       // Rendering may have added focusable elements to a hidden repetition.
       if (cell.hidden) conceal(cell.el, true)
@@ -1220,7 +1279,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     for (const slot of cells.keys()) slots.push(slot)
     slots.sort((a, b) => a - b)
     exposed.clear()
-    const active = root.ownerDocument.activeElement
+    const active = focusedElement()
     const preferred = (slot: number): boolean =>
       slot === focusing || (cells.get(slot) as Cell<T>).el.contains(active)
     for (const slot of slots)
@@ -1267,8 +1326,8 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     // Sticky headers and footers declare themselves with scroll-padding.
     const padding = getComputedStyle(win ? root.ownerDocument.documentElement : root)
     const px = (value: string): number => Number.parseFloat(value) || 0
-    const before = px(vertical() ? padding.scrollPaddingTop : padding.scrollPaddingLeft)
-    const after = px(vertical() ? padding.scrollPaddingBottom : padding.scrollPaddingRight)
+    const before = px(vertical() ? padding.scrollPaddingTop : padding.scrollPaddingInlineStart)
+    const after = px(vertical() ? padding.scrollPaddingBottom : padding.scrollPaddingInlineEnd)
     if (start < pos + before) setPos(start - before)
     else if (end > pos + view - after) setPos(Math.min(start - before, end - view + after))
     render()
@@ -1302,9 +1361,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const slot = slotOf.get(el) as number
     const from = (event as FocusEvent).relatedTarget as Node | null
     if (!from || !root.contains(from)) {
-      const back =
-        !!from && !!(root.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING)
-      entry = { slot, back }
+      entry = { slot, back: !!from && follows(from) }
     }
     reveal(slot)
   }
@@ -1316,19 +1373,24 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Moves focus to the first tab stop after the feed, or the last one before it. */
   function leave(dir: 1 | -1): boolean {
-    const stops = [...root.ownerDocument.querySelectorAll<HTMLElement>(TABBABLE)].filter(
-      (el) =>
-        el.tabIndex >= 0 &&
-        !root.contains(el) &&
-        el.getClientRects().length > 0 &&
-        !!(
-          root.compareDocumentPosition(el) &
-          (dir > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING)
-        ),
-    )
-    const target = dir > 0 ? stops[0] : stops[stops.length - 1]
-    target?.focus()
-    return !!target
+    // From inside a shadow tree, go on around its host.
+    for (let from: Element | undefined = root; from; from = hostOf(from)) {
+      const at = from
+      const side = dir > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING
+      const stops = [
+        ...(at.getRootNode() as ParentNode & Node).querySelectorAll<HTMLElement>(TABBABLE),
+      ].filter(
+        (el) =>
+          el.tabIndex >= 0 &&
+          !at.contains(el) &&
+          el.getClientRects().length > 0 &&
+          at.compareDocumentPosition(el) & side,
+      )
+      const target = stops.at(dir > 0 ? 0 : -1)
+      target?.focus()
+      if (target) return true
+    }
+    return false
   }
 
   /** Moves focus between items in item order, also to items that are not mounted yet. */
@@ -1411,9 +1473,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const pos = getPos() - shift
     if (win ? pos < SPAN / 2 : Math.abs(pos) < loopSpan() * (0.5 - EDGE)) return
     const offset = layout.placement === 'balanced' ? drift.offset(0) : 0
-    const target = (win ? pos - SPAN / 8 : pos) - offset
-    const delta = layout.rebase(target)
-    layout.evict(target - delta - SPAN / 4, target - delta + SPAN / 4)
+    const delta = moveOrigin((win ? pos - SPAN / 8 : pos) - offset)
     setPos(getPos() - delta)
     render()
   }
@@ -1442,7 +1502,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Slot and item index of the cell that has keyboard focus, if any. */
   function focused(): { slot: number; index: number } | undefined {
-    const active = root.ownerDocument.activeElement
+    const active = focusedElement()
     const el = active && active !== content && content.contains(active) ? cellOf(active) : undefined
     const slot = el && slotOf.get(el)
     const index = slot === undefined ? undefined : layout.getRect(slot)?.index
@@ -1553,6 +1613,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     if ('drift' in partial) configureDrift()
     if ('label' in partial) label()
+    if (prev.getLabel !== o.getLabel) for (const cell of cells.values()) nameCell(cell)
     if (prev.scroller !== o.scroller || prev.wheel !== o.wheel || prev.direction !== o.direction) {
       unbind()
       bind()
@@ -1560,8 +1621,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     render()
     checkLoop()
-    if (focus && !content.contains(root.ownerDocument.activeElement))
-      recoverFocus(focus.index, focus.slot)
+    if (focus && !content.contains(focusedElement())) recoverFocus(focus.index, focus.slot)
     // One message per update, so a second one does not cut off the first.
     const ended = o.exhausted === true && !prev.exhausted
     const texts = [added > 0 && message('loaded', added), ended && message('end')]
