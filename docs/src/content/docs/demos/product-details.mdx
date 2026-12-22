@@ -1,0 +1,42 @@
+---
+title: Product details on click
+description: Open a tile into a large panel with details on click, over its neighbours, without moving any other item.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import Demo from '../../../components/demos/ProductDetails.astro'
+import css from '../../../snippets/js/demos/product-details.css?raw'
+import html from '../../../snippets/js/demos/product-details.html?raw'
+import script from '../../../snippets/js/demos/product-details.ts?raw'
+
+Click a product, or press Enter on it: it opens into a panel with details. Pointing at a product does nothing, so the page stays calm while people look around. The close button, `Escape`, a second click on the picture or a click anywhere else closes it.
+
+<Demo />
+
+## How it works
+
+- **The panel is the tile.** Every cell has `contain: strict`, which clips what is drawn outside it. The recipe relaxes that to `contain: size layout style` for the open cell only and lifts the cell with `z-index`. laneflow does not see the change, so no other item moves.
+- **It always fits.** The panel is centered on its lane and kept inside the flow. When the view is too short, the picture gets smaller, not the text.
+- **It works with a keyboard.** The tile is a real button with `aria-expanded`. Closing returns focus to it, and moving on to another product closes the panel.
+
+## Sizes are fixed per key
+
+laneflow knows every item's size before anything is rendered, from `getAspectRatio` and `getExtra`, and measures each item once per key. That keeps lanes stable, the server markup exact and the cost per frame flat. So an item does not change its size in the layout, and showing more on interaction does not push other items away:
+
+- **Room for fixed content** such as a caption, a price or a button goes into `getExtra`.
+- **Content that appears on interaction** overlays its neighbours, as in this demo, or opens in a popover, a dialog or a portal.
+- **A different item**, such as another picture variant in an A/B test, gets its own key, for example `` `${product.id}:${variant}` ``.
+
+## Code
+
+<Tabs>
+  <TabItem label="TypeScript">
+    <Code code={script} lang="ts" title="product-details.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="product-details.html" />
+  </TabItem>
+  <TabItem label="CSS">
+    <Code code={css} lang="css" title="product-details.css" />
+  </TabItem>
+</Tabs>

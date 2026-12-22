@@ -46,7 +46,15 @@ export const sidebar = [
   },
   {
     label: 'Demos',
-    items: [{ label: 'Hover panels', slug: 'demos/hover-panels' }],
+    items: [
+      { label: 'Overview', slug: 'demos' },
+      { label: 'Product details on click', slug: 'demos/product-details' },
+      { label: 'Filter and sort', slug: 'demos/filter-and-sort' },
+      { label: 'Gallery with lightbox', slug: 'demos/gallery' },
+      { label: 'Mixed feed', slug: 'demos/mixed-feed' },
+      { label: 'Logo marquee', slug: 'demos/marquee' },
+      { label: 'Shop window screen', slug: 'demos/shop-window' },
+    ],
   },
   {
     label: 'Guides',

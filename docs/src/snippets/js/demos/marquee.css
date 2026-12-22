@@ -1,0 +1,32 @@
+/* The height of the frame sets the size of the logos. */
+.marquee {
+  position: relative;
+  height: 184px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f1eee8;
+}
+#brands {
+  scrollbar-width: none;
+  /* Logos fade in and out at the edges. */
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.marquee-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+.marquee-controls button {
+  padding: 0.3rem 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

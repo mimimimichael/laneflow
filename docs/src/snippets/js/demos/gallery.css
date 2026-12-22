@@ -1,0 +1,97 @@
+.gallery {
+  position: relative;
+  height: 640px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1c1b1f;
+}
+.print {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: zoom-in;
+}
+.print:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+.print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.3s;
+}
+.print:hover img {
+  scale: 1.04;
+}
+#lightbox {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+#lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+#lightbox::backdrop {
+  background: rgb(12 11 14 / 0.92);
+}
+#lightbox figure {
+  margin: 0;
+}
+#lightbox img {
+  display: block;
+  /* As large as the view allows, with room for the caption and the buttons. */
+  width: min(100vw - 8rem, (100dvh - 8rem) * var(--ratio));
+  height: auto;
+  border-radius: 4px;
+}
+#lightbox figcaption {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+#lightbox button {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1c1b1f;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+#lightbox button:focus-visible {
+  outline: 3px solid #7aa2ff;
+  outline-offset: 2px;
+}
+#lightbox [data-step] {
+  top: calc(50% - 22px);
+}
+#lightbox [data-step="-1"] {
+  left: 10px;
+}
+#lightbox [data-step="1"] {
+  right: 10px;
+}
+#lightbox [data-close] {
+  top: 10px;
+  right: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .print img {
+    transition: none;
+  }
+}

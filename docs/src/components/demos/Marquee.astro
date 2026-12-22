@@ -1,0 +1,22 @@
+---
+import '../../snippets/js/demos/marquee.css'
+import html from '../../snippets/js/demos/marquee.html?raw'
+
+/** Runs the "marquee" recipe exactly as its page shows it. */
+---
+
+<div class="not-content lf-demo" set:html={html} />
+
+<script>
+  import { brands } from '../../data/shop.ts'
+  import { marquee } from '../../snippets/js/demos/marquee.ts'
+
+  const get = (selector: string) => document.querySelector(selector) as HTMLElement
+  marquee(get('#brands'), get('.marquee-controls'), brands)
+</script>
+
+<style>
+  .lf-demo {
+    margin-block: 1.5rem;
+  }
+</style>

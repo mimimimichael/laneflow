@@ -689,6 +689,29 @@
     ],
     "Shared page": [
       "e2e/docs.spec.ts :: remembers the framework on shared pages and keeps it in sync with the framework tabs"
+    ],
+    "Overview": [
+      "e2e/demos.spec.ts :: the overview links every demo, and every demo runs and shows its code"
+    ],
+    "Details on click": [
+      "e2e/demos.spec.ts :: opens details on click, not on hover, without moving any item",
+      "e2e/demos.spec.ts :: opens with Enter and closes with Escape, the close button or a click elsewhere"
+    ],
+    "Filter and sort": [
+      "e2e/demos.spec.ts :: filters and sorts from the start"
+    ],
+    "Lightbox and wall in step": [
+      "e2e/demos.spec.ts :: pages through the lightbox and leaves the wall at the last print"
+    ],
+    "Live content in a feed": [
+      "e2e/demos.spec.ts :: runs the clock of a deal and fits every text tile"
+    ],
+    "Marquee": [
+      "e2e/demos.spec.ts :: runs the rows against each other until paused"
+    ],
+    "Shop window": [
+      "e2e/demos.spec.ts :: stops and shows details on touch, and runs again afterwards",
+      "e2e/demos.spec.ts :: puts forgotten details away and resumes"
     ]
   }
 }

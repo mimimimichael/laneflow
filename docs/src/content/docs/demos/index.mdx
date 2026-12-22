@@ -1,0 +1,21 @@
+---
+title: Demos
+description: Things people build with laneflow, each as a live demo with the code that runs it.
+sidebar:
+  label: Overview
+---
+
+import DemoCards from '../../../components/demos/DemoCards.astro'
+
+Each demo solves one task, live on the page, with the complete code below it. The code on a page is the code that runs there.
+
+<DemoCards />
+
+## Using the code
+
+Every demo is plain TypeScript, HTML and CSS: a function that takes the elements and the data, and returns a cleanup function. None of them needs anything from laneflow beyond its documented options.
+
+- **In React or Vue**, write the tile as a component inside `<LaneFlow>` and keep the options the same: they have the same names. See the [React guide](../react/guide/) and the [Vue guide](../vue/guide/).
+- **With your own data**, escape text that you do not control before it goes into `innerHTML`, or build the elements with `textContent`.
+
+The pictures are drawn for these demos in [`shop.ts`](https://github.com/mimimimichael/laneflow/blob/main/docs/src/data/shop.ts).

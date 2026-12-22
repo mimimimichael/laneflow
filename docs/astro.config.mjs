@@ -8,8 +8,11 @@ import { sidebar } from './sidebar.mjs'
 export default defineConfig({
   site: 'https://mimimimichael.github.io',
   base: '/laneflow',
-  // Pages that moved when the docs got one track per framework.
-  redirects: { '/runtime': '/laneflow/js/guide/' },
+  // Pages that moved or were replaced.
+  redirects: {
+    '/runtime': '/laneflow/js/guide/',
+    '/demos/hover-panels': '/laneflow/demos/product-details/',
+  },
   vite: {
     // Starlight's tabs parse Markdown with satteri, whose native binding must be
     // loaded from node_modules, not from a bundled chunk.
