@@ -230,6 +230,16 @@ for (const which of ['compositor', 'frame'] as const)
       }
     })
 
+    it('stays covered while the main thread is blocked', async () => {
+      const { root } = mount({ drift: { speed: 800, lanes: [-1, 1, -1], easing: 1 } })
+      await wait(400)
+      const end = performance.now() + 400
+      while (performance.now() < end);
+      // The compositor moved on meanwhile; the next frame shows where the lanes are.
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(covered(root, 3, 10)).toBe(true)
+    })
+
     it('keeps placement bounded while all lanes drift far in the same direction', async () => {
       const { root, flow } = mount({ drift: { speed: 2_000_000, easing: 1 } })
       await wait(600)

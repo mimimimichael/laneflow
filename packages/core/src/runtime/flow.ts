@@ -431,9 +431,10 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /**
    * Extra distance to keep mounted while the compositor drives: what the
-   * fastest lane covers until the next pump, with a margin.
+   * fastest lane covers until the next pump, and as much again for a main
+   * thread that is busy when the pump is due.
    */
-  const driftReach = (): number => (driving ? (fastest() * pumpInterval() * 1.5) / 1000 : 0)
+  const driftReach = (): number => (driving ? (fastest() * pumpInterval() * 2) / 1000 : 0)
 
   function pump(): void {
     animation = 0
@@ -460,6 +461,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     render()
     const t = now()
     const m = drift.motion()
+    const moving = m !== undefined && m.restUntil - LEAD <= t
     let wait: number
     if (!m) wait = drift.restingUntil(t) - t
     else if (m.restUntil - LEAD > t) wait = m.restUntil - LEAD - t
@@ -468,7 +470,12 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       sleep = setTimeout(
         () => {
           sleep = undefined
-          if (!animation) animation = requestAnimationFrame(pump)
+          if (animation) return
+          // In motion at once: waiting for a frame costs time on a busy main
+          // thread. After rest in a frame, because the document's clock stands
+          // still while nothing moves (Firefox); in a hidden tab in its next one.
+          if (moving && !root.ownerDocument.hidden) pump()
+          else animation = requestAnimationFrame(pump)
         },
         Math.max(wait, 16),
       )
