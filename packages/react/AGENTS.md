@@ -1,6 +1,6 @@
-# laneflow-react: notes for coding agents
+# @laneflow/react: notes for coding agents
 
-`laneflow-react` is the React binding of laneflow: one `LaneFlow` component that renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. It supports React 18 and 19, StrictMode and server rendering.
+`@laneflow/react` is the React binding of laneflow: one `LaneFlow` component that renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. It supports React 18 and 19, StrictMode and server rendering.
 
 Read the docs in `docs/` before writing code; start with `docs/index.md`. They match this installed version and show React code only.
 

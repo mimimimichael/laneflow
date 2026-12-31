@@ -1,4 +1,4 @@
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 
 const PAGE = 60
 const TOTAL = 240

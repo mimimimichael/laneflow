@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LaneFlow, type LaneFlowExposed } from 'laneflow-vue'
+import { LaneFlow, type LaneFlowExposed } from '@laneflow/vue'
 import { ref, useTemplateRef } from 'vue'
 
 interface Slide {

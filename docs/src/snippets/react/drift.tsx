@@ -1,4 +1,4 @@
-import { LaneFlow, type LaneFlowHandle } from 'laneflow-react'
+import { LaneFlow, type LaneFlowHandle } from '@laneflow/react'
 import { useRef, useState } from 'react'
 
 interface Slide {

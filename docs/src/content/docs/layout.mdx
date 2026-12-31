@@ -63,7 +63,7 @@ The trade-off is that lane ends can be slightly less even than if items were re-
 `createLayout()` keeps a layout and updates it as items arrive. It places items lazily: only as far as you query.
 
 ```ts
-import { createLayout } from 'laneflow'
+import { createLayout } from '@laneflow/core'
 
 const layout = createLayout({ getKey, getAspectRatio, getExtra, lanes: { 0: 2, 720: 3 } })
 layout.setCrossSize(container.clientWidth)

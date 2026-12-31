@@ -16,7 +16,7 @@ describe('Vue docs examples', () => {
       const { descriptor, errors } = parse(source, { filename: file })
       expect(errors).toEqual([])
       const script = compileScript(descriptor, { id: file, inlineTemplate: true })
-      expect(script.content).toContain('laneflow-vue')
+      expect(script.content).toContain('@laneflow/vue')
       const template = compileTemplate({
         id: file,
         filename: file,

@@ -1,6 +1,6 @@
 ---
 title: React API
-description: Every prop of the LaneFlow component, its ref handle and the types of laneflow-react.
+description: Every prop of the LaneFlow component, its ref handle and the types of @laneflow/react.
 sidebar:
   label: API reference
 ---
@@ -11,7 +11,7 @@ import WarningTable from '../../../components/WarningTable.astro'
 ## LaneFlow
 
 ```tsx
-import { LaneFlow, type LaneFlowHandle, type LaneFlowProps } from 'laneflow-react'
+import { LaneFlow, type LaneFlowHandle, type LaneFlowProps } from '@laneflow/react'
 
 <LaneFlow<T> ref={handleRef} {...props}>
   {(item: T, info: CellInfo) => ReactNode}
@@ -72,7 +72,7 @@ The object form of `announce`; each text replaces the English default:
 ## bpmToSpeed
 
 ```ts
-import { bpmToSpeed } from 'laneflow'
+import { bpmToSpeed } from '@laneflow/core'
 
 function bpmToSpeed(bpm: number, distancePerBeat: number): number
 ```
@@ -81,11 +81,11 @@ The drift speed in pixels per second that covers `distancePerBeat` pixels per be
 
 ## Types
 
-`laneflow-react` re-exports the runtime types that appear in props and the handle: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
+`@laneflow/react` re-exports the runtime types that appear in props and the handle: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
 
 ## Debug overlay
 
-`attachDebugOverlay(handle)` from `laneflow/debug` accepts the ref handle. It returns a function that removes the overlay.
+`attachDebugOverlay(handle)` from `@laneflow/core/debug` accepts the ref handle. It returns a function that removes the overlay.
 
 ## Warnings
 

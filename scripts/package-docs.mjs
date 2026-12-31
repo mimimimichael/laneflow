@@ -28,19 +28,19 @@ export function targets() {
   return [
     {
       dir: 'packages/core',
-      name: 'laneflow',
+      name: '@laneflow/core',
       // The core package serves plain JavaScript and the custom element, so it keeps every tab.
       pages: [shared[0], ...track('js'), ...track('web-component'), ...shared.slice(1)],
     },
     {
       dir: 'packages/react',
-      name: 'laneflow-react',
+      name: '@laneflow/react',
       framework: 'react',
       pages: frameworkPages(all, 'react'),
     },
     {
       dir: 'packages/vue',
-      name: 'laneflow-vue',
+      name: '@laneflow/vue',
       framework: 'vue',
       pages: frameworkPages(all, 'vue'),
     },

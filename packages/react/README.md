@@ -1,9 +1,9 @@
-# laneflow-react
+# @laneflow/react
 
 The React binding of laneflow: one `LaneFlow` component for endless, drifting, virtualized lanes. React 18 and 19.
 
 ```sh
-npm install laneflow-react
+npm install @laneflow/react
 ```
 
 - Quick start: https://mimimimichael.github.io/laneflow/react/

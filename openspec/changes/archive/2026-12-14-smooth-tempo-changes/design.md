@@ -2,7 +2,7 @@
 
 ## D1: Tempo, not phase
 
-Drift follows music by tempo: the app turns beats per minute into a speed. Locking motion to the beat phase would need a beat clock as input, and every user interaction, pause and ease-in would shift the phase; it only pays off for event visuals. "One item per beat" needs equal item sizes, which a masonry layout does not have. Michi chose the helper and the recipe; phase sync can come later as its own option without changing this one.
+Drift follows music by tempo: the app turns beats per minute into a speed. Locking motion to the beat phase would need a beat clock as input, and every user interaction, pause and ease-in would shift the phase; it only pays off for event visuals. "One item per beat" needs equal item sizes, which a masonry layout does not have. The maintainer chose the helper and the recipe; phase sync can come later as its own option without changing this one.
 
 Where the BPM comes from (a number, tap tempo, an audio analysis, a MIDI clock) is the app's business. The core only converts.
 

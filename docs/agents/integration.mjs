@@ -111,7 +111,7 @@ export function agentDocs({ sidebar }) {
             title: 'laneflow',
             summary: home.description,
             details:
-              'laneflow places items with known aspect ratios into vertical or horizontal lanes, renders only what is near the viewport, loads more on demand, loops endlessly and lets lanes drift on their own. It has a plain JavaScript API (`laneflow`), a custom element (`laneflow/element`), and React (`laneflow-react`) and Vue (`laneflow-vue`) bindings. Every page below is Markdown; the files under "Optional" bundle many pages into one.',
+              'laneflow places items with known aspect ratios into vertical or horizontal lanes, renders only what is near the viewport, loads more on demand, loops endlessly and lets lanes drift on their own. It has a plain JavaScript API (`@laneflow/core`), a custom element (`@laneflow/core/element`), and React (`@laneflow/react`) and Vue (`@laneflow/vue`) bindings. Every page below is Markdown; the files under "Optional" bundle many pages into one.',
             origin,
             sections,
             bundles,

@@ -12,7 +12,7 @@ import type {
   LaneFlow,
   LaneFlowOptions,
   LayoutWarning,
-} from 'laneflow'
+} from '@laneflow/core'
 
 export type Framework = 'js' | 'react' | 'vue' | 'element'
 

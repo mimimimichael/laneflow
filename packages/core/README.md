@@ -1,9 +1,9 @@
-# laneflow
+# @laneflow/core
 
 Endless, drifting, virtualized lanes for storefronts and screens: plain JavaScript API, the `<lane-flow>` custom element, server rendering and a debug overlay.
 
 ```sh
-npm install laneflow
+npm install @laneflow/core
 ```
 
 - Quick start: https://mimimimichael.github.io/laneflow/js/ (custom element: https://mimimimichael.github.io/laneflow/web-component/)

@@ -1,5 +1,5 @@
-import { bpmToSpeed } from 'laneflow'
-import { LaneFlow } from 'laneflow-react'
+import { bpmToSpeed } from '@laneflow/core'
+import { LaneFlow } from '@laneflow/react'
 
 interface Slide {
   id: string

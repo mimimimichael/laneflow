@@ -1,4 +1,4 @@
-import type { CellInfo, EndReachedContext, Impression, LayoutWarning } from 'laneflow'
+import type { CellInfo, EndReachedContext, Impression, LayoutWarning } from '@laneflow/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   type App,

@@ -2,7 +2,7 @@
 
 ## Why
 
-Michi asked whether drift can follow the tempo of music. Matching the tempo is a unit conversion: pixels per beat times beats per minute. Two things stand in the way today. Changing `drift.speed` while the compositor engine runs makes every lane jump, because the new speed is applied to the whole motion since the last rest (after 10 seconds at 100 px/s, switching to 200 px/s jumps 1,000 px). And every app has to write the conversion itself.
+Drift should be able to follow the tempo of music. Matching the tempo is a unit conversion: pixels per beat times beats per minute. Two things stand in the way today. Changing `drift.speed` while the compositor engine runs makes every lane jump, because the new speed is applied to the whole motion since the last rest (after 10 seconds at 100 px/s, switching to 200 px/s jumps 1,000 px). And every app has to write the conversion itself.
 
 ## What Changes
 

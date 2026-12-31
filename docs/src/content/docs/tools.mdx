@@ -114,7 +114,7 @@ flow.scrollToItem({ index: 40 }, { align: 'center', behavior: 'smooth' })
 ## Debug overlay
 
 ```js
-import { attachDebugOverlay } from 'laneflow/debug'
+import { attachDebugOverlay } from '@laneflow/core/debug'
 
 const detach = attachDebugOverlay(flow) // a handle, a React or Vue ref, or the element
 // later
@@ -123,6 +123,6 @@ detach()
 
 The overlay shows lane boundaries in blue, gaps in red, and each rendered item's index and lane, with loop repetitions marked `↻` and their cycle. The strip at the edge is a minimap: the viewport in green, the overscan area in yellow, and the mounted items in white.
 
-The overlay never moves or resizes anything and is hidden from assistive technology. It lives in its own entry point, `laneflow/debug`, so it adds nothing to your bundle unless you import it.
+The overlay never moves or resizes anything and is hidden from assistive technology. It lives in its own entry point, `@laneflow/core/debug`, so it adds nothing to your bundle unless you import it.
 
 `flow.inspect()` returns the same information as data, if you want to build your own tools.

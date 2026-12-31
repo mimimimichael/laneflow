@@ -1,4 +1,4 @@
-import { computeLayout } from 'laneflow'
+import { computeLayout } from '@laneflow/core'
 
 interface Product {
   sku: string

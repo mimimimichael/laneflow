@@ -1,7 +1,7 @@
 ---
-'laneflow': minor
-'laneflow-react': minor
-'laneflow-vue': minor
+'@laneflow/core': minor
+'@laneflow/react': minor
+'@laneflow/vue': minor
 ---
 
 Flows work where they are embedded:

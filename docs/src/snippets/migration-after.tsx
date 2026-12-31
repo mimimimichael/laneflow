@@ -1,4 +1,4 @@
-import { LaneFlow } from 'laneflow-react'
+import { LaneFlow } from '@laneflow/react'
 import type { ReactNode } from 'react'
 
 interface Photo {

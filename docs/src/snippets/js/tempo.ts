@@ -1,4 +1,4 @@
-import { bpmToSpeed, createLaneFlow, type DriftOptions } from 'laneflow'
+import { bpmToSpeed, createLaneFlow, type DriftOptions } from '@laneflow/core'
 
 interface Slide {
   id: string

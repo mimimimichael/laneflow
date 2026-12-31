@@ -1,5 +1,5 @@
-import { bpmToSpeed } from 'laneflow'
-import { defineLaneFlow, type LaneFlowElement } from 'laneflow/element'
+import { bpmToSpeed } from '@laneflow/core'
+import { defineLaneFlow, type LaneFlowElement } from '@laneflow/core/element'
 
 interface Slide {
   id: string

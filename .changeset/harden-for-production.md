@@ -1,6 +1,6 @@
 ---
-'laneflow': minor
-'laneflow-react': minor
+'@laneflow/core': minor
+'@laneflow/react': minor
 ---
 
 Production hardening:

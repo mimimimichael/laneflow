@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { bpmToSpeed } from 'laneflow'
-import { LaneFlow } from 'laneflow-vue'
+import { bpmToSpeed } from '@laneflow/core'
+import { LaneFlow } from '@laneflow/vue'
 import { computed } from 'vue'
 
 interface Slide {

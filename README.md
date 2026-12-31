@@ -21,7 +21,7 @@ laneflow is the successor of [react-lanelayout](https://github.com/mimimimichael
 
 ## Status
 
-laneflow is in development and not published to npm yet. Versions stay at 0.x until the 1.0 release. Package names are placeholders until the npm scope is decided.
+laneflow is in development. Versions stay at 0.x until the 1.0 release, and a minor version can contain breaking changes.
 
 ## Quick start
 
@@ -29,7 +29,7 @@ Plain JavaScript or TypeScript:
 
 <!-- snippet: docs/src/snippets/js/quick-start.ts -->
 ```ts
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 
 interface Product {
   sku: string
@@ -67,7 +67,7 @@ React:
 
 <!-- snippet: docs/src/snippets/react/quick-start.tsx -->
 ```tsx
-import { LaneFlow } from 'laneflow-react'
+import { LaneFlow } from '@laneflow/react'
 
 interface Product {
   sku: string
@@ -109,9 +109,9 @@ export function Products({
 
 | Package | Contents |
 | --- | --- |
-| `laneflow` | Core layout engine and DOM runtime; `laneflow/element` for the `<lane-flow>` custom element, `laneflow/server` for server rendering, `laneflow/debug` for the debug overlay |
-| `laneflow-react` | React binding |
-| `laneflow-vue` | Vue binding |
+| `@laneflow/core` | Core layout engine and DOM runtime; `@laneflow/core/element` for the `<lane-flow>` custom element, `@laneflow/core/server` for server rendering, `@laneflow/core/debug` for the debug overlay |
+| `@laneflow/react` | React binding |
+| `@laneflow/vue` | Vue binding |
 
 ## Contributing
 

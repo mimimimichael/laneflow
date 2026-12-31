@@ -1,9 +1,10 @@
 name: Release
 
 # Opens or updates a "Version packages" pull request from pending changesets.
-# Publishing to npm stays disabled until the npm scope is decided; once it is,
-# add `publish-script: pnpm changeset publish` below, remove `private: true` from the
-# packages and configure npm trusted publishing (provenance) for this workflow.
+# Publishing to npm stays disabled until 0.1.0 has been published by hand, because
+# npm accepts trusted publishing only for packages that already exist. Then configure
+# npm trusted publishing for this workflow on all three packages and add
+# `publish-script: pnpm changeset publish` below.
 
 on:
   push:

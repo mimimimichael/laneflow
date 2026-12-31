@@ -1,4 +1,4 @@
-import { renderToHtml } from 'laneflow/server'
+import { renderToHtml } from '@laneflow/core/server'
 
 interface Product {
   sku: string
