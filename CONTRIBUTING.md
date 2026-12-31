@@ -13,9 +13,9 @@ pnpm build
 
 | Path | Contents |
 | --- | --- |
-| `packages/core` | Framework-agnostic core and DOM runtime (`laneflow`) |
-| `packages/react` | React binding (`laneflow-react`) |
-| `packages/vue` | Vue binding (`laneflow-vue`) |
+| `packages/core` | Framework-agnostic core and DOM runtime (`@laneflow/core`) |
+| `packages/react` | React binding (`@laneflow/react`) |
+| `packages/vue` | Vue binding (`@laneflow/vue`) |
 | `docs` | Documentation site (Astro Starlight), with live demos, and its Markdown versions for agents (`docs/agents`) |
 | `examples` | Runnable examples, also used by the docs and the end-to-end tests |
 | `e2e` | End-to-end and accessibility tests against the docs |
@@ -64,7 +64,7 @@ A change in behavior starts with the spec: propose it, agree on it, then impleme
 
 ## Versions and changesets
 
-Every user-facing change comes with a changeset (`pnpm changeset`). laneflow stays at 0.x until the maintainer declares 1.0, so use `minor` for features and breaking changes and `patch` for fixes; CI rejects `major`. `laneflow`, `laneflow-react` and `laneflow-vue` always share a version.
+Every user-facing change comes with a changeset (`pnpm changeset`). laneflow stays at 0.x until the maintainer declares 1.0, so use `minor` for features and breaking changes and `patch` for fixes; CI rejects `major`. `@laneflow/core`, `@laneflow/react` and `@laneflow/vue` always share a version.
 
 ## Pull requests
 
@@ -76,11 +76,11 @@ What is still open before a release. Tick an item in the pull request that compl
 
 ### 0.1, the first version on npm
 
-- [ ] Decide the npm names. `laneflow`, `laneflow-react` and `laneflow-vue` are placeholders; check that the chosen names are free. If they change, update the packages, the README, the docs, the pending changesets and `AGENTS.md`.
-- [ ] Remove `private: true` from the three packages.
-- [ ] Remove the note about placeholder names and the missing npm release from the README.
+- [x] Decide the npm names: `@laneflow/core`, `@laneflow/react` and `@laneflow/vue`, in the npm organization `laneflow`.
+- [x] Remove `private: true` from the three packages.
+- [x] Remove the note about placeholder names and the missing npm release from the README.
 - [ ] Merge the "Version packages" pull request, which bumps the packages to 0.1.0. It stays open until everything above is done.
-- [ ] Publish 0.1.0 by hand from `main`, with the docs packaged (`pnpm docs:build && pnpm docs:package`). npm accepts trusted publishing only for packages that already exist.
+- [ ] Publish 0.1.0 by hand from `main`, with the docs packaged: `pnpm install && pnpm build && pnpm docs:build && pnpm docs:package`, then `npm login` and `pnpm changeset publish`. npm accepts trusted publishing only for packages that already exist.
 - [ ] Set up npm trusted publishing for `.github/workflows/release.yml` and add its `publish-script`, as described at the top of that file, so later versions publish from CI.
 
 ### 1.0

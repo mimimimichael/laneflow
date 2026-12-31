@@ -262,7 +262,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let animation = 0
   let expected = Number.NaN
-  // Server-rendered markup (see `laneflow/server`) is taken over without a shift.
+  // Server-rendered markup (see `@laneflow/core/server`) is taken over without a shift.
   const content =
     (initial.hydrate !== false &&
       root.querySelector<HTMLElement>(':scope > [data-laneflow-content]')) ||

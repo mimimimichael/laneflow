@@ -18,7 +18,7 @@ The server does not know how wide the container will be, but it knows your break
 ## Rendering
 
 ```js
-import { renderToHtml } from 'laneflow/server'
+import { renderToHtml } from '@laneflow/core/server'
 
 const html = renderToHtml(
   products,
@@ -38,7 +38,7 @@ Pass the same layout options on the server and the client: `getKey`, `getAspectR
 The React and Vue components render the server markup themselves and take it over on their own, and the custom element does with `renderToHtml(…, { tagName: 'lane-flow' })`; see the server rendering section of the [React](../react/guide/#server-rendering), [Vue](../vue/guide/#server-rendering) and [Web Component](../web-component/guide/#server-rendering) guides. With plain JavaScript:
 
 ```js
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 
 createLaneFlow(document.querySelector('[data-laneflow="catalog"]'), {
   ...layoutOptions,

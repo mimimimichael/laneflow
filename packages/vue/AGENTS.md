@@ -1,6 +1,6 @@
-# laneflow-vue: notes for coding agents
+# @laneflow/vue: notes for coding agents
 
-`laneflow-vue` is the Vue binding of laneflow: one `LaneFlow` component that renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. It supports Vue 3.5 and later, server rendering and `KeepAlive`.
+`@laneflow/vue` is the Vue binding of laneflow: one `LaneFlow` component that renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. It supports Vue 3.5 and later, server rendering and `KeepAlive`.
 
 Read the docs in `docs/` before writing code; start with `docs/index.md`. They match this installed version and show Vue code only.
 

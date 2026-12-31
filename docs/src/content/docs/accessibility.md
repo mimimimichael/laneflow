@@ -45,7 +45,7 @@ html {
 **Offer a pause control** wherever drift runs while people read. Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2); stopping on hover or focus does not count, because it resumes by itself. laneflow has a ready-made button:
 
 ```js
-import { createPauseButton } from 'laneflow'
+import { createPauseButton } from '@laneflow/core'
 
 const button = createPauseButton(flow, { pauseLabel: 'Pause motion', resumeLabel: 'Resume motion' })
 flowElement.before(button)

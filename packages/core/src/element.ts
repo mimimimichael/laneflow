@@ -1,5 +1,5 @@
 /**
- * laneflow/element: a custom element for plain HTML and any framework.
+ * @laneflow/core/element: a custom element for plain HTML and any framework.
  *
  * @packageDocumentation
  */

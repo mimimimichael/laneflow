@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import 'laneflow-example-vanilla/demo.css'
+import { LaneFlow } from '@laneflow/vue'
 import { fetchPage } from 'laneflow-example-vanilla/demo'
-import { LaneFlow } from 'laneflow-vue'
 import { ref } from 'vue'
 
 type Product = ReturnType<typeof fetchPage>[number]

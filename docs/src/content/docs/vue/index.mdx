@@ -9,7 +9,7 @@ import { Code } from '@astrojs/starlight/components'
 import VueStorefront from '../../../components/VueStorefront.vue'
 import quickStart from '../../../snippets/vue/QuickStart.vue?raw'
 
-`laneflow-vue` wraps laneflow in one component for Vue 3.5 and later. You render each item in the default slot; laneflow decides which items exist in the DOM, where they go and when to load more. It renders the first items on the server and works inside `KeepAlive`.
+`@laneflow/vue` wraps laneflow in one component for Vue 3.5 and later. You render each item in the default slot; laneflow decides which items exist in the DOM, where they go and when to load more. It renders the first items on the server and works inside `KeepAlive`.
 
 <div class="not-content">
   <VueStorefront client:load />
@@ -20,10 +20,8 @@ This demo was rendered on the server with its first 12 products and taken over i
 ## Install
 
 ```sh
-npm install laneflow-vue
+npm install @laneflow/vue
 ```
-
-laneflow is not on npm yet: the package names are placeholders until the npm scope is decided. Until then, build it from the [repository](https://github.com/mimimimichael/laneflow).
 
 ## Your first flow
 

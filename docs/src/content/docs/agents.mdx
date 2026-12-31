@@ -25,13 +25,13 @@ The framework bundles are the best choice for an agent working in one codebase: 
 
 The installed packages carry the docs as well, so agents find them offline and matching the installed version:
 
-- `node_modules/laneflow/AGENTS.md`, `node_modules/laneflow-react/AGENTS.md` and `node_modules/laneflow-vue/AGENTS.md` say what the package is and where to look.
+- `node_modules/@laneflow/core/AGENTS.md`, `node_modules/@laneflow/react/AGENTS.md` and `node_modules/@laneflow/vue/AGENTS.md` say what the package is and where to look.
 - `node_modules/<package>/docs/` holds the Markdown pages for that package.
 
 To point your agent at them, add a line like this to your project's `AGENTS.md` or `CLAUDE.md`:
 
 ```md
-For the laneflow API, read node_modules/laneflow-react/AGENTS.md before writing code.
+For the laneflow API, read node_modules/@laneflow/react/AGENTS.md before writing code.
 ```
 
 ## In the repository

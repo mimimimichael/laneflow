@@ -1,9 +1,9 @@
-# laneflow-vue
+# @laneflow/vue
 
 The Vue binding of laneflow: one `LaneFlow` component for endless, drifting, virtualized lanes. Vue 3.5 and later.
 
 ```sh
-npm install laneflow-vue
+npm install @laneflow/vue
 ```
 
 - Quick start: https://mimimimichael.github.io/laneflow/vue/

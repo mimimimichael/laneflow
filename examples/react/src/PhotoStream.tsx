@@ -1,4 +1,4 @@
-import { LaneFlow } from 'laneflow-react'
+import { LaneFlow } from '@laneflow/react'
 import { useCallback, useState } from 'react'
 
 /** A photo from the Lorem Picsum API (https://picsum.photos). */

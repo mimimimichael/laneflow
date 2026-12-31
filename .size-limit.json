@@ -1,41 +1,41 @@
 [
   {
-    "name": "laneflow (core + runtime)",
+    "name": "@laneflow/core (core + runtime)",
     "path": "packages/core/dist/index.js",
     "limit": "15 kB",
     "gzip": true
   },
   {
-    "name": "laneflow/debug (overlay only)",
+    "name": "@laneflow/core/debug (overlay only)",
     "path": "packages/core/dist/debug.js",
-    "ignore": ["laneflow"],
+    "ignore": ["@laneflow/core"],
     "limit": "3 kB",
     "gzip": true
   },
   {
-    "name": "laneflow/server (server only)",
+    "name": "@laneflow/core/server (server only)",
     "path": "packages/core/dist/server.js",
     "limit": "8 kB",
     "gzip": true
   },
   {
-    "name": "laneflow/element (element only, unminified)",
+    "name": "@laneflow/core/element (element only, unminified)",
     "path": "packages/core/dist/element.js",
     "limit": "3.5 kB",
     "gzip": true,
     "rolldown": false
   },
   {
-    "name": "laneflow-react (binding only)",
+    "name": "@laneflow/react (binding only)",
     "path": "packages/react/dist/index.js",
-    "ignore": ["laneflow", "react", "react-dom"],
+    "ignore": ["@laneflow/core", "react", "react-dom"],
     "limit": "3 kB",
     "gzip": true
   },
   {
-    "name": "laneflow-vue (binding only)",
+    "name": "@laneflow/vue (binding only)",
     "path": "packages/vue/dist/index.js",
-    "ignore": ["laneflow", "vue"],
+    "ignore": ["@laneflow/core", "vue"],
     "limit": "3 kB",
     "gzip": true
   }

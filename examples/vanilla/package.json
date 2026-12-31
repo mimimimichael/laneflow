@@ -11,7 +11,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "laneflow": "workspace:*"
+    "@laneflow/core": "workspace:*"
   },
   "devDependencies": {
     "vite": "^8.4.2"

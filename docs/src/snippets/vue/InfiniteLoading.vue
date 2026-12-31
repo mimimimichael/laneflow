@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LaneFlow } from 'laneflow-vue'
+import { LaneFlow } from '@laneflow/vue'
 import { ref } from 'vue'
 
 interface Product {

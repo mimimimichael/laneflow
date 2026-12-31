@@ -1,4 +1,4 @@
-import { createLaneFlow, createPauseButton } from 'laneflow'
+import { createLaneFlow, createPauseButton } from '@laneflow/core'
 
 interface Slide {
   id: string

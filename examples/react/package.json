@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "laneflow": "workspace:*",
-    "laneflow-react": "workspace:*",
+    "@laneflow/core": "workspace:*",
+    "@laneflow/react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

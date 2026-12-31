@@ -26,8 +26,8 @@ import 'laneflow-example-vanilla/demo.css'
 </div>
 
 <script>
-  import { createPauseButton } from 'laneflow'
-  import { defineLaneFlow, type LaneFlowElement } from 'laneflow/element'
+  import { createPauseButton } from '@laneflow/core'
+  import { defineLaneFlow, type LaneFlowElement } from '@laneflow/core/element'
   import { fetchPage, tile } from 'laneflow-example-vanilla/demo'
 
   type Product = ReturnType<typeof fetchPage>[number]

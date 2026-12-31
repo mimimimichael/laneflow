@@ -1,4 +1,4 @@
-import { createLaneFlow, type FlowAnchor } from 'laneflow'
+import { createLaneFlow, type FlowAnchor } from '@laneflow/core'
 
 interface Product {
   sku: string

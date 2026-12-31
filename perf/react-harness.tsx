@@ -1,6 +1,6 @@
 // The React binding in the performance harness: `window.mountReact` mounts
-// the same flow as `window.mount`, through `laneflow-react`.
-import { LaneFlow, type LaneFlowProps } from 'laneflow-react'
+// the same flow as `window.mount`, through `@laneflow/react`.
+import { LaneFlow, type LaneFlowProps } from '@laneflow/react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 

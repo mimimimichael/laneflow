@@ -197,6 +197,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.2.0
         version: 3.2.0
+      '@laneflow/react':
+        specifier: workspace:*
+        version: link:packages/react
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.0
@@ -218,9 +221,6 @@ importers:
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
-      laneflow-react:
-        specifier: workspace:*
-        version: link:packages/react
       playwright:
         specifier: ^1.66.0
         version: 1.66.0
@@ -260,6 +260,15 @@ importers:
       '@astrojs/vue':
         specifier: ^7.1.7
         version: 7.1.7(@types/node@26.6.12)(astro@7.5.1(@types/node@26.6.12)(yaml@2.9.1))(supports-color@7.2.0)(vue@3.5.47(typescript@7.0.2))(yaml@2.9.1)
+      '@laneflow/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@laneflow/react':
+        specifier: workspace:*
+        version: link:../packages/react
+      '@laneflow/vue':
+        specifier: workspace:*
+        version: link:../packages/vue
       astro:
         specifier: ^7.5.1
         version: 7.5.1(@types/node@26.6.12)(yaml@2.9.1)
@@ -269,21 +278,12 @@ importers:
       hast-util-to-string:
         specifier: ^3.0.1
         version: 3.0.1
-      laneflow:
-        specifier: workspace:*
-        version: link:../packages/core
       laneflow-example-react:
         specifier: workspace:*
         version: link:../examples/react
       laneflow-example-vanilla:
         specifier: workspace:*
         version: link:../examples/vanilla
-      laneflow-react:
-        specifier: workspace:*
-        version: link:../packages/react
-      laneflow-vue:
-        specifier: workspace:*
-        version: link:../packages/vue
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -324,10 +324,10 @@ importers:
 
   examples/react:
     dependencies:
-      laneflow:
+      '@laneflow/core':
         specifier: workspace:*
         version: link:../../packages/core
-      laneflow-react:
+      '@laneflow/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -349,7 +349,7 @@ importers:
 
   examples/vanilla:
     dependencies:
-      laneflow:
+      '@laneflow/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -361,7 +361,7 @@ importers:
 
   packages/react:
     dependencies:
-      laneflow:
+      '@laneflow/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -386,7 +386,7 @@ importers:
 
   packages/vue:
     dependencies:
-      laneflow:
+      '@laneflow/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

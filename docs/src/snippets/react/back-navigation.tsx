@@ -1,4 +1,4 @@
-import { type FlowAnchor, LaneFlow, type LaneFlowHandle } from 'laneflow-react'
+import { type FlowAnchor, LaneFlow, type LaneFlowHandle } from '@laneflow/react'
 import { useEffect, useRef, useState } from 'react'
 
 interface Product {

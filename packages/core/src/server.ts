@@ -1,5 +1,5 @@
 /**
- * laneflow/server: renders a flow's first screen on the server, laid out
+ * @laneflow/core/server: renders a flow's first screen on the server, laid out
  * exactly for every lane count with CSS alone.
  *
  * @packageDocumentation

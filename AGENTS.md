@@ -8,9 +8,9 @@ A pnpm monorepo for laneflow: endless, virtualized, optionally drifting lanes of
 
 | Path | Contents |
 | --- | --- |
-| `packages/core` | `laneflow`: layout engine (`src/layout`), DOM runtime (`src/runtime`), custom element (`src/element`), `server` and `debug` entries |
-| `packages/react` | `laneflow-react` |
-| `packages/vue` | `laneflow-vue` |
+| `packages/core` | `@laneflow/core`: layout engine (`src/layout`), DOM runtime (`src/runtime`), custom element (`src/element`), `server` and `debug` entries |
+| `packages/react` | `@laneflow/react` |
+| `packages/vue` | `@laneflow/vue` |
 | `docs` | Astro Starlight site; `docs/src/data/options.ts` is the single source for every option table; `docs/agents` turns pages into Markdown and `llms*.txt` |
 | `docs/src/snippets` | Every code example of the README and the docs, type-checked or compiled |
 | `e2e`, `perf` | Playwright end-to-end, accessibility and performance suites |
@@ -29,7 +29,7 @@ pnpm docs:package              # Markdown docs into packages/*/docs
 pnpm check:packages && pnpm size
 ```
 
-Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `pnpm build` again after changing `packages/core`: the bindings resolve `laneflow` from its `dist`.
+Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `pnpm build` again after changing `packages/core`: the bindings resolve `@laneflow/core` from its `dist`.
 
 ## Rules
 

@@ -1,4 +1,4 @@
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 import { layoutOptions } from './server.ts'
 
 interface Product {

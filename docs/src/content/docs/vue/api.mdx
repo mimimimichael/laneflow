@@ -1,6 +1,6 @@
 ---
 title: Vue API
-description: Every prop and listener of the LaneFlow component, its exposed methods and the types of laneflow-vue.
+description: Every prop and listener of the LaneFlow component, its exposed methods and the types of @laneflow/vue.
 sidebar:
   label: API reference
 ---
@@ -12,7 +12,7 @@ import WarningTable from '../../../components/WarningTable.astro'
 
 ```vue
 <script setup lang="ts">
-import { LaneFlow, type LaneFlowExposed } from 'laneflow-vue'
+import { LaneFlow, type LaneFlowExposed } from '@laneflow/vue'
 </script>
 
 <template>
@@ -81,7 +81,7 @@ Through a template ref (`LaneFlowExposed`): `pause`, `resume`, `paused`, `scroll
 ## bpmToSpeed
 
 ```ts
-import { bpmToSpeed } from 'laneflow'
+import { bpmToSpeed } from '@laneflow/core'
 
 function bpmToSpeed(bpm: number, distancePerBeat: number): number
 ```
@@ -90,11 +90,11 @@ The drift speed in pixels per second that covers `distancePerBeat` pixels per be
 
 ## Types
 
-`laneflow-vue` exports `LaneFlowProps`, `LaneFlowSlotProps` and `LaneFlowExposed`, and re-exports the runtime types that appear in props and listeners: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
+`@laneflow/vue` exports `LaneFlowProps`, `LaneFlowSlotProps` and `LaneFlowExposed`, and re-exports the runtime types that appear in props and listeners: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
 
 ## Debug overlay
 
-`attachDebugOverlay(flow.value)` from `laneflow/debug` accepts the template ref. It returns a function that removes the overlay.
+`attachDebugOverlay(flow.value)` from `@laneflow/core/debug` accepts the template ref. It returns a function that removes the overlay.
 
 ## Warnings
 

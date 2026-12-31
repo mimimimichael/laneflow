@@ -1,6 +1,6 @@
 ---
 title: Plain JavaScript API
-description: Every option, method and type of createLaneFlow, createPauseButton, laneflow/server and laneflow/debug.
+description: Every option, method and type of createLaneFlow, createPauseButton, @laneflow/core/server and @laneflow/core/debug.
 sidebar:
   label: API reference
 ---
@@ -11,7 +11,7 @@ import WarningTable from '../../../components/WarningTable.astro'
 ## createLaneFlow
 
 ```ts
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 
 function createLaneFlow<T>(root: HTMLElement, options: LaneFlowOptions<T>): LaneFlow<T>
 ```
@@ -57,7 +57,7 @@ The object form of `announce`; each text replaces the English default:
 ## createPauseButton
 
 ```ts
-import { createPauseButton } from 'laneflow'
+import { createPauseButton } from '@laneflow/core'
 
 function createPauseButton(
   flow: { pause(): void; resume(): void; readonly paused: boolean },
@@ -70,17 +70,17 @@ A button that pauses and resumes drift, labelled with what it does next ("Pause 
 ## bpmToSpeed
 
 ```ts
-import { bpmToSpeed } from 'laneflow'
+import { bpmToSpeed } from '@laneflow/core'
 
 function bpmToSpeed(bpm: number, distancePerBeat: number): number
 ```
 
 The drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute: `bpmToSpeed(120, 300)` is `600`. Negative, `NaN` or infinite input returns `0`; the direction comes from `drift.lanes`. See [Following music](../../drift/#following-music).
 
-## laneflow/server
+## @laneflow/core/server
 
 ```ts
-import { renderServerLayout, renderToHtml } from 'laneflow/server'
+import { renderServerLayout, renderToHtml } from '@laneflow/core/server'
 
 function renderToHtml<T>(items: readonly T[], options: ServerOptions<T>, renderItem: (item: T, index: number) => string): string
 function renderServerLayout<T>(items: readonly T[], options: ServerOptions<T>): ServerLayout<T>
@@ -96,10 +96,10 @@ function renderServerLayout<T>(items: readonly T[], options: ServerOptions<T>): 
 
 `renderServerLayout` returns `{ css, rootAttributes, contentAttributes, cells }`, where each cell has `item`, `index`, `key` and `attributes`, for rendering the same markup with a template engine.
 
-## laneflow/debug
+## @laneflow/core/debug
 
 ```ts
-import { attachDebugOverlay } from 'laneflow/debug'
+import { attachDebugOverlay } from '@laneflow/core/debug'
 
 function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => void
 ```

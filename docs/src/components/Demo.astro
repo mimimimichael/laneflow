@@ -41,8 +41,8 @@ const { kind = 'catalog', direction = 'vertical', height = '520px', label } = As
 </laneflow-demo>
 
 <script>
-  import { createPauseButton } from 'laneflow'
-  import { attachDebugOverlay } from 'laneflow/debug'
+  import { createPauseButton } from '@laneflow/core'
+  import { attachDebugOverlay } from '@laneflow/core/debug'
   import { createDemo, createSignage } from 'laneflow-example-vanilla/demo'
 
   class LaneflowDemo extends HTMLElement {

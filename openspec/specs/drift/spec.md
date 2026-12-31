@@ -116,7 +116,7 @@ Changing the drift speed, the lane factors or the easing while lanes drift SHALL
 - **THEN** the lanes keep their position and finish easing in towards the new speed
 
 ### Requirement: Tempo helper
-`laneflow` SHALL export `bpmToSpeed(bpm, distancePerBeat)`, which returns the drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute.
+`@laneflow/core` SHALL export `bpmToSpeed(bpm, distancePerBeat)`, which returns the drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute.
 
 #### Scenario: Converting a tempo
 - **WHEN** `bpmToSpeed(120, 300)` is called

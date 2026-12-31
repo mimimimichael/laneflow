@@ -1,5 +1,5 @@
 /**
- * laneflow-vue: the Vue binding of laneflow.
+ * @laneflow/vue: the Vue binding of laneflow.
  *
  * @packageDocumentation
  */
@@ -18,6 +18,6 @@ export type {
   Lanes,
   LayoutWarning,
   ScrollToItemOptions,
-} from 'laneflow'
+} from '@laneflow/core'
 export type { LaneFlowExposed, LaneFlowProps, LaneFlowSlotProps } from './LaneFlow.ts'
 export { LaneFlow } from './LaneFlow.ts'

@@ -382,7 +382,7 @@ export interface LaneFlowElement<T = unknown> extends Partial<Options<T>> {
 /**
  * Registers `LaneFlowElement` under `name` (default `lane-flow`) and returns
  * the registered class. Calling it again with the same name returns that
- * class. Importing `laneflow/element` registers nothing by itself.
+ * class. Importing `@laneflow/core/element` registers nothing by itself.
  */
 export function defineLaneFlow(name = 'lane-flow'): typeof LaneFlowElement {
   const existing = customElements.get(name)

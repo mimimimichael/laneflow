@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type FlowAnchor, LaneFlow, type LaneFlowExposed } from 'laneflow-vue'
+import { type FlowAnchor, LaneFlow, type LaneFlowExposed } from '@laneflow/vue'
 import { onBeforeUnmount, useTemplateRef } from 'vue'
 
 interface Product {

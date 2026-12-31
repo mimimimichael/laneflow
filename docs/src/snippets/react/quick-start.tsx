@@ -1,4 +1,4 @@
-import { LaneFlow } from 'laneflow-react'
+import { LaneFlow } from '@laneflow/react'
 
 interface Product {
   sku: string

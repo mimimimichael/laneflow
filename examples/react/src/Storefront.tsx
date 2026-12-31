@@ -1,4 +1,4 @@
-import { LaneFlow } from 'laneflow-react'
+import { LaneFlow } from '@laneflow/react'
 import { useCallback, useRef, useState } from 'react'
 import { CATEGORIES, type Category, fetchPage, firstPage, type Product, total } from './catalog.ts'
 

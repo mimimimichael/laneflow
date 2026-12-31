@@ -18,7 +18,7 @@ This guide covers every feature of laneflow with plain JavaScript. The React, Vu
 ## Setup
 
 ```js
-import { createLaneFlow } from 'laneflow'
+import { createLaneFlow } from '@laneflow/core'
 
 const flow = createLaneFlow(element, options)
 // later
@@ -115,7 +115,7 @@ With `loop: true`, the items repeat seamlessly in both directions once `exhauste
 - **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
 - **Pause control.** Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2). `createPauseButton(flow)` makes a button that pauses and resumes; put it before the flow. With your own control, call `flow.pause()`, `flow.resume()` and read `flow.paused`, and set `drift.pauseControl: 'custom'`; on a screen nobody touches, set `'none'`. Without either, laneflow warns in development.
 - **Reduced motion.** When the system asks for reduced motion, drift stays off, unless you set `reducedMotion: 'ignore'` for an installation where motion is essential.
-- **Following music.** `speed: bpmToSpeed(bpm, pixelsPerBeat)` from `laneflow` sets the speed from a tempo. Call `flow.update({ drift: … })` with a new speed whenever the tempo changes: the lanes keep their place and move on at the new speed. See [Following music](../../drift/#following-music).
+- **Following music.** `speed: bpmToSpeed(bpm, pixelsPerBeat)` from `@laneflow/core` sets the speed from a tempo. Call `flow.update({ drift: … })` with a new speed whenever the tempo changes: the lanes keep their place and move on at the new speed. See [Following music](../../drift/#following-music).
 - **Placement.** Lanes with different speeds are filled round-robin, so they can drift apart forever while memory stays flat.
 
 Drift runs on the browser's compositor by default, so the main thread stays nearly idle. See [Drift](../../drift/) for how it works.
@@ -147,7 +147,7 @@ With `scroller: 'window'`, the flow is part of the page: it grows with its conte
 
 <Code code={server} lang="ts" title="server.ts" />
 
-`renderToHtml` from `laneflow/server` returns a `<style>` element and the root element with the first `count` items (default 24), positioned with CSS container queries for every lane count, so the page shows the right layout before any script runs. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML: escape untrusted content yourself. For templates, `renderServerLayout` returns the same as data.
+`renderToHtml` from `@laneflow/core/server` returns a `<style>` element and the root element with the first `count` items (default 24), positioned with CSS container queries for every lane count, so the page shows the right layout before any script runs. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML: escape untrusted content yourself. For templates, `renderServerLayout` returns the same as data.
 
 <Code code={hydrate} lang="ts" title="client.ts" />
 
@@ -203,7 +203,7 @@ An item counts when at least `minShare` of it has been visible for `minTime` mil
 ## Debugging
 
 ```js
-import { attachDebugOverlay } from 'laneflow/debug'
+import { attachDebugOverlay } from '@laneflow/core/debug'
 
 const detach = attachDebugOverlay(flow)
 ```

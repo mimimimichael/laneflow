@@ -58,10 +58,10 @@ The runtime SHALL accept `hydrate: false`, so that bindings whose framework owns
 - **THEN** the runtime leaves that content untouched and renders into a content element of its own
 
 ### Requirement: Web Component binding
-laneflow SHALL ship a custom element in `laneflow/element`, built on the public runtime API, that works in plain HTML and in any framework that renders DOM elements.
+laneflow SHALL ship a custom element in `@laneflow/core/element`, built on the public runtime API, that works in plain HTML and in any framework that renders DOM elements.
 
 #### Scenario: Explicit registration
-- **WHEN** `laneflow/element` is imported without calling `defineLaneFlow`
+- **WHEN** `@laneflow/core/element` is imported without calling `defineLaneFlow`
 - **THEN** no custom element is registered; after `defineLaneFlow()` the element `lane-flow` is registered, a second call with the same name returns the same class, and a custom name registers that name
 
 #### Scenario: Element renders a flow
@@ -105,7 +105,7 @@ laneflow SHALL ship a custom element in `laneflow/element`, built on the public 
 - **THEN** it takes over the server cells, which keep their position, width and height within 1px
 
 ### Requirement: Vue binding
-laneflow SHALL ship a Vue binding, `laneflow-vue`, built on the public runtime API, that supports Vue 3.5 and later.
+laneflow SHALL ship a Vue binding, `@laneflow/vue`, built on the public runtime API, that supports Vue 3.5 and later.
 
 #### Scenario: Slot content in visible cells
 - **WHEN** the Vue component renders a flow with a default slot

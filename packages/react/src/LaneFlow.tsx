@@ -9,8 +9,8 @@ import {
   type Key,
   type LaneFlowOptions,
   type ScrollToItemOptions,
-} from 'laneflow'
-import { renderServerLayout } from 'laneflow/server'
+} from '@laneflow/core'
+import { renderServerLayout } from '@laneflow/core/server'
 import {
   type CSSProperties,
   type ForwardedRef,

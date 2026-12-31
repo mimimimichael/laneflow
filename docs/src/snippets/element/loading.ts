@@ -1,4 +1,4 @@
-import { defineLaneFlow, type LaneFlowElement } from 'laneflow/element'
+import { defineLaneFlow, type LaneFlowElement } from '@laneflow/core/element'
 
 interface Product {
   sku: string

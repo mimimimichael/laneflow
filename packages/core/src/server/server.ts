@@ -22,7 +22,7 @@ export interface ServerOptions<T> extends LayoutOptions<T> {
   exhausted?: boolean | undefined
   /**
    * Element name of the root in `renderToHtml`. Default `'div'`; use the
-   * custom element's name, such as `'lane-flow'`, for `laneflow/element`.
+   * custom element's name, such as `'lane-flow'`, for `@laneflow/core/element`.
    */
   tagName?: string | undefined
 }

@@ -1,6 +1,6 @@
 # laneflow: notes for coding agents
 
-`laneflow` renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. This package holds the plain JavaScript API and the `<lane-flow>` custom element. For React use `laneflow-react`, for Vue `laneflow-vue`.
+`@laneflow/core` renders endless, virtualized, optionally drifting lanes of items with known aspect ratios. This package holds the plain JavaScript API and the `<lane-flow>` custom element. For React use `@laneflow/react`, for Vue `@laneflow/vue`.
 
 Read the docs in `docs/` before writing code; start with `docs/index.md`. They match this installed version.
 
@@ -8,7 +8,7 @@ Read the docs in `docs/` before writing code; start with `docs/index.md`. They m
 - Custom element: `docs/web-component.md`, `docs/web-component-guide.md`, `docs/web-component-api.md`.
 - How it works: `docs/concepts.md` first, then layout, looping, drift, server rendering, accessibility.
 
-Entry points: `laneflow` (`createLaneFlow`, `createPauseButton`, `computeLayout`, `createLayout`), `laneflow/element` (`defineLaneFlow`), `laneflow/server` (`renderToHtml`, `renderServerLayout`), `laneflow/debug` (`attachDebugOverlay`).
+Entry points: `@laneflow/core` (`createLaneFlow`, `createPauseButton`, `computeLayout`, `createLayout`), `@laneflow/core/element` (`defineLaneFlow`), `@laneflow/core/server` (`renderToHtml`, `renderServerLayout`), `@laneflow/core/debug` (`attachDebugOverlay`).
 
 Rules that are easy to get wrong:
 

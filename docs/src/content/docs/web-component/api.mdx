@@ -11,7 +11,7 @@ import WarningTable from '../../../components/WarningTable.astro'
 ## defineLaneFlow
 
 ```ts
-import { defineLaneFlow, LaneFlowElement } from 'laneflow/element'
+import { defineLaneFlow, LaneFlowElement } from '@laneflow/core/element'
 
 function defineLaneFlow(name?: string): typeof LaneFlowElement
 ```
@@ -85,7 +85,7 @@ Loading and impressions run only while something wants them: a listener for the 
 ## createPauseButton
 
 ```ts
-import { createPauseButton } from 'laneflow'
+import { createPauseButton } from '@laneflow/core'
 
 function createPauseButton(
   flow: { pause(): void; resume(): void; readonly paused: boolean },
@@ -98,7 +98,7 @@ Pass the element. The button pauses and resumes drift, is labelled with what it 
 ## bpmToSpeed
 
 ```ts
-import { bpmToSpeed } from 'laneflow'
+import { bpmToSpeed } from '@laneflow/core'
 
 function bpmToSpeed(bpm: number, distancePerBeat: number): number
 ```
@@ -108,16 +108,16 @@ The drift speed in pixels per second that covers `distancePerBeat` pixels per be
 ## Server rendering
 
 ```ts
-import { renderToHtml } from 'laneflow/server'
+import { renderToHtml } from '@laneflow/core/server'
 
 renderToHtml(items, { ...layoutOptions, tagName: 'lane-flow', id, count }, renderItem)
 ```
 
-With `tagName: 'lane-flow'`, the root of the server HTML is the element itself. All options of `laneflow/server` are listed in the [plain JavaScript API](../../js/api/#laneflowserver).
+With `tagName: 'lane-flow'`, the root of the server HTML is the element itself. All options of `@laneflow/core/server` are listed in the [plain JavaScript API](../../js/api/#laneflowcoreserver).
 
 ## Debug overlay
 
-`attachDebugOverlay(element)` from `laneflow/debug` accepts the element. It returns a function that removes the overlay.
+`attachDebugOverlay(element)` from `@laneflow/core/debug` accepts the element. It returns a function that removes the overlay.
 
 ## Warnings
 
