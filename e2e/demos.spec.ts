@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { sidebar } from '../docs/sidebar.mjs'
+import { productData } from '../docs/src/data/products.ts'
 
 const section = sidebar.find((entry) => entry.label === 'Demos')
 const slugs = (section && 'items' in section ? section.items : [])
@@ -104,16 +105,17 @@ test('filters and sorts from the start', async ({ page }) => {
   await page.goto('demos/filter-and-sort/')
   const feed = page.getByRole('feed', { name: 'Catalog' })
   const names = feed.locator('.name')
-  await expect(page.locator('output')).toHaveText('120 products')
+  await expect(page.locator('output')).toHaveText('36 products')
   await page.locator('#products').evaluate((el) => {
     el.scrollTop = 3000
   })
 
-  await page.getByRole('radio', { name: 'Lighting' }).check()
-  await expect(page.locator('output')).toHaveText('24 products')
+  await page.getByRole('radio', { name: 'Robots' }).check()
+  const robots = productData.filter((product) => product.category === 'Robots')
+  await expect(page.locator('output')).toHaveText(`${robots.length} products`)
   const shown = await names.allTextContents()
   expect(shown.length).toBeGreaterThan(3)
-  for (const name of shown) expect(name).toMatch(/lamp|light/)
+  for (const name of shown) expect(robots.map((robot) => robot.name)).toContain(name)
   expect(await page.locator('#products').evaluate((el) => el.scrollTop)).toBe(0)
 
   await page.getByLabel('Sort by').selectOption('cheapest')
@@ -129,11 +131,11 @@ test('pages through the lightbox and leaves the wall at the last print', async (
   const wall = page.getByRole('feed', { name: 'Prints' })
   await wall.getByRole('button').first().click()
   const lightbox = page.getByRole('dialog', { name: 'Print viewer' })
-  await expect(lightbox).toContainText('1 of 60')
+  await expect(lightbox).toContainText('1 of 36')
   await lightbox.getByRole('button', { name: 'Next print' }).click()
-  await expect(lightbox).toContainText('2 of 60')
+  await expect(lightbox).toContainText('2 of 36')
   for (let i = 0; i < 28; i++) await page.keyboard.press('ArrowRight')
-  await expect(lightbox).toContainText('30 of 60')
+  await expect(lightbox).toContainText('30 of 36')
   await page.keyboard.press('Escape')
   await expect(lightbox).toBeHidden()
   const print = wall.locator('[data-index="29"]')
@@ -193,7 +195,20 @@ test.describe('the shop window', () => {
     await expect(feed.getByRole('article').first()).toBeVisible()
     await lanes.scrollIntoViewIfNeeded()
     const before = await lanes.boundingBox()
-    await lanes.click({ position: { x: 60, y: 200 } })
+    // The lanes move and have gaps, so aim at the middle of a product that is in view now.
+    const position = await lanes.evaluate((el) => {
+      const frame = el.getBoundingClientRect()
+      const middles = [...el.querySelectorAll('.item')].map((item) => {
+        const box = item.getBoundingClientRect()
+        return {
+          x: box.x + box.width / 2 - frame.x,
+          y: box.y + box.height / 2 - frame.y,
+        }
+      })
+      return middles.find(({ y }) => y > 150 && y < 350)
+    })
+    if (!position) throw new Error('no product in view')
+    await lanes.click({ position })
     // Focus moves into the sheet while it appears; that scrolls nothing.
     expect(await lanes.boundingBox()).toEqual(before)
     const sheet = page.getByRole('dialog')
@@ -226,4 +241,42 @@ test.describe('the shop window', () => {
     await expect(sheet).toBeHidden()
     await expect(page.getByRole('button', { name: 'Pause motion' })).toBeVisible()
   })
+})
+
+test('the pictures come from the docs site, and none is in view twice', async ({ page }) => {
+  const pictures: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') pictures.push(request.url())
+  })
+  for (const slug of [
+    'product-details',
+    'filter-and-sort',
+    'gallery',
+    'mixed-feed',
+    'shop-window',
+  ]) {
+    await page.goto(`demos/${slug}/`)
+    const feed = page.getByRole('feed')
+    await expect(feed.locator('img').first()).toBeVisible()
+    for (let i = 0; i < 12; i++) {
+      const view = await feed.evaluate((el) => {
+        // The feed or its parent scrolls, depending on the demo's markup.
+        const root = el.scrollHeight > el.clientHeight + 1 ? el : (el.parentElement ?? el)
+        const frame = root.getBoundingClientRect()
+        const shown = [...el.querySelectorAll('img')].filter((img) => {
+          const box = img.getBoundingClientRect()
+          return box.bottom > frame.top && box.top < frame.bottom
+        })
+        root.scrollTop += 450
+        return shown.map((img) => img.src)
+      })
+      expect(view.length, slug).toBeGreaterThan(3)
+      expect(view, slug).toEqual([...new Set(view)])
+      await page.waitForTimeout(50)
+    }
+  }
+  const site = new URL(page.url()).origin
+  expect(pictures.length).toBeGreaterThan(30)
+  for (const url of pictures)
+    expect(url.startsWith('data:') || url.startsWith(site), url).toBe(true)
 })

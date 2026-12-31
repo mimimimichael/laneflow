@@ -18,8 +18,7 @@ Open a print and page through with the buttons or the arrow keys. Close it: the 
 - **The wall follows.** Every step calls `scrollTo({ index }, { align: 'nearest' })`, also for prints that were never rendered. The wall moves only when the print is out of view.
 - **A native dialog.** `showModal()` keeps focus inside and closes on `Escape`. When it closes, focus goes to the print seen last instead of the one that opened it.
 - **No jumping.** Width and height are known from the data, for the wall and for the lightbox, so nothing shifts while pictures load.
-
-Use a small picture on the wall, picked with `info.width` in `render`, and the large one in the lightbox.
+- **Small on the wall, large in the lightbox.** The wall loads a `thumbnail` per print; the full `image` loads only when the lightbox shows it. With more than two sizes, pick one with `info.width` in `render`.
 
 ## Code
 

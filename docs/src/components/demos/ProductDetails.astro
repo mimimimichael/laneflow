@@ -8,11 +8,11 @@ import html from '../../snippets/js/demos/product-details.html?raw'
 <div class="not-content lf-demo" set:html={html} />
 
 <script>
-  import { products } from '../../data/shop.ts'
+  import { catalog } from '../../data/shop.ts'
   import { productDetails } from '../../snippets/js/demos/product-details.ts'
 
   const get = (selector: string) => document.querySelector(selector) as HTMLElement
-  productDetails(get('#products'), products)
+  productDetails(get('#products'), catalog)
 </script>
 
 <style>

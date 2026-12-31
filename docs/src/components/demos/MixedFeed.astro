@@ -8,35 +8,34 @@ import html from '../../snippets/js/demos/mixed-feed.html?raw'
 <div class="not-content lf-demo" set:html={html} />
 
 <script>
-  import { prints, products } from '../../data/shop.ts'
+  import { catalog, products } from '../../data/shop.ts'
   import { mixedFeed, type Story } from '../../snippets/js/demos/mixed-feed.ts'
 
   const get = (selector: string) => document.querySelector(selector) as HTMLElement
-  const guide = (index: number, title: string, href: string): Story => {
-    const print = prints[index] as (typeof prints)[number]
-    const ratio = print.width / print.height
-    return { type: 'guide', id: `guide-${index}`, title, href, image: print.image, ratio }
+  const guide = (id: string, title: string, href: string): Story => {
+    const { image, ratio } = products.find((product) => product.id === id) as (typeof products)[number]
+    return { type: 'guide', id: `guide-${id}`, title, href, image, ratio }
   }
   const HOUR = 3_600_000
   const stories: Story[] = [
-    { type: 'deal', id: 'deal-1', title: 'All lamps 20% off', ends: Date.now() + 2.4 * HOUR },
+    { type: 'deal', id: 'deal-1', title: 'All robots 20% off', ends: Date.now() + 2.4 * HOUR },
     {
       type: 'quote',
       id: 'quote-1',
-      text: 'The stool moved with us three times. It still looks new.',
+      text: 'The snail vacuum moved with us three times. It is still on its way.',
       author: 'Hanna, Bremen',
     },
-    guide(6, 'How to hang a gallery wall', '../gallery/'),
+    guide('banana-charger', 'How to hang a gallery wall', '../gallery/'),
     {
       type: 'quote',
       id: 'quote-2',
-      text: 'Ordered one mug. Came back for six.',
+      text: 'Ordered one goldfish toaster. The cat came back for six.',
       author: 'Tarek, Vienna',
     },
-    guide(5, 'Our shop window, explained', '../shop-window/'),
+    guide('moth-lamp', 'Our shop window, explained', '../shop-window/'),
     { type: 'deal', id: 'deal-2', title: 'Free delivery today', ends: Date.now() + 5.1 * HOUR },
   ]
-  mixedFeed(get('#feed'), products, stories)
+  mixedFeed(get('#feed'), catalog, stories)
 </script>
 
 <style>
