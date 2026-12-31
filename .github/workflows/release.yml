@@ -119,6 +119,6 @@ jobs:
       - uses: changesets/action/publish@v2.1.2
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          PNPM_CONFIG_PROVENANCE: 'true'
+          PNPM_CONFIG_PROVENANCE: "true"
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
