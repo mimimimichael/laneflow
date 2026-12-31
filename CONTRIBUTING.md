@@ -66,6 +66,8 @@ A change in behavior starts with the spec: propose it, agree on it, then impleme
 
 Every user-facing change comes with a changeset (`pnpm changeset`). laneflow stays at 0.x until the maintainer declares 1.0, so use `minor` for features and breaking changes and `patch` for fixes; CI rejects `major`. `@laneflow/core`, `@laneflow/react` and `@laneflow/vue` always share a version.
 
+Merging the "Version packages" pull request releases: `.github/workflows/release.yml` builds and tests the packages, publishes them to npm with provenance, and creates the git tags and GitHub releases. Nobody publishes from their own machine. If a publish fails, fix the cause and re-run the failed jobs; versions that are already on npm are skipped.
+
 ## Pull requests
 
 Keep a pull request to one topic. Describe what changes for users and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`.
@@ -79,9 +81,9 @@ What is still open before a release. Tick an item in the pull request that compl
 - [x] Decide the npm names: `@laneflow/core`, `@laneflow/react` and `@laneflow/vue`, in the npm organization `laneflow`.
 - [x] Remove `private: true` from the three packages.
 - [x] Remove the note about placeholder names and the missing npm release from the README.
-- [ ] Merge the "Version packages" pull request, which bumps the packages to 0.1.0. It stays open until everything above is done.
-- [ ] Publish 0.1.0 by hand from `main`, with the docs packaged: `pnpm install && pnpm build && pnpm docs:build && pnpm docs:package`, then `npm login` and `pnpm changeset publish`. npm accepts trusted publishing only for packages that already exist.
-- [ ] Set up npm trusted publishing for `.github/workflows/release.yml` and add its `publish-script`, as described at the top of that file, so later versions publish from CI.
+- [ ] Create a granular npm access token with read and write access to the scope `@laneflow`, "Bypass 2FA" and a short expiry, and save it as the repository secret `NPM_TOKEN`. Only the first version needs it: npm accepts trusted publishers only for packages that already exist.
+- [ ] Merge the "Version packages" pull request. `.github/workflows/release.yml` then publishes 0.1.0.
+- [ ] Set up a trusted publisher for each of the three packages on npm (GitHub Actions, repository `mimimimichael/laneflow`, workflow `release.yml`, `npm publish` allowed), then delete the token and the secret. Do this right before merging the next "Version packages" pull request: npm drops a trusted publisher that has not published within 2 days of its creation.
 
 ### 1.0
 
