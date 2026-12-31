@@ -11,6 +11,7 @@
       "!**/dist",
       "!**/.astro",
       "!pnpm-lock.yaml",
+      "!.github/assets",
       "!.agents",
       "!.claude",
       "!openspec",
