@@ -1,41 +1,124 @@
 name: Release
 
-# Opens or updates a "Version packages" pull request from pending changesets.
-# Publishing to npm stays disabled until 0.1.0 has been published by hand, because
-# npm accepts trusted publishing only for packages that already exist. Then configure
-# npm trusted publishing for this workflow on all three packages and add
-# `publish-script: pnpm changeset publish` below.
+# Runs on every push to main and does one of three things:
+# - Changesets are pending: open or update the "Version packages" pull request.
+# - No changesets are pending and a version is not on npm yet, which is the case
+#   right after that pull request is merged: publish to npm, push the git tags and
+#   create the GitHub releases.
+# - Neither: nothing.
+#
+# Publishing uses npm trusted publishing: npm accepts the packages because they come
+# from this workflow file, so no long-lived token is needed. Renaming this file breaks
+# that. Until the trusted publishers are set up, pnpm falls back to the token in the
+# secret NPM_TOKEN: npm allows a trusted publisher only on packages that already
+# exist, so the first version needs the token. CONTRIBUTING.md has the steps.
 
 on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  select-mode:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - id: select-mode
+        uses: changesets/action/select-mode@v2.1.2
+
+  version:
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action/version@v2.1.2
+        with:
+          script: pnpm changeset version
+          pr-title: Version packages
+          commit-message: Version packages
+
+  # Builds without any write access, so nothing that runs here can publish.
+  pack:
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # The packages carry the docs as Markdown for coding agents.
       - run: pnpm docs:build
       - run: pnpm docs:package
-      - uses: changesets/action@v2.1.2
+      - run: pnpm test
+      - run: pnpm check:packages
+      - id: pack
+        uses: changesets/action/pack@v2.1.2
         with:
-          version-script: pnpm changeset version
-          pr-title: Version packages
-          commit-message: Version packages
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  # Publishes the tarballs of the job above. The only job that can reach npm.
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # git tags and GitHub releases
+      id-token: write # trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Only the reference to the variable is written, never the token.
+      - run: echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+      - uses: changesets/action/publish@v2.1.2
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PNPM_CONFIG_PROVENANCE: 'true'
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
