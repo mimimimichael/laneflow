@@ -3,9 +3,9 @@ import { createLaneFlow } from '@laneflow/core'
 interface Print {
   id: string
   title: string
-  artist: string
   width: number
   height: number
+  thumbnail: string
   image: string
 }
 
@@ -32,7 +32,7 @@ export function gallery(
     render(cell, print, { index }) {
       cell.innerHTML = `
         <button type="button" class="print" data-index="${index}">
-          <img src="${print.image}" alt="${print.title} by ${print.artist}" />
+          <img src="${print.thumbnail}" alt="${print.title}" />
         </button>`
     },
   })
@@ -47,7 +47,7 @@ export function gallery(
     picture.width = print.width
     picture.height = print.height
     picture.style.setProperty('--ratio', String(print.width / print.height))
-    caption.textContent = `${print.title}, ${print.artist} (${index + 1} of ${prints.length})`
+    caption.textContent = `${print.title} (${index + 1} of ${prints.length})`
     // The wall follows behind the dialog, also to pictures that were never rendered.
     flow.scrollTo({ index }, { align: 'nearest' })
   }

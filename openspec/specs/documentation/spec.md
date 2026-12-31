@@ -54,7 +54,7 @@ The documentation navigation SHALL show one framework track at a time, chosen wi
 - **THEN** the navigation and the tabs first show the framework visited, then both show the framework picked, also on the next shared page
 
 ### Requirement: Demos for common tasks
-The documentation SHALL have a demos section with an overview and one page per task that people build with laneflow. Each page SHALL run its demo live and show the complete code of that same demo. Demos SHALL use only documented options, work with a keyboard, and respect reduced motion.
+The documentation SHALL have a demos section with an overview and one page per task that people build with laneflow. Each page SHALL run its demo live and show the complete code of that same demo. Demos SHALL use only documented options, work with a keyboard, and respect reduced motion. Their pictures SHALL come from the documentation site itself, and no picture SHALL show twice in one view of a flow of products or prints.
 
 #### Scenario: Overview
 - **WHEN** a reader opens the demos overview
@@ -83,3 +83,7 @@ The documentation SHALL have a demos section with an overview and one page per t
 #### Scenario: Shop window
 - **WHEN** someone touches a product on the running screen and leaves
 - **THEN** the lanes stop and the details show, and after a while without a touch the details close and the lanes run again
+
+#### Scenario: Pictures in the demos
+- **WHEN** a reader scrolls through a demo with products or prints
+- **THEN** every picture comes from the documentation site, and none is in view twice

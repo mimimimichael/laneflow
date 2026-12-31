@@ -779,6 +779,9 @@
     "Shop window": [
       "e2e/demos.spec.ts :: stops and shows details on touch, and runs again afterwards",
       "e2e/demos.spec.ts :: puts forgotten details away and resumes"
+    ],
+    "Pictures in the demos": [
+      "e2e/demos.spec.ts :: the pictures come from the docs site, and none is in view twice"
     ]
   }
 }

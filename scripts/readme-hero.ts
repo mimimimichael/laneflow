@@ -2,26 +2,32 @@
  * Draws the animated picture at the top of the README: the products of the demo shop, placed by
  * the real layout engine, with lanes that drift in opposite directions.
  *
+ * GitHub shows the file as an image, which may not load others, so the photos are embedded: small,
+ * since a lane is about 135 CSS pixels wide in the README.
+ *
  * Run `pnpm readme:hero` after changing the demo shop or this file.
  */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Product, products } from '../docs/src/data/shop.ts'
+import sharp from 'sharp'
+import { type ProductData, productData } from '../docs/src/data/products.ts'
 import { computeLayout } from '../packages/core/src/index.ts'
 
 const width = 1200
 const height = 440
 const gap = 16
 const caption = 52
+/** Width of the embedded photos in pixels. */
+const photoWidth = 300
 /** Pixels per second; a negative speed drifts down. */
 const speeds = [16, -12, 20, -16, 14, -18]
 
-const items = products.slice(0, 30)
+const items = productData
 const { rects, laneSize } = computeLayout(
   items,
   {
-    getKey: (product: Product) => product.id,
-    getAspectRatio: (product: Product) => product.ratio,
+    getKey: (product: ProductData) => product.id,
+    getAspectRatio: (product: ProductData) => product.ratio,
     getExtra: () => caption,
     lanes: speeds.length,
     gap,
@@ -31,9 +37,16 @@ const { rects, laneSize } = computeLayout(
 
 const round = (value: number) => Number(value.toFixed(2))
 
+const photos = await Promise.all(
+  items.map(async ({ id }) => {
+    const file = join(import.meta.dirname, `../docs/src/assets/products/small/${id}.webp`)
+    const photo = await sharp(file).resize(photoWidth).webp({ quality: 70, effort: 6 }).toBuffer()
+    return `data:image/webp;base64,${photo.toString('base64')}`
+  }),
+)
+
 const tiles = rects.map((rect) => {
-  const product = items[rect.index] as Product
-  const image = decodeURIComponent(product.image.slice(product.image.indexOf(',') + 1))
+  const product = items[rect.index] as ProductData
   const imageHeight = round(rect.height - caption)
   const w = round(rect.width)
   return {
@@ -43,7 +56,7 @@ const tiles = rects.map((rect) => {
       `<g transform="translate(0 ${round(rect.y)})" clip-path="url(#t${rect.index})">` +
       `<clipPath id="t${rect.index}"><rect width="${w}" height="${round(rect.height)}" rx="10"/></clipPath>` +
       `<rect width="${w}" height="${round(rect.height)}" fill="#fff"/>` +
-      image.replace(/ width="\d+" height="\d+">/, ` width="${w}" height="${imageHeight}">`) +
+      `<image href="${photos[rect.index]}" width="${w}" height="${imageHeight}" preserveAspectRatio="xMidYMid slice"/>` +
       `<text x="12" y="${round(imageHeight + 22)}" class="n">${product.name}</text>` +
       `<text x="12" y="${round(imageHeight + 40)}">€${product.price}</text>` +
       `<rect x=".5" y=".5" width="${round(w - 1)}" height="${round(rect.height - 1)}" rx="9.5" class="e"/></g>`,
