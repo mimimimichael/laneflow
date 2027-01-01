@@ -90,9 +90,12 @@ test.describe('docs for agents', () => {
       ) as Array<{ files: Array<{ path: string }> }>
       const files = listing[0]?.files.map((file) => file.path) ?? []
       expect(files).toContain('AGENTS.md')
+      expect(files).toContain('README.md')
       expect(files).toContain('docs/index.md')
       expect(files).toContain(`docs/${track}`)
       expect(files).toContain('docs/concepts.md')
+      const readme = readFileSync(join(root, dir, 'README.md'), 'utf8')
+      expect(readme).toContain(`npm install @laneflow/${dir.split('/')[1]}`)
       // Every file AGENTS.md names exists.
       const agents = readFileSync(join(root, dir, 'AGENTS.md'), 'utf8')
       for (const [, name] of agents.matchAll(/`(docs\/[\w-]+\.md)`/g)) {

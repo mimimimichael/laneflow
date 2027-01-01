@@ -1,7 +1,7 @@
 {
   "name": "@laneflow/react",
   "version": "0.1.0",
-  "description": "React binding for laneflow.",
+  "description": "Endless, drifting, virtualized lanes for storefronts and screens, as a React component for React 18 and 19.",
   "keywords": [
     "react",
     "masonry",
