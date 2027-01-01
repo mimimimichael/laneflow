@@ -92,6 +92,7 @@ jobs:
       - run: pnpm docs:package
       - run: pnpm test
       - run: pnpm check:packages
+      - run: pnpm test:packages
       - id: pack
         uses: changesets/action/pack@v2.1.2
         with:
