@@ -1,6 +1,6 @@
 {
   "name": "@laneflow/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Endless, drifting, virtualized lanes for storefronts and screens: plain JavaScript, the <lane-flow> custom element, server rendering and a debug overlay.",
   "keywords": [
     "masonry",

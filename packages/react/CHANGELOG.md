@@ -1,5 +1,26 @@
 # @laneflow/react
 
+## 0.2.0
+
+### Minor Changes
+
+- 53926fd: Add `drift.ignoreInput`: when `true`, user input (pointer, touch, hover, focus, wheel, keys and scrolling) neither pauses nor holds drift. Items stay clickable, scrolling works, and programmatic `pause()` / `resume()` still apply.
+
+### Patch Changes
+
+- 655a733: Widen the `@laneflow/core` dependency from the exact version to `^0.1.0`, so a binding installed alongside a different 0.1.x core shares one copy instead of installing core twice.
+- 57989c3: Keep drift moving when the page is clicked outside the flow.
+- 35da34a: Each package's README is generated from the repository README, so its npm page shows the same introduction, quick start, features, demos and documentation links. Each package's description now says in one sentence what it is.
+- 1a1b3e4: Declare `engines.node` (`>=22.12.0`), the first Node line that can `require()` ESM packages.
+- be9ce36: Show how to replace items in the React, Vue and Svelte guides. The test suite now also checks that every shared guide section has a code example, that the `<lane-flow>` element and the bindings match the option catalog and the runtime handle, and that every package and documentation track is registered in one place.
+- Updated dependencies [53926fd]
+- Updated dependencies [57989c3]
+- Updated dependencies [35da34a]
+- Updated dependencies [1a1b3e4]
+- Updated dependencies [be9ce36]
+- Updated dependencies [2476ed1]
+  - @laneflow/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
