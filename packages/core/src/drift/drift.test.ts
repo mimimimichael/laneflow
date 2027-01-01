@@ -103,6 +103,20 @@ describe('drift', () => {
     expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
+  it('resumes at once when ignoreInput is turned on during a hold', () => {
+    const drift = timedDrift()
+    drift.configure({ speed: 30, idle: 5000, easing: 1 }, 1, false)
+    run(drift, 0, 1000)
+    drift.hold('hover', true, 1000)
+    run(drift, 1000, 2000)
+    const at = drift.offset(0)
+    expect(drift.velocity(0)).toBe(0)
+    drift.configure({ speed: 30, idle: 5000, easing: 1, ignoreInput: true }, 1, false)
+    run(drift, 2000, 3000)
+    expect(drift.offset(0)).toBeCloseTo(at - 30, 6)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
+  })
+
   it('ends a hold without activity after maxHold, then waits the idle delay', () => {
     const drift = timedDrift()
     drift.configure({ speed: 30, idle: 5000, maxHold: 30_000, easing: 1 }, 1, false)

@@ -240,10 +240,11 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   let o = initial
   const driftOptions = (): DriftOptions | undefined =>
     o.drift === true ? {} : o.drift === false ? undefined : o.drift
+  const ignoringInput = (): boolean | undefined => driftOptions()?.ignoreInput
   const placement = (): LaneFlowOptions<T>['placement'] =>
     o.placement ?? (isUniform(driftOptions()) ? 'balanced' : 'round-robin')
   // Root font size, for extras in rem; kept current by a probe below.
-  let rem = Number.parseFloat(getComputedStyle(root.ownerDocument.documentElement).fontSize) || 16
+  let rem = parseFloat(getComputedStyle(root.ownerDocument.documentElement).fontSize) || 16
   const layoutOptions = (): LayoutOptions<T> => ({
     ...o,
     placement: placement(),
@@ -305,10 +306,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
   function checkLoop(): void {
     if (loopWarned || !o.loop || o.exhausted || o.onEndReached) return
     loopWarned = true
-    warn(
-      'loop-not-exhausted',
-      'Looping starts once `exhausted` is true: set it when all items are loaded.',
-    )
+    warn('loop-not-exhausted', 'Looping starts once `exhausted` is true.')
   }
 
   /** Warns once if another item in reach has the same key: it would share its size and focus. */
@@ -727,6 +725,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   const interact = (): void => {
     catchUp()
+    if (ignoringInput()) return
     drift.interact(now())
     animate()
   }
@@ -734,6 +733,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     (reason: 'hover' | 'focus' | 'pointer', active: boolean | ((e: Event) => boolean)) =>
     (event: Event): void => {
       if (reason === 'hover' && (event as PointerEvent).pointerType !== 'mouse') return
+      if (ignoringInput()) return
       catchUp()
       drift.hold(reason, typeof active === 'boolean' ? active : active(event), now())
       animate()
@@ -1120,8 +1120,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     }
     const rect = layout.getRect(index)
     if (!rect) return false
-    catchUp()
-    drift.interact(now())
+    interact()
     const start = domStart(rect)
     const size = mainSize(rect)
     const view = viewSize()
@@ -1172,7 +1171,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
 
   /** Rounds to the device pixel grid, as CSS layout does for boxes. */
   const snap = (value: number): number => {
-    const ratio = globalThis.devicePixelRatio || 1
+    const ratio = devicePixelRatio || 1
     return Math.round(value * ratio) / ratio
   }
   /** Main-axis edges are snapped unless drift moves them, where fractions keep motion smooth. */
@@ -1325,7 +1324,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     const view = viewSize()
     // Sticky headers and footers declare themselves with scroll-padding.
     const padding = getComputedStyle(win ? root.ownerDocument.documentElement : root)
-    const px = (value: string): number => Number.parseFloat(value) || 0
+    const px = (value: string): number => parseFloat(value) || 0
     const before = px(vertical() ? padding.scrollPaddingTop : padding.scrollPaddingInlineStart)
     const after = px(vertical() ? padding.scrollPaddingBottom : padding.scrollPaddingInlineEnd)
     if (start < pos + before) setPos(start - before)
@@ -1648,7 +1647,7 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
     'position:absolute;top:0;left:0;width:1rem;height:0;visibility:hidden;pointer-events:none'
   root.append(probe)
   const remObserver = new ResizeObserver(() => {
-    const next = Number.parseFloat(getComputedStyle(probe).width)
+    const next = parseFloat(getComputedStyle(probe).width)
     if (next > 0 && next !== rem) {
       rem = next
       if (o.rem === undefined && o.getExtra) relayout(() => layout.setOptions(layoutOptions()))

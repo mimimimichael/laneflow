@@ -177,6 +177,58 @@ for (const which of ['compositor', 'frame'] as const)
       expect(movement(before, tops(root))[0]).toBeLessThan(-30)
     })
 
+    it('keeps drifting on input when ignoreInput is set', async () => {
+      const { root } = mount({
+        drift: { speed: 300, idle: 5000, easing: 1, ignoreInput: true },
+      })
+      const button = document.createElement('button')
+      root.append(button)
+      cleanups.push(() => button.remove())
+      await wait(200)
+      const before = tops(root)
+      root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+      dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch' }))
+      root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      root.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', screenX: 1 }))
+      button.focus({ preventScroll: true })
+      root.dispatchEvent(new WheelEvent('wheel', { deltaY: 0 }))
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      await frames(1)
+      await wait(300)
+      expect(movement(before, tops(root))[0]).toBeLessThan(-30)
+    })
+
+    it('still pauses and resumes from the app when input is ignored', async () => {
+      const { root, flow } = mount({
+        drift: { speed: 300, idle: 100, easing: 1, ignoreInput: true },
+      })
+      await wait(100)
+      flow.pause()
+      expect(flow.paused).toBe(true)
+      await frames(1)
+      const before = tops(root)
+      await wait(400)
+      expect(movement(before, tops(root))[0]).toBe(0)
+      flow.resume()
+      await wait(200)
+      expect(movement(before, tops(root))[0]).toBeLessThan(-20)
+    })
+
+    it('starts moving at once when ignoreInput is turned on during a hold', async () => {
+      const { root, flow } = mount({ drift: { speed: 300, idle: 5000, easing: 1 } })
+      await wait(150)
+      root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      await frames(1)
+      const held = tops(root)
+      await wait(200)
+      expect(movement(held, tops(root))[0]).toBe(0)
+      flow.update({ drift: { speed: 300, idle: 5000, easing: 1, ignoreInput: true, engine } })
+      await frames(2)
+      const before = tops(root)
+      await wait(300)
+      expect(movement(before, tops(root))[0]).toBeLessThan(-30)
+    })
+
     it('pauses while a mouse hovers and while focus is inside', async () => {
       const { root } = mount({
         drift: { speed: 300, idle: 100, easing: 1 },

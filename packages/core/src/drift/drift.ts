@@ -15,6 +15,13 @@ export interface DriftOptions {
    * ends and the idle delay applies. Default 30000; `0` turns holds off.
    */
   maxHold?: number | undefined
+  /**
+   * Whether user input pauses and holds drift. `false` (default): pointer,
+   * touch, wheel, keyboard, hover, focus and scrolling pause drift. `true`:
+   * user input neither pauses nor holds drift; items stay clickable,
+   * scrolling works and `pause()` / `resume()` still apply.
+   */
+  ignoreInput?: boolean | undefined
   /** Milliseconds drift takes to ease from rest to full speed. Default 1200. */
   easing?: number | undefined
   /**
@@ -151,6 +158,11 @@ export function createDrift(): Drift {
   const drift: Drift = {
     configure(next, laneCount, reduced) {
       options = next
+      if (next?.ignoreInput) {
+        holds.clear()
+        // Ignoring input ends a hold or idle delay at once.
+        restUntil = Math.min(restUntil, last)
+      }
       const base = finite(next?.speed, 30)
       const factors = next?.lanes?.length ? next.lanes : [1]
       speeds = Array.from(
