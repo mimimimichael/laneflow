@@ -20,7 +20,7 @@ it('bindings use only the public entry points of laneflow', () => {
   let checked = 0
   for (const dir of bindings) {
     for (const file of readdirSync(dir, { recursive: true }) as string[]) {
-      if (!/\.(ts|tsx)$/.test(file) || /\.test\.tsx?$/.test(file)) continue
+      if (!/\.(ts|tsx|svelte)$/.test(file) || /\.test\.tsx?$/.test(file)) continue
       const source = readFileSync(join(dir, file), 'utf8')
       for (const [, specifier] of source.matchAll(/from\s+'([^']+)'/g)) {
         if (specifier?.startsWith('@laneflow/') || specifier?.includes('core/')) {
@@ -36,15 +36,22 @@ it('bindings use only the public entry points of laneflow', () => {
 it('bindings pass every runtime option on', () => {
   // What a binding does itself instead of passing it on.
   const own = new Set(['render', 'release', 'hydrate'])
-  for (const file of ['react/src/LaneFlow.tsx', 'vue/src/LaneFlow.ts']) {
+  for (const file of [
+    'react/src/LaneFlow.tsx',
+    'vue/src/LaneFlow.ts',
+    'svelte/src/LaneFlow.svelte',
+  ]) {
     const source = readFileSync(join(root, 'packages', file), 'utf8')
     const start = source.slice(source.indexOf('createLaneFlow<'))
+    // Svelte destructures props, so its options are written as shorthands before `render`.
+    const passed = start.slice(0, start.indexOf('render:'))
     for (const name of Object.keys(options)) {
       if (own.has(name)) continue
-      expect(
-        start.includes(`p.${name}`) || start.includes(`stable.${name}`),
-        `${file}: ${name}`,
-      ).toBe(true)
+      const on =
+        start.includes(`p.${name}`) ||
+        start.includes(`stable.${name}`) ||
+        (file.endsWith('.svelte') && new RegExp(`[{,\\s]${name}[,\\s}]`).test(passed))
+      expect(on, `${file}: ${name}`).toBe(true)
     }
     // Everything but the start-only and always-wrapped options also reaches `update`.
     const lists = source.match(/const (PLAIN|VALUE|OPTIONAL)_KEYS = \[[^\]]*\]/g)?.join() ?? ''

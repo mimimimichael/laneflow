@@ -11,6 +11,7 @@ const docs = [
   'packages/core/README.md',
   'packages/react/README.md',
   'packages/vue/README.md',
+  'packages/svelte/README.md',
 ]
 for (const doc of docs) {
   const text = readFileSync(join(root, doc), 'utf8')

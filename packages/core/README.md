@@ -141,6 +141,7 @@ Each demo is live and comes with its complete code.
 | --- | --- | --- | --- |
 | **React** | [Quick start](https://mimimimichael.github.io/laneflow/react/) | [Guide](https://mimimimichael.github.io/laneflow/react/guide/) | [API reference](https://mimimimichael.github.io/laneflow/react/api/) |
 | **Vue** | [Quick start](https://mimimimichael.github.io/laneflow/vue/) | [Guide](https://mimimimichael.github.io/laneflow/vue/guide/) | [API reference](https://mimimimichael.github.io/laneflow/vue/api/) |
+| **Svelte** | [Quick start](https://mimimimichael.github.io/laneflow/svelte/) | [Guide](https://mimimimichael.github.io/laneflow/svelte/guide/) | [API reference](https://mimimimichael.github.io/laneflow/svelte/api/) |
 | **Plain JavaScript** | [Quick start](https://mimimimichael.github.io/laneflow/js/) | [Guide](https://mimimimichael.github.io/laneflow/js/guide/) | [API reference](https://mimimimichael.github.io/laneflow/js/api/) |
 | **Web component** | [Quick start](https://mimimimichael.github.io/laneflow/web-component/) | [Guide](https://mimimimichael.github.io/laneflow/web-component/guide/) | [API reference](https://mimimimichael.github.io/laneflow/web-component/api/) |
 
@@ -154,6 +155,7 @@ The package carries its docs as Markdown in `docs/`, and `AGENTS.md` points codi
 | --- | --- |
 | [`@laneflow/react`](https://github.com/mimimimichael/laneflow/tree/main/packages/react) | React component |
 | [`@laneflow/vue`](https://github.com/mimimimichael/laneflow/tree/main/packages/vue) | Vue component |
+| [`@laneflow/svelte`](https://github.com/mimimimichael/laneflow/tree/main/packages/svelte) | Svelte component |
 | [`@laneflow/core`](https://github.com/mimimimichael/laneflow/tree/main/packages/core) | Layout engine and DOM runtime |
 | `@laneflow/core/element` | The `<lane-flow>` custom element |
 | `@laneflow/core/server` | Server rendering |

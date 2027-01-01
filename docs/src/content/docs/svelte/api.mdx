@@ -1,0 +1,104 @@
+---
+title: Svelte API
+description: Every prop of the LaneFlow component, its handle and the types of @laneflow/svelte.
+sidebar:
+  label: API reference
+---
+
+import OptionTable from '../../../components/OptionTable.astro'
+import WarningTable from '../../../components/WarningTable.astro'
+
+## LaneFlow
+
+```svelte
+<script lang="ts">
+  import { LaneFlow, type LaneFlowHandle, type LaneFlowProps } from '@laneflow/svelte'
+
+  let flow: LaneFlowHandle | undefined = $state()
+</script>
+
+<LaneFlow bind:this={flow} {...props}>
+  {#snippet item(product, info)}…{/snippet}
+</LaneFlow>
+```
+
+`T`, the item type, is inferred from `items`. Svelte 5 is required. Props are written in camel case, as in the runtime.
+
+## Props
+
+<OptionTable framework="svelte" />
+
+### Component props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `item` (required) | `Snippet<[T, CellInfo]>` | – | Renders an item into its cell. A cell renders again only when its item, its info or the snippet changes. |
+| `serverCount` | `number` | `24` | Items rendered on the server and in the first client render; `0` turns server rendering off. Read on mount. |
+| `id` | `string` | generated | Scopes the server CSS; unique per flow on a page. |
+
+`class`, `style` and other attributes go to the flow's element.
+
+### Item snippet
+
+The `item` snippet receives:
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `product` | `T` | The item. |
+| `info` | `CellInfo` | Index, lane, slot, cycle and size of the cell; see below. |
+
+### Drift options
+
+The object form of `drift`:
+
+<OptionTable framework="svelte" of="drift" />
+
+### Impression options
+
+<OptionTable framework="svelte" of="impressions" />
+
+### Announcements
+
+The object form of `announce`; each text replaces the English default:
+
+<OptionTable framework="svelte" of="announce" />
+
+## Handle
+
+Through `bind:this` (`LaneFlowHandle`): `pause`, `resume`, `paused`, `scrollTo`, `getAnchor` and `inspect`. `update`, `layout` and `destroy` of the runtime handle are not part of it: props and unmounting take their place.
+
+<OptionTable framework="svelte" of="handle" />
+
+## Cell info
+
+<OptionTable framework="svelte" of="cellInfo" />
+
+## Impression
+
+`onImpression` receives:
+
+<OptionTable framework="svelte" of="impression" />
+
+## bpmToSpeed
+
+```ts
+import { bpmToSpeed } from '@laneflow/core'
+
+function bpmToSpeed(bpm: number, distancePerBeat: number): number
+```
+
+The drift speed in pixels per second that covers `distancePerBeat` pixels per beat at `bpm` beats per minute: `bpmToSpeed(120, 300)` is `600`. Negative, `NaN` or infinite input returns `0`; the direction comes from `drift.lanes`. See [Following music](../../drift/#following-music).
+
+## Types
+
+`@laneflow/svelte` exports `LaneFlowProps` and `LaneFlowHandle`, and re-exports the runtime types that appear in props and callbacks: `CellInfo`, `FlowAnchor`, `FlowSnapshot`, `Impression`, `ImpressionOptions`, `DriftOptions`, `Announcements`, `EndReachedContext`, `Key`, `Lanes`, `LayoutWarning` and `ScrollToItemOptions`.
+
+## Debug overlay
+
+`attachDebugOverlay(flow)` from `@laneflow/core/debug` accepts the bound handle. It returns a function that removes the overlay.
+
+## Warnings
+
+Warnings reach `onWarning`, or `console.warn` without a callback. Each has a `code`, a `message` and, for item problems, the item's `key` and `index`.
+
+<WarningTable />

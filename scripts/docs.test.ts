@@ -5,7 +5,13 @@ import { options, spell } from '../docs/src/data/options.ts'
 
 const root = join(import.meta.dirname, '..')
 const pages = join(root, 'docs/src/content/docs')
-const tracks = { js: 'js', react: 'react', vue: 'vue', 'web-component': 'element' } as const
+const tracks = {
+  js: 'js',
+  react: 'react',
+  vue: 'vue',
+  svelte: 'svelte',
+  'web-component': 'element',
+} as const
 
 const headings = (file: string) =>
   [...readFileSync(file, 'utf8').matchAll(/^## (.+)$/gm)].map((match) => match[1] as string)

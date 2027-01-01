@@ -7,6 +7,7 @@ import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
 import elementTempo from '../../snippets/element/tempo.ts?raw'
 import jsTempo from '../../snippets/js/tempo.ts?raw'
 import reactTempo from '../../snippets/react/tempo.tsx?raw'
+import svelteTempo from '../../snippets/svelte/TempoScreen.svelte?raw'
 import vueTempo from '../../snippets/vue/TempoScreen.vue?raw'
 import Demo from '../../components/Demo.astro'
 
@@ -60,6 +61,13 @@ const flow = createLaneFlow(element, {
   exhausted
   :drift="{ speed: 40, lanes: [1, -1], idle: 3000 }"
 />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow {...props} loop exhausted drift={{ speed: 40, lanes: [1, -1], idle: 3000 }} />
 ```
 
   </TabItem>
@@ -134,6 +142,17 @@ flow.value?.paused // true while paused with pause()
 ```
 
   </TabItem>
+  <TabItem label="Svelte">
+
+```ts
+let flow: LaneFlowHandle | undefined = $state()
+// <LaneFlow bind:this={flow} ... />
+flow?.pause() // stays paused, whatever the user does
+flow?.resume() // eases back in
+flow?.paused // true while paused with pause()
+```
+
+  </TabItem>
   <TabItem label="Web Component">
 
 ```js
@@ -166,6 +185,9 @@ Drift can follow the tempo of music: decide how far the lanes move per beat, and
   </TabItem>
   <TabItem label="Vue">
     <Code code={vueTempo} lang="vue" title="TempoScreen.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelteTempo} lang="svelte" title="TempoScreen.svelte" />
   </TabItem>
   <TabItem label="Web Component">
     <Code code={elementTempo} lang="ts" title="music-screen.ts" />

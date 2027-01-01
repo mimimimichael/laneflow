@@ -19,6 +19,7 @@ export const frameworks = {
   js: { label: 'JavaScript', title: 'Plain JavaScript' },
   react: { label: 'React', title: 'React' },
   vue: { label: 'Vue', title: 'Vue' },
+  svelte: { label: 'Svelte', title: 'Svelte' },
   'web-component': { label: 'Web Component', title: 'Web Component' },
 }
 

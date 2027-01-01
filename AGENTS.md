@@ -11,6 +11,7 @@ A pnpm monorepo for laneflow: endless, virtualized, optionally drifting lanes of
 | `packages/core` | `@laneflow/core`: layout engine (`src/layout`), DOM runtime (`src/runtime`), custom element (`src/element`), `server` and `debug` entries |
 | `packages/react` | `@laneflow/react` |
 | `packages/vue` | `@laneflow/vue` |
+| `packages/svelte` | `@laneflow/svelte` |
 | `docs` | Astro Starlight site; `docs/src/data/options.ts` is the single source for every option table; `docs/agents` turns pages into Markdown and `llms*.txt` |
 | `docs/src/snippets` | Every code example of the README and the docs, type-checked or compiled |
 | `e2e`, `perf` | Playwright end-to-end, accessibility and performance suites |
@@ -36,7 +37,7 @@ Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `p
 - **Spec first.** A change in behavior starts as an OpenSpec change (`openspec new change <name>`, then proposal, design, specs, tasks), validated with `openspec validate <name> --strict`. Archive it when the work is merged.
 - **Every scenario has a test.** `openspec/traceability.json` maps each scenario to test names; `pnpm test` fails on an unmapped scenario or a missing test.
 - **Real browsers only.** Runtime and binding tests never use jsdom. Never skip or loosen a failing test; find the cause.
-- **Docs move with the code.** A new option goes into `docs/src/data/options.ts` (a type check fails otherwise) and into the guide of every framework track (`docs/src/content/docs/{js,react,vue,web-component}/guide.mdx`), which share one outline. Code examples live in `docs/src/snippets`.
+- **Docs move with the code.** A new option goes into `docs/src/data/options.ts` (a type check fails otherwise) and into the guide of every framework track (`docs/src/content/docs/{js,react,vue,svelte,web-component}/guide.mdx`), which share one outline. Code examples live in `docs/src/snippets`.
 - **Bindings use public entries only.** `scripts/bindings.test.ts` enforces it.
 - **Changesets.** Every user-facing change has one; stay on `minor`/`patch` while below 1.0.
 - **English** for code, comments, commits, specs and docs.

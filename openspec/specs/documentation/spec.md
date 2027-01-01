@@ -7,10 +7,10 @@ Defines what the documentation covers for people, per framework, and how it is m
 ## Requirements
 
 ### Requirement: Complete documentation per framework
-The documentation SHALL describe every feature for each supported way of using laneflow (plain JavaScript, React, Vue, Web Component) with that framework's code, in a quick start, a guide and an API reference, so a reader never needs another framework's pages.
+The documentation SHALL describe every feature for each supported way of using laneflow (plain JavaScript, React, Vue, Svelte, Web Component) with that framework's code, in a quick start, a guide and an API reference, so a reader never needs another framework's pages.
 
 #### Scenario: Same guide outline in every track
-- **WHEN** the guides of the four tracks are compared
+- **WHEN** the guides of the five tracks are compared
 - **THEN** they contain the same sections in the same order
 
 #### Scenario: Every option in every reference

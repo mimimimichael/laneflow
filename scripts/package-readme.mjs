@@ -62,6 +62,15 @@ export const targets = () => [
     quickStarts: [{ snippet: 'docs/src/snippets/vue/QuickStart.vue', language: 'vue' }],
     drift: '`loop` and `:drift="{ speed: 40, lanes: [1, -1] }"`',
   },
+  {
+    dir: 'packages/svelte',
+    name: '@laneflow/svelte',
+    subtitle: 'The Svelte component, for Svelte 5.',
+    track: 'svelte',
+    size: '3 kB',
+    quickStarts: [{ snippet: 'docs/src/snippets/svelte/QuickStart.svelte', language: 'svelte' }],
+    drift: '`loop` and `drift={{ speed: 40, lanes: [1, -1] }}`',
+  },
 ]
 
 /** Repository links that npm cannot resolve from a package README. */

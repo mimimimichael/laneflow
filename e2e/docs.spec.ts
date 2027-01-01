@@ -218,6 +218,10 @@ test.describe('the framework picker', () => {
     await picker.selectOption('vue')
     await expect(page).toHaveURL(/\/vue\/guide\/$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Vue guide' })).toBeVisible()
+
+    await picker.selectOption('svelte')
+    await expect(page).toHaveURL(/\/svelte\/guide\/$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Svelte guide' })).toBeVisible()
   })
 
   test('remembers the framework on shared pages and keeps it in sync with the framework tabs', async ({
@@ -246,6 +250,13 @@ test.describe('the framework picker', () => {
     await expect(page.getByRole('tab', { name: 'Web Component' }).first()).toHaveAttribute(
       'aria-selected',
       'true',
+    )
+
+    await page.getByRole('tab', { name: 'Svelte' }).first().click()
+    await expect(picker).toHaveValue('svelte')
+    await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
+      'href',
+      /\/svelte\/$/,
     )
 
     await page.getByRole('tab', { name: 'React' }).first().click()

@@ -1,0 +1,54 @@
+{
+  "name": "@laneflow/svelte",
+  "version": "0.1.0",
+  "description": "Endless, drifting, virtualized lanes for storefronts and screens, as a Svelte 5 component.",
+  "keywords": [
+    "svelte",
+    "masonry",
+    "grid-lanes",
+    "virtualized",
+    "infinite-scroll"
+  ],
+  "homepage": "https://mimimimichael.github.io/laneflow/",
+  "bugs": "https://github.com/mimimimichael/laneflow/issues",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mimimimichael/laneflow.git",
+    "directory": "packages/svelte"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "svelte": "./dist/src/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "AGENTS.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "svelte-package --input src --output dist && node scripts/size-entry.mjs",
+    "typecheck": "tsc --noEmit",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "dependencies": {
+    "@laneflow/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^4.0.1",
+    "svelte": "^5.64.0"
+  }
+}

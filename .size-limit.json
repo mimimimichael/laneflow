@@ -38,5 +38,12 @@
     "ignore": ["@laneflow/core", "vue"],
     "limit": "3 kB",
     "gzip": true
+  },
+  {
+    "name": "@laneflow/svelte (binding only)",
+    "path": "packages/svelte/.size/index.js",
+    "ignore": ["@laneflow/core", "svelte"],
+    "limit": "3 kB",
+    "gzip": true
   }
 ]
