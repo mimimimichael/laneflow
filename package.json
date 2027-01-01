@@ -20,6 +20,7 @@
     "docs:build": "pnpm --filter docs build",
     "docs:package": "node scripts/package-docs.mjs",
     "readme:hero": "node scripts/readme-hero.ts",
+    "readme:package": "node scripts/package-readme.mjs",
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
     "test:e2e": "playwright test",

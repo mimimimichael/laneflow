@@ -57,6 +57,8 @@ The docs have one track per framework (plain JavaScript, React, Vue, Web Compone
 
 Every build also writes a Markdown version of each page, `llms.txt`, `llms-full.txt` and one bundle per framework (`docs/agents`). `AGENTS.md` here is for agents working on laneflow; each package has its own `AGENTS.md` for agents using it.
 
+Each package's `README.md`, which npm shows as the package page, is generated from the repository README by `pnpm readme:package`; `pnpm test` fails while one differs.
+
 ## Design decisions with OpenSpec
 
 laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). `openspec/specs` describes what laneflow does today; finished changes, with their design decisions, are in `openspec/changes/archive` (the rewrite is `2026-12-13-define-v1-foundation`). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.

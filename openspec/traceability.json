@@ -782,6 +782,13 @@
     ],
     "Pictures in the demos": [
       "e2e/demos.spec.ts :: the pictures come from the docs site, and none is in view twice"
+    ],
+    "Generated package README": [
+      "scripts/package-readme.test.ts :: gives each package its own install command, quick start and links",
+      "e2e/agents.spec.ts :: packed packages contain AGENTS.md and their docs"
+    ],
+    "Repository README changes": [
+      "scripts/package-readme.test.ts :: generates every package README from the repository README"
     ]
   }
 }

@@ -5,7 +5,14 @@ import { expect, it } from 'vitest'
 const root = join(import.meta.dirname, '..')
 
 /** Code blocks marked with `<!-- snippet: path -->` must equal the snippet file, which is type-checked. */
-for (const doc of ['README.md', 'CONTRIBUTING.md']) {
+const docs = [
+  'README.md',
+  'CONTRIBUTING.md',
+  'packages/core/README.md',
+  'packages/react/README.md',
+  'packages/vue/README.md',
+]
+for (const doc of docs) {
   const text = readFileSync(join(root, doc), 'utf8')
   const quotes = [...text.matchAll(/<!-- snippet: (\S+) -->\n```\w*\n([\s\S]*?)```/g)]
   for (const [, path, code] of quotes) {
