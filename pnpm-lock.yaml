@@ -365,7 +365,7 @@ importers:
   packages/react:
     dependencies:
       '@laneflow/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       '@types/react':
@@ -390,7 +390,7 @@ importers:
   packages/vue:
     dependencies:
       '@laneflow/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       vue:
