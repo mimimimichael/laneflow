@@ -1,6 +1,6 @@
 {
   "name": "@laneflow/vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Endless, drifting, virtualized lanes for storefronts and screens, as a Vue component for Vue 3.5 and later.",
   "keywords": [
     "vue",

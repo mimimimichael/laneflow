@@ -1,6 +1,6 @@
 {
   "name": "@laneflow/svelte",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Endless, drifting, virtualized lanes for storefronts and screens, as a Svelte 5 component.",
   "keywords": [
     "svelte",
