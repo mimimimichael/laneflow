@@ -288,6 +288,12 @@ export const driftOptions: Record<keyof DriftOptions, SubOptionDoc> = {
     description:
       'Milliseconds a hover, focus or pressed pointer keeps drift at rest without any activity. `0` turns holds off; `Infinity` holds as long as the hover or focus lasts.',
   },
+  ignoreInput: {
+    type: 'boolean',
+    default: 'false',
+    description:
+      '`true` makes drift ignore user input: hovering, focusing, pressing, touching, wheeling, key presses and scrolling neither pause nor hold it. Items stay clickable, scrolling works, and `pause()` / `resume()` still apply.',
+  },
   easing: {
     type: 'number',
     default: '1200',

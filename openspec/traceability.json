@@ -143,6 +143,9 @@
       "packages/core/src/drift/drift.test.ts :: stays paused by the host past the idle delay until resumed",
       "packages/core/src/runtime/drift.browser.test.ts :: stays paused by the app past the idle delay until resumed"
     ],
+    "Paused by the host app with input ignored": [
+      "packages/core/src/runtime/drift.browser.test.ts :: still pauses and resumes from the app when input is ignored"
+    ],
     "Reduced motion preference": [
       "packages/core/src/drift/drift.test.ts :: is off under reduced motion unless the app opts in",
       "packages/core/src/runtime/drift.browser.test.ts :: stays off under reduced motion unless the app opts in"
@@ -165,6 +168,13 @@
     "Interaction elsewhere on the page": [
       "packages/core/src/drift/drift.test.ts :: ignores the end of a hold that was never active",
       "packages/core/src/runtime/drift.browser.test.ts :: keeps drifting when the page is clicked outside the flow"
+    ],
+    "Input ignored": [
+      "packages/core/src/runtime/drift.browser.test.ts :: keeps drifting on input when ignoreInput is set"
+    ],
+    "Ignoring input turned on during a hold": [
+      "packages/core/src/drift/drift.test.ts :: resumes at once when ignoreInput is turned on during a hold",
+      "packages/core/src/runtime/drift.browser.test.ts :: starts moving at once when ignoreInput is turned on during a hold"
     ],
     "Default engine": [
       "packages/core/src/runtime/drift.browser.test.ts :: drives cells with Web Animations by default"

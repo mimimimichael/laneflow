@@ -95,9 +95,9 @@ With `loop`, the items repeat seamlessly in both directions once `exhausted` is 
 
 <Code code={drift} lang="vue" title="Screen.vue" />
 
-`drift` lets lanes move on their own. `drift` alone (`true`) uses the defaults (30 px/s, all lanes forward, 5 seconds idle delay); an object sets `speed`, per-lane factors in `lanes`, `idle`, `maxHold`, `easing`, `pauseControl`, `engine` and `reducedMotion`, all listed in the [API reference](../api/#drift-options).
+`drift` lets lanes move on their own. `drift` alone (`true`) uses the defaults (30 px/s, all lanes forward, 5 seconds idle delay); an object sets `speed`, per-lane factors in `lanes`, `idle`, `maxHold`, `ignoreInput`, `easing`, `pauseControl`, `engine` and `reducedMotion`, all listed in the [API reference](../api/#drift-options).
 
-- **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
+- **Input wins.** Touch, click, wheel, keys, hover, focus and scrolling stop drift at once, where the content is, unless `ignoreInput` is `true`: then user input leaves drift running. After `idle` milliseconds without input it eases back in. A mouse parked over the screen or focus left inside ends its hold after `maxHold` (30 seconds by default), so an unattended screen never freezes.
 - **Pause control.** Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2). Call `pause()` and `resume()` through a template ref from a button before the flow, as above, and set `pauseControl: 'custom'`; on a screen nobody touches, set `'none'`. Without either, laneflow warns in development.
 - **Reduced motion.** When the system asks for reduced motion, drift stays off, unless you set `reducedMotion: 'ignore'` for an installation where motion is essential.
 - **Following music.** `speed: bpmToSpeed(bpm, pixelsPerBeat)` from `@laneflow/core` sets the speed from a tempo, for example in a `computed`. When the tempo changes, the lanes keep their place and move on at the new speed. See [Following music](../../drift/#following-music).

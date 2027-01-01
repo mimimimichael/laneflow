@@ -108,6 +108,12 @@ drift: {
 }
 ```
 
+For decorative motion that user input should not stop, `ignoreInput: true` makes drift ignore it altogether: hovering, focusing, pressing, touching, wheeling, key presses and scrolling leave it running. Items stay clickable and scrolling still works. Programmatic `pause()` and `resume()` still apply, and `pauseControl` is unaffected, so a pause button keeps working.
+
+```js
+drift: { ignoreInput: true } // decorative motion: user input never pauses it
+```
+
 ## Pausing from the app
 
 <Tabs syncKey="framework">

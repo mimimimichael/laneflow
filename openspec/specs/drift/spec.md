@@ -27,7 +27,7 @@ When lanes drift at different speeds, unless the application chooses a placement
 - **THEN** items are placed into the lane that ends first
 
 ### Requirement: User input pauses drift
-Any user interaction with the layout (pointer down, touch, wheel, keyboard scrolling, hover where hover exists, focus inside the layout) SHALL pause drift immediately. Lasting interactions (hover, focus, a pressed pointer) SHALL hold drift only while they show activity: a hold without activity for a configurable maximum time SHALL end, and the idle delay then applies as usual.
+Any user interaction with the layout (pointer down, touch, wheel, keyboard scrolling, hover where hover exists, focus inside the layout) SHALL pause drift immediately, unless `drift.ignoreInput` is true, in which case user input SHALL neither pause nor hold drift while items and scrolling stay usable. Lasting interactions (hover, focus, a pressed pointer) SHALL hold drift only while they show activity: a hold without activity for a configurable maximum time SHALL end, and the idle delay then applies as usual. Turning `ignoreInput` on while a hold or idle delay is active SHALL resume drift at once, easing in from where the lanes are.
 
 #### Scenario: Touch during drift
 - **WHEN** the user touches a drifting lane
@@ -56,6 +56,16 @@ Any user interaction with the layout (pointer down, touch, wheel, keyboard scrol
 - **WHEN** the user clicks or releases a pointer outside the flow, or a hold ends that was never active
 - **THEN** drift keeps moving without pausing or restarting its idle delay
 
+#### Scenario: Input ignored
+- **GIVEN** drift with `ignoreInput: true`
+- **WHEN** the user touches, clicks, hovers, focuses, wheels or presses keys inside the flow
+- **THEN** lanes keep drifting without pausing or holding
+
+#### Scenario: Ignoring input turned on during a hold
+- **GIVEN** drift held by a hover or focus with `ignoreInput: false`
+- **WHEN** `ignoreInput` becomes true
+- **THEN** drift eases back in at once from where the lanes are
+
 ### Requirement: Drift resumes after idle
 After user interaction ends, drift SHALL resume once a configurable idle delay has passed, easing from rest to its speed instead of jumping.
 
@@ -65,11 +75,16 @@ After user interaction ends, drift SHALL resume once a configurable idle delay h
 - **THEN** drift accelerates smoothly back to its configured speeds
 
 ### Requirement: Programmatic pause
-Drift SHALL be pausable and resumable through the public API, independently of user interaction.
+Drift SHALL be pausable and resumable through the public API, independently of user interaction, also when `ignoreInput` is true.
 
 #### Scenario: Paused by the host app
 - **WHEN** the host application pauses drift
 - **THEN** drift stays paused even after the idle delay passes, until the application resumes it
+
+#### Scenario: Paused by the host app with input ignored
+- **GIVEN** drift with `ignoreInput: true`
+- **WHEN** the host application pauses drift and later resumes it
+- **THEN** drift stops while paused and eases back in on resume
 
 ### Requirement: Reduced motion
 When the user's system requests reduced motion, drift SHALL be off by default; the host application MAY opt back in explicitly.
