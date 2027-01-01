@@ -792,11 +792,18 @@
     ]
   },
   "packaging": {
-    "Packed manifest": ["ci:check:packages"],
-    "Export targets": ["ci:check:packages"],
-    "Tarball contents": ["ci:check:packages"],
-    "Binding dependency range": ["ci:check:packages"],
+    "Packed manifest": ["scripts/package-shape.test.ts :: packs an ESM-only manifest"],
+    "Export targets": [
+      "scripts/package-shape.test.ts :: exports only targets that exist in the tarball"
+    ],
+    "Tarball contents": [
+      "scripts/package-shape.test.ts :: packs only the intended files",
+      "e2e/agents.spec.ts :: packed packages contain AGENTS.md and their docs"
+    ],
+    "Binding dependency range": [
+      "scripts/package-shape.test.ts :: declares a caret range on @laneflow/core in the bindings"
+    ],
     "Lint and types of the packed package": ["ci:check:packages"],
-    "Clean consumer": ["ci:check:packages"]
+    "Clean consumer": ["ci:test:packages"]
   }
 }

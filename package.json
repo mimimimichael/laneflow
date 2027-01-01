@@ -24,7 +24,8 @@
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
     "test:e2e": "playwright test",
-    "test:perf": "vite build -c perf/vite.config.ts && playwright test -c playwright.perf.config.ts"
+    "test:perf": "vite build -c perf/vite.config.ts && playwright test -c playwright.perf.config.ts",
+    "test:packages": "node scripts/package-smoke.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

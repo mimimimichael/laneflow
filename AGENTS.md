@@ -26,7 +26,7 @@ pnpm test                      # unit tests in Node, incl. traceability and snip
 pnpm test:browser              # runtime and binding tests in real browsers
 pnpm docs:build && pnpm test:e2e
 pnpm docs:package              # Markdown docs into packages/*/docs
-pnpm check:packages && pnpm size
+pnpm check:packages && pnpm test:packages && pnpm size
 ```
 
 Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `pnpm build` again after changing `packages/core`: the bindings resolve `@laneflow/core` from its `dist`.
