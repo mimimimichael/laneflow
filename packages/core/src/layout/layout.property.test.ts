@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { resolveLaneRange } from './lanes.ts'
 import { computeLayout, createLayout } from './layout.ts'
@@ -68,8 +68,8 @@ const overlaps = (a: ItemRect, b: ItemRect) =>
 
 // Hundreds of generated layouts per test take seconds, more on a busy machine.
 describe('layout invariants (property-based)', { timeout: 30_000 }, () => {
-  it('never overlaps items, keeps exact gaps and stays inside the content', () => {
-    fc.assert(
+  it('never overlaps items, keeps exact gaps and stays inside the content', async () => {
+    await fc.assert(
       fc.property(scenario, (s) => {
         const vertical = s.direction === 'vertical'
         const result = computeLayout(s.items, optionsFor(s), s.crossSize)
@@ -118,8 +118,8 @@ describe('layout invariants (property-based)', { timeout: 30_000 }, () => {
     )
   })
 
-  it('is deterministic and keeps lanes for any size within the same lane range', () => {
-    fc.assert(
+  it('is deterministic and keeps lanes for any size within the same lane range', async () => {
+    await fc.assert(
       fc.property(scenario, fc.double({ min: 0, max: 1, noNaN: true }), (s, t) => {
         const range = resolveLaneRange(s.lanes, s.crossSize)
         const max = Number.isFinite(range.max) ? range.max - 1e-6 : range.min + 5000
@@ -135,8 +135,8 @@ describe('layout invariants (property-based)', { timeout: 30_000 }, () => {
     )
   })
 
-  it('appending in any number of steps equals laying out all items at once', () => {
-    fc.assert(
+  it('appending in any number of steps equals laying out all items at once', async () => {
+    await fc.assert(
       fc.property(scenario, fc.array(fc.nat(), { maxLength: 5 }), (s, cuts) => {
         const layout = createLayout(optionsFor(s))
         layout.setCrossSize(s.crossSize)
@@ -153,12 +153,12 @@ describe('layout invariants (property-based)', { timeout: 30_000 }, () => {
     )
   })
 
-  it('produces finite positions for arbitrary, including invalid, input', () => {
+  it('produces finite positions for arbitrary, including invalid, input', async () => {
     const anyNumber = fc.oneof(
       fc.double(),
       fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -0),
     )
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ ratio: anyNumber, extra: anyNumber }), { maxLength: 30 }),
         fc.oneof(anyNumber, fc.dictionary(fc.nat().map(String), anyNumber)),

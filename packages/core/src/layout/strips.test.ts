@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createLayout } from './layout.ts'
 import type { ItemRect, LayoutOptions } from './types.ts'
@@ -64,8 +64,8 @@ describe('round-robin placement', () => {
     expect(after.slice(0, 20)).toEqual(before)
   })
 
-  it('answers lane queries like a brute-force scan, in and out of loops', () => {
-    fc.assert(
+  it('answers lane queries like a brute-force scan, in and out of loops', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 40 }),
         fc.integer({ min: 1, max: 7 }),
@@ -246,8 +246,8 @@ describe('round-robin lazy measuring', () => {
     expect(measured).toBe(before)
   })
 
-  it('places the same as a fresh layout, however items arrive and ranges are queried', () => {
-    fc.assert(
+  it('places the same as a fresh layout, however items arrive and ranges are queried', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 1, max: 60 }), { minLength: 1, maxLength: 6 }),
         fc.array(fc.tuple(fc.integer({ min: 0, max: 30_000 }), fc.integer({ min: 1, max: 4000 })), {

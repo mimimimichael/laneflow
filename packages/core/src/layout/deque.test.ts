@@ -1,9 +1,9 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { NumberDeque } from './deque.ts'
 
 describe('NumberDeque', () => {
-  it('behaves like an array under any sequence of operations', () => {
+  it('behaves like an array under any sequence of operations', async () => {
     const op = fc.oneof(
       fc.record({ kind: fc.constant('pushBack' as const), value: fc.integer() }),
       fc.record({ kind: fc.constant('pushFront' as const), value: fc.integer() }),
@@ -11,7 +11,7 @@ describe('NumberDeque', () => {
       fc.record({ kind: fc.constant('popFront' as const) }),
       fc.record({ kind: fc.constant('clear' as const) }),
     )
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 300 }), (ops) => {
         const deque = new NumberDeque()
         const model: number[] = []
