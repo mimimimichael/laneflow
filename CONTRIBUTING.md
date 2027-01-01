@@ -32,7 +32,8 @@ pnpm test:browser      # runtime and React tests in Chromium, Firefox and WebKit
 pnpm docs:build && pnpm test:e2e   # end-to-end and axe tests against the docs
 pnpm docs:package      # docs as Markdown into packages/*/docs (needs docs:build)
 pnpm test:perf         # performance budgets, Chromium with 4x CPU throttling
-pnpm check:packages    # publint and arethetypeswrong
+pnpm check:packages    # publint --strict and arethetypeswrong on the packed packages
+pnpm test:packages     # installs the packed packages in an empty project and imports and requires them
 pnpm check:changesets  # no major bumps while below 1.0
 pnpm size              # bundle size
 pnpm docs:dev          # docs at http://localhost:4321/laneflow/

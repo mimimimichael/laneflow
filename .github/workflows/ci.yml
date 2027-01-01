@@ -35,6 +35,31 @@ jobs:
         if: always()
         run: pnpm exec size-limit --json | node scripts/size-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
+  package-shape:
+    name: Package shape (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.12.0", "24", "26"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # Building and packing need the repository's Node (>=22.23 for native TypeScript).
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the packages
+        run: node scripts/package-smoke.mjs --pack-only --tarballs "$RUNNER_TEMP/packs"
+      # The smoke test installs and imports the packed packages on each supported Node line.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/package-smoke.mjs --tarballs "$RUNNER_TEMP/packs"
+
   browser:
     name: Browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
