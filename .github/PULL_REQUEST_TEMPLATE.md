@@ -1,3 +1,5 @@
+<!-- Title: Conventional Commits, e.g. feat(core): add a drift speed option. See "Git workflow" in CONTRIBUTING.md. -->
+
 ## What changes
 
 <!-- What changes for users, and why. -->

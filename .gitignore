@@ -1,4 +1,6 @@
 node_modules/
+# Linked git worktrees (pnpm worktree new), see CONTRIBUTING.md
+.worktrees/
 dist/
 .astro/
 docs/dist/
