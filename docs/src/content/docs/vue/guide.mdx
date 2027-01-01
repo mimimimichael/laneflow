@@ -83,6 +83,11 @@ Only items within the viewport plus `overscan` pixels on each side are rendered,
 
 Filters, sorting, edits and deletes are just a new `items` array. An array that starts with the old items appends: the scroll position stays and nothing moves. Any other array replaces the items: the first visible item stays exactly where it is if it is still in the list, otherwise the flow starts at the first item. Assign a new array rather than mutating the old one, so the component sees the change. To start over completely, give the component a new `key`.
 
+```vue
+<LaneFlow v-bind="props" :items="filtered" />
+<LaneFlow :key="category" v-bind="props" :items="filtered" />
+```
+
 ## Looping
 
 ```vue

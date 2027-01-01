@@ -19,11 +19,12 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { packages } from '../docs/sidebar.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const PACKAGES = ['core', 'react', 'vue', 'svelte']
+const PACKAGES = packages
 /** Packages that ship plain JavaScript and can be imported by Node. */
-const IMPORTABLE = ['core', 'react', 'vue']
+const IMPORTABLE = packages.filter((name) => name !== 'svelte')
 
 /** Named exports every public entry point must have. */
 const EXPORTS = {

@@ -39,6 +39,8 @@ export interface OptionDoc {
   description: string
   /** Read only when the flow starts; later changes are ignored. */
   startOnly?: boolean
+  /** Compared by value, so setting an equal object causes no update. */
+  value?: true
   /** Attribute of the custom element, for options that are strings, numbers or booleans. */
   attribute?: string
   /** Frameworks that replace the option with their own mechanism. */
@@ -118,6 +120,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     type: 'number | Record<number, number>',
     default: '1',
     group: 'Layout',
+    value: true,
     attribute: 'lanes',
     description:
       'A lane count, or breakpoints from a minimum container size in pixels to a lane count, such as `{ 0: 2, 640: 3, 960: 4 }`. The container size is its width for vertical lanes and its height for horizontal lanes.',
@@ -212,6 +215,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     type: 'boolean | DriftOptions',
     default: 'false',
     group: 'Motion',
+    value: true,
     attribute: 'drift',
     description:
       'Lets lanes move on their own. `true` uses the defaults; see the drift options below.',
@@ -226,6 +230,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     type: 'boolean | Announcements',
     default: 'false',
     group: 'Accessibility',
+    value: true,
     attribute: 'announce',
     description:
       'Announces loading, loaded items, the end of the list and failed requests in a polite live region. `true` uses English texts; an object replaces them.',
@@ -240,11 +245,13 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     type: '{ minTime?: number; minShare?: number }',
     default: '{ minTime: 1000, minShare: 0.5 }',
     group: 'Tracking',
+    value: true,
     description: 'When an item counts as seen; see the impression options below.',
   },
   initialAnchor: {
     type: '{ key: string | number; offset: number }',
     group: 'Position',
+    value: true,
     startOnly: true,
     description:
       'Reading position to show when the flow starts, from `getAnchor()`. Ignored if the key is not among the loaded items.',
@@ -262,6 +269,8 @@ export interface SubOptionDoc {
   type: string
   default?: string
   description: string
+  /** Plain JavaScript only: bindings do not expose it. */
+  jsOnly?: true
 }
 
 export const driftOptions: Record<keyof DriftOptions, SubOptionDoc> = {
@@ -420,10 +429,12 @@ export const handle: Record<keyof LaneFlow<unknown>, SubOptionDoc> = {
     type: '(options: Partial<LaneFlowOptions<T>>) => void',
     description:
       'Changes some options; the rest keep their values. Only in plain JavaScript: bindings pass changed props or properties for you.',
+    jsOnly: true,
   },
   layout: {
     type: 'Layout<T>',
     description: 'The layout engine, for reading positions. Only in plain JavaScript.',
+    jsOnly: true,
   },
   pause: {
     type: '() => void',
@@ -449,11 +460,17 @@ export const handle: Record<keyof LaneFlow<unknown>, SubOptionDoc> = {
     type: '() => void',
     description:
       'Removes all cells and listeners and restores the element’s style. Only in plain JavaScript: bindings do it when they unmount.',
+    jsOnly: true,
   },
 }
 
 /** Members of `<lane-flow>` beyond its option properties, taken from the handle where they match. */
-export const elementMembers: Record<string, SubOptionDoc> = {
+type ElementMember =
+  | Exclude<keyof LaneFlow<unknown>, 'update' | 'layout' | 'destroy' | 'scrollTo'>
+  | 'scrollToItem'
+  | 'running'
+
+export const elementMembers: Record<ElementMember, SubOptionDoc> = {
   pause: {
     ...handle.pause,
     description: `${handle.pause.description} Also works before the flow starts.`,

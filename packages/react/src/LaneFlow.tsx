@@ -4,11 +4,8 @@ import {
   type EndReachedContext,
   type ExtraContext,
   type LaneFlow as Flow,
-  type FlowAnchor,
-  type FlowSnapshot,
   type Key,
   type LaneFlowOptions,
-  type ScrollToItemOptions,
 } from '@laneflow/core'
 import { renderServerLayout } from '@laneflow/core/server'
 import {
@@ -43,15 +40,7 @@ export interface LaneFlowProps<T>
 }
 
 /** Imperative handle of `LaneFlow`, through `ref`. */
-export interface LaneFlowHandle {
-  pause(): void
-  resume(): void
-  readonly paused: boolean
-  scrollTo(target: { key: Key } | { index: number }, options?: ScrollToItemOptions): boolean
-  /** The reading position, for the `initialAnchor` prop of a later mount. */
-  getAnchor(): FlowAnchor | undefined
-  inspect(): FlowSnapshot
-}
+export type LaneFlowHandle = Omit<Flow<unknown>, 'update' | 'layout' | 'destroy'>
 
 interface Entry<T> {
   el: HTMLElement

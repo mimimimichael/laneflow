@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { packages } from '../docs/sidebar.mjs'
 
 const root = join(import.meta.dirname, '..')
 
@@ -8,10 +9,7 @@ const root = join(import.meta.dirname, '..')
 const docs = [
   'README.md',
   'CONTRIBUTING.md',
-  'packages/core/README.md',
-  'packages/react/README.md',
-  'packages/vue/README.md',
-  'packages/svelte/README.md',
+  ...packages.map((name) => `packages/${name}/README.md`),
 ]
 for (const doc of docs) {
   const text = readFileSync(join(root, doc), 'utf8')

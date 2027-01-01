@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { frameworkPages, pagesOf } from '../docs/agents/integration.mjs'
 import { mirrorLink, pageToMarkdown } from '../docs/agents/markdown.mjs'
-import { sidebar } from '../docs/sidebar.mjs'
+import { frameworks, packages, sidebar } from '../docs/sidebar.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const ORIGIN = 'https://mimimimichael.github.io/laneflow/'
@@ -25,32 +25,24 @@ export function targets() {
   )
   const track = (/** @type {string} */ base) =>
     all.filter((page) => page.slug === base || page.slug.startsWith(`${base}/`))
-  return [
-    {
-      dir: 'packages/core',
-      name: '@laneflow/core',
-      // The core package serves plain JavaScript and the custom element, so it keeps every tab.
-      pages: [shared[0], ...track('js'), ...track('web-component'), ...shared.slice(1)],
-    },
-    {
-      dir: 'packages/react',
-      name: '@laneflow/react',
-      framework: 'react',
-      pages: frameworkPages(all, 'react'),
-    },
-    {
-      dir: 'packages/vue',
-      name: '@laneflow/vue',
-      framework: 'vue',
-      pages: frameworkPages(all, 'vue'),
-    },
-    {
-      dir: 'packages/svelte',
-      name: '@laneflow/svelte',
-      framework: 'svelte',
-      pages: frameworkPages(all, 'svelte'),
-    },
-  ]
+  return packages.map((pkg) => {
+    const own = frameworks.filter((framework) => framework.pkg === pkg)
+    // The core package serves plain JavaScript and the custom element, so it keeps every tab.
+    if (pkg === 'core') {
+      return {
+        dir: `packages/${pkg}`,
+        name: `@laneflow/${pkg}`,
+        pages: [shared[0], ...own.flatMap((framework) => track(framework.id)), ...shared.slice(1)],
+      }
+    }
+    const framework = /** @type {'react' | 'vue' | 'svelte'} */ (own[0]?.id)
+    return {
+      dir: `packages/${pkg}`,
+      name: `@laneflow/${pkg}`,
+      framework,
+      pages: frameworkPages(all, framework),
+    }
+  })
 }
 
 /** File name of a page inside a package's docs folder. @param {string} slug */
