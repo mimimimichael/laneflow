@@ -790,5 +790,13 @@
     "Repository README changes": [
       "scripts/package-readme.test.ts :: generates every package README from the repository README"
     ]
+  },
+  "packaging": {
+    "Packed manifest": ["ci:check:packages"],
+    "Export targets": ["ci:check:packages"],
+    "Tarball contents": ["ci:check:packages"],
+    "Binding dependency range": ["ci:check:packages"],
+    "Lint and types of the packed package": ["ci:check:packages"],
+    "Clean consumer": ["ci:check:packages"]
   }
 }
