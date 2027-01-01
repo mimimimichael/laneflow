@@ -9,19 +9,16 @@ import rehypeRemark from 'rehype-remark'
 import remarkGfm from 'remark-gfm'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
+import { frameworks as tracks } from '../sidebar.mjs'
 
 /** @typedef {import('hast').Root} Root */
 /** @typedef {import('hast').Element} Element */
 /** @typedef {import('hast').ElementContent} ElementContent */
 
 /** Frameworks with their own track, and the tab label each uses on shared pages. */
-export const frameworks = {
-  js: { label: 'JavaScript', title: 'Plain JavaScript' },
-  react: { label: 'React', title: 'React' },
-  vue: { label: 'Vue', title: 'Vue' },
-  svelte: { label: 'Svelte', title: 'Svelte' },
-  'web-component': { label: 'Web Component', title: 'Web Component' },
-}
+export const frameworks = Object.fromEntries(
+  tracks.map(({ id, tab, label }) => [id, { label: tab, title: label }]),
+)
 
 /**
  * @typedef {object} ConvertOptions

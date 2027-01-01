@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { compile } from 'svelte/compiler'
 import { describe, expect, it } from 'vitest'
+import { packages } from '../docs/sidebar.mjs'
 
 const root = join(import.meta.dirname, '..')
 
@@ -42,7 +43,7 @@ function pnpm(args: string[], cwd: string): string {
 /** Packs each package the way it is published, so workspace ranges are rewritten. */
 function packAll(): Packed[] {
   const out = mkdtempSync(join(tmpdir(), 'laneflow-shape-'))
-  return ['core', 'react', 'vue', 'svelte'].map((name) => {
+  return packages.map((name) => {
     const dir = `packages/${name}`
     pnpm(['pack', '--pack-destination', out], join(root, dir))
     const tarball = readdirSync(out).find(

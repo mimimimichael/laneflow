@@ -5,7 +5,6 @@ import {
   type ExtraContext,
   type LaneFlow as Flow,
   type FlowAnchor,
-  type FlowSnapshot,
   type Impression,
   type Key,
   type LaneFlowOptions,
@@ -50,15 +49,7 @@ export interface LaneFlowSlotProps<T> {
 }
 
 /** Methods exposed through a template ref. */
-export interface LaneFlowExposed {
-  pause(): void
-  resume(): void
-  readonly paused: boolean
-  scrollTo(target: { key: Key } | { index: number }, options?: ScrollToItemOptions): boolean
-  /** The reading position, for the `initialAnchor` prop of a later mount. */
-  getAnchor(): FlowAnchor | undefined
-  inspect(): FlowSnapshot
-}
+export type LaneFlowExposed = Omit<Flow<unknown>, 'update' | 'layout' | 'destroy'>
 
 interface Entry<T> {
   el: HTMLElement

@@ -10,10 +10,10 @@ import {
   type Key,
   type LaneFlow,
   type LaneFlowOptions,
-  type Lanes,
   type LayoutWarning,
   type ScrollToItemOptions,
 } from '../index.ts'
+import { ATTRIBUTES, OPTION_KEYS, type OptionKey, START_KEYS, VALUE_KEYS } from './options.ts'
 
 declare const process: { env: { NODE_ENV?: string } } | undefined
 /** True unless a bundler replaced `process.env.NODE_ENV` with `'production'`. */
@@ -37,84 +37,6 @@ export interface LaneFlowElementEventMap<T = unknown> extends HTMLElementEventMa
 }
 
 type Options<T> = LaneFlowOptions<T>
-type OptionKey = keyof Options<unknown>
-
-const OPTION_KEYS: readonly OptionKey[] = [
-  'items',
-  'render',
-  'release',
-  'getKey',
-  'getAspectRatio',
-  'getExtra',
-  'getLabel',
-  'rem',
-  'lanes',
-  'gap',
-  'padding',
-  'direction',
-  'loop',
-  'placement',
-  'overscan',
-  'scroller',
-  'wheel',
-  'exhausted',
-  'endThreshold',
-  'onEndReached',
-  'drift',
-  'label',
-  'announce',
-  'onImpression',
-  'impressions',
-  'initialAnchor',
-  'hydrate',
-  'onWarning',
-]
-
-/** Options compared by value, so equal objects written inline cause no update. */
-const VALUE_KEYS = new Set<OptionKey>([
-  'lanes',
-  'drift',
-  'impressions',
-  'announce',
-  'initialAnchor',
-])
-
-/** Options read only when the flow starts. */
-const START_KEYS = new Set<OptionKey>(['initialAnchor', 'hydrate'])
-
-type Parse = (value: string | null) => unknown
-const text: Parse = (value) => value ?? undefined
-const number: Parse = (value) => (value === null ? undefined : Number(value))
-const flag: Parse = (value) => (value === null ? undefined : true)
-/** `"3"`, or breakpoints as `min:count` pairs: `"0:1 600:2 900:3"`. */
-const lanes: Parse = (value) => {
-  if (value === null) return undefined
-  if (!value.includes(':')) return Number(value)
-  const out: Record<number, number> = {}
-  for (const pair of value.trim().split(/[\s,]+/)) {
-    const [min, count] = pair.split(':')
-    out[Number(min)] = Number(count)
-  }
-  return out as Lanes
-}
-
-/** Attributes for options that are strings, numbers or booleans. */
-const ATTRIBUTES: Record<string, [OptionKey, Parse]> = {
-  direction: ['direction', text],
-  placement: ['placement', text],
-  lanes: ['lanes', lanes],
-  gap: ['gap', number],
-  padding: ['padding', number],
-  loop: ['loop', flag],
-  exhausted: ['exhausted', flag],
-  drift: ['drift', flag],
-  label: ['label', text],
-  overscan: ['overscan', number],
-  scroller: ['scroller', text],
-  wheel: ['wheel', text],
-  'end-threshold': ['endThreshold', number],
-  announce: ['announce', flag],
-}
 
 const same = (a: unknown, b: unknown): boolean =>
   a === b ||
@@ -132,7 +54,10 @@ const Base: typeof HTMLElement =
  * `defineLaneFlow`.
  */
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: the merged interface types accessors defined in the static block
-export class LaneFlowElement<T = unknown> extends Base {
+export class LaneFlowElement<T = unknown>
+  extends Base
+  implements Omit<LaneFlow<unknown>, 'update' | 'layout' | 'destroy' | 'scrollTo'>
+{
   static readonly observedAttributes: string[] = Object.keys(ATTRIBUTES)
 
   // Options as properties on the prototype, so they work like any element property.

@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { frameworks, packages } from '../docs/sidebar.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const REPO = 'https://github.com/mimimimichael/laneflow'
@@ -24,14 +25,11 @@ const SITE = 'https://mimimimichael.github.io/laneflow/'
  * }} Target
  */
 
-/** @returns {Target[]} */
-export const targets = () => [
-  {
-    dir: 'packages/core',
-    name: '@laneflow/core',
+/** The copy of each package README; the package and track names come from the registry. */
+const copies = {
+  core: {
     subtitle:
       'Plain JavaScript, the `<lane-flow>` custom element, server rendering and a debug overlay.',
-    track: 'js',
     size: '15 kB',
     quickStarts: [
       { title: 'Plain JavaScript', snippet: 'docs/src/snippets/js/quick-start.ts', language: 'ts' },
@@ -44,34 +42,39 @@ export const targets = () => [
     drift:
       '`loop: true` and `drift: { speed: 40, lanes: [1, -1] }`, or the same element properties',
   },
-  {
-    dir: 'packages/react',
-    name: '@laneflow/react',
+  react: {
     subtitle: 'The React component, for React 18 and 19.',
-    track: 'react',
     size: '3 kB',
     quickStarts: [{ snippet: 'docs/src/snippets/react/quick-start.tsx', language: 'tsx' }],
     drift: '`loop` and `drift={{ speed: 40, lanes: [1, -1] }}`',
   },
-  {
-    dir: 'packages/vue',
-    name: '@laneflow/vue',
+  vue: {
     subtitle: 'The Vue component, for Vue 3.5 and later.',
-    track: 'vue',
     size: '3 kB',
     quickStarts: [{ snippet: 'docs/src/snippets/vue/QuickStart.vue', language: 'vue' }],
     drift: '`loop` and `:drift="{ speed: 40, lanes: [1, -1] }"`',
   },
-  {
-    dir: 'packages/svelte',
-    name: '@laneflow/svelte',
+  svelte: {
     subtitle: 'The Svelte component, for Svelte 5.',
-    track: 'svelte',
     size: '3 kB',
     quickStarts: [{ snippet: 'docs/src/snippets/svelte/QuickStart.svelte', language: 'svelte' }],
     drift: '`loop` and `drift={{ speed: 40, lanes: [1, -1] }}`',
   },
-]
+}
+
+/** @returns {Target[]} */
+export const targets = () =>
+  packages.map((pkg) => {
+    const track = frameworks.find((framework) => framework.pkg === pkg)?.id
+    const copy = copies[/** @type {keyof typeof copies} */ (pkg)]
+    if (!track || !copy) throw new Error(`no README copy or track for packages/${pkg}`)
+    return {
+      dir: `packages/${pkg}`,
+      name: `@laneflow/${pkg}`,
+      track,
+      ...copy,
+    }
+  })
 
 /** Repository links that npm cannot resolve from a package README. */
 const absolute = (/** @type {string} */ markdown) =>

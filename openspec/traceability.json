@@ -310,6 +310,19 @@
     "New runtime option": [
       "scripts/bindings.test.ts :: bindings pass every runtime option on"
     ],
+    "Every option is a property": [
+      "scripts/bindings.test.ts :: supports every option as a property"
+    ],
+    "Attributes match the catalog": [
+      "scripts/bindings.test.ts :: accepts exactly the attributes of the catalog"
+    ],
+    "Value and start-only options": [
+      "scripts/bindings.test.ts :: compares by value and starts with the same options"
+    ],
+    "New handle member": [
+      "scripts/bindings.test.ts :: bindings expose every handle member",
+      "ci:typecheck"
+    ],
     "Two flows on one page": [
       "packages/react/src/LaneFlow.browser.test.tsx :: gives each flow its own server CSS without an id",
       "packages/vue/src/LaneFlow.browser.test.ts :: gives each flow its own server CSS without an id",
@@ -766,6 +779,12 @@
   "documentation": {
     "Same guide outline in every track": [
       "scripts/docs.test.ts :: give every guide the same sections in the same order"
+    ],
+    "Framework registry is complete": [
+      "scripts/docs.test.ts :: lists every package and documentation track once"
+    ],
+    "Section without an example": [
+      "scripts/docs.test.ts :: give every shared guide section a code example"
     ],
     "Every option in every reference": [
       "ci:typecheck",

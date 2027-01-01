@@ -37,7 +37,8 @@ Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `p
 - **Spec first.** A change in behavior starts as an OpenSpec change (`openspec new change <name>`, then proposal, design, specs, tasks), validated with `openspec validate <name> --strict`. Archive it when the work is merged.
 - **Every scenario has a test.** `openspec/traceability.json` maps each scenario to test names; `pnpm test` fails on an unmapped scenario or a missing test.
 - **Real browsers only.** Runtime and binding tests never use jsdom. Never skip or loosen a failing test; find the cause.
-- **Docs move with the code.** A new option goes into `docs/src/data/options.ts` (a type check fails otherwise) and into the guide of every framework track (`docs/src/content/docs/{js,react,vue,svelte,web-component}/guide.mdx`), which share one outline. Code examples live in `docs/src/snippets`.
+- **Changes propagate.** A behavior change or fix updates, in the same change, every binding that surfaces it (React, Vue, Svelte and the `<lane-flow>` element in `packages/core/src/element`), the shared section of every framework guide (`docs/src/content/docs/{js,react,vue,svelte,web-component}/guide.mdx`), the snippets and the binding tests. A new option goes into `docs/src/data/options.ts` (a type check fails otherwise). `scripts/bindings.test.ts` and `scripts/docs.test.ts` enforce the mechanical parts: options, attributes, value and start-only flags, handle members, the guide outline and an example in every shared section, and the framework registry in `docs/sidebar.mjs`. Guide prose and binding behavior tests are on you; see "Propagating a change" in `CONTRIBUTING.md`.
+- **Code examples** live in `docs/src/snippets`.
 - **Bindings use public entries only.** `scripts/bindings.test.ts` enforces it.
 - **Changesets.** Every user-facing change has one; stay on `minor`/`patch` while below 1.0.
 - **English** for code, comments, commits, specs and docs.

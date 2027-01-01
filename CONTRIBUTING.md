@@ -61,6 +61,18 @@ Every build also writes a Markdown version of each page, `llms.txt`, `llms-full.
 
 Each package's `README.md`, which npm shows as the package page, is generated from the repository README by `pnpm readme:package`; `pnpm test` fails while one differs.
 
+### Propagating a change
+
+A change in behavior or a fix touches more than the runtime. Check, in the same change:
+
+- every binding that surfaces it: `packages/react`, `packages/vue`, `packages/svelte` and the `<lane-flow>` element in `packages/core/src/element`;
+- the shared section of every guide (`docs/src/content/docs/{js,react,vue,svelte,web-component}/guide.mdx`); behavior prose is not checked automatically;
+- the snippets under `docs/src/snippets`, which are type-checked or compiled;
+- the behavior tests of each binding and the scenarios in `openspec/specs/framework-bindings/spec.md`;
+- a changeset.
+
+`pnpm test` fails on the mechanical parts: a new option or handle member missing from a binding or the element, an attribute, value or start-only flag that differs from the catalog, a guide section without a code example, or a package or documentation track missing from the framework registry in `docs/sidebar.mjs`. The guides' prose and the binding behavior tests are checked in review, not by a test.
+
 ## Design decisions with OpenSpec
 
 laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). `openspec/specs` describes what laneflow does today; finished changes, with their design decisions, are in `openspec/changes/archive` (the rewrite is `2026-12-13-define-v1-foundation`). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.
