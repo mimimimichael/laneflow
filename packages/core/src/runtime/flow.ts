@@ -814,9 +814,9 @@ export function createLaneFlow<T>(root: HTMLElement, initial: LaneFlowOptions<T>
       holdPointer(event)
     }
     const release = (event: Event): void => {
-      releasePointer(event)
       if (!pressed) return
       pressed = false
+      releasePointer(event)
       // A rebase skipped during a scrollbar drag happens now.
       rebase()
     }

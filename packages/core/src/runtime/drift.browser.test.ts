@@ -161,6 +161,22 @@ for (const which of ['compositor', 'frame'] as const)
       expect(movement(before, tops(root))[0]).toBeLessThan(-20)
     })
 
+    it('keeps drifting when the page is clicked outside the flow', async () => {
+      const { root } = mount({ drift: { speed: 300, idle: 5000, easing: 1 } })
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      cleanups.push(() => outside.remove())
+      await wait(200)
+      const before = tops(root)
+      outside.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+      )
+      dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }))
+      await frames(1)
+      await wait(300)
+      expect(movement(before, tops(root))[0]).toBeLessThan(-30)
+    })
+
     it('pauses while a mouse hovers and while focus is inside', async () => {
       const { root } = mount({
         drift: { speed: 300, idle: 100, easing: 1 },
