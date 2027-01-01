@@ -77,14 +77,9 @@ Keep a pull request to one topic. Describe what changes for users and how you te
 
 What is still open before a release. Tick an item in the pull request that completes it.
 
-### 0.1, the first version on npm
+### Before the next version on npm
 
-- [x] Decide the npm names: `@laneflow/core`, `@laneflow/react` and `@laneflow/vue`, in the npm organization `laneflow`.
-- [x] Remove `private: true` from the three packages.
-- [x] Remove the note about placeholder names and the missing npm release from the README.
-- [ ] Create a granular npm access token with read and write access to the scope `@laneflow`, "Bypass 2FA" and a short expiry, and save it as the repository secret `NPM_TOKEN`. Only the first version needs it: npm accepts trusted publishers only for packages that already exist.
-- [ ] Merge the "Version packages" pull request. `.github/workflows/release.yml` then publishes 0.1.0.
-- [ ] Set up a trusted publisher for each of the three packages on npm (GitHub Actions, repository `mimimimichael/laneflow`, workflow `release.yml`, `npm publish` allowed), then delete the token and the secret. Do this right before merging the next "Version packages" pull request: npm drops a trusted publisher that has not published within 2 days of its creation.
+- [ ] Set up a trusted publisher for each of the three packages on npm (GitHub Actions, repository `mimimimichael/laneflow`, workflow `release.yml`, `npm publish` allowed), then delete the `NPM_TOKEN` token and the repository secret. Do this right before merging the next "Version packages" pull request: npm drops a trusted publisher that has not published within 2 days of its creation. 0.1.0 was published with the token, because npm accepts trusted publishers only for packages that already exist.
 
 ### 1.0
 
