@@ -23,6 +23,32 @@ pnpm build
 | `perf` | Performance suite |
 | `openspec` | Specs, design decisions and tasks |
 
+## Git workflow
+
+`main` is protected: changes land through a pull request that passes CI. Keep the main checkout on `main` and work on a branch in a worktree inside the repository, under `.worktrees/` (gitignored).
+
+### Branches
+
+One topic per branch. Names use a type prefix and a lowercase slug: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, `perf/`, `chore/`, `ci/`, and `proposal/` for an OpenSpec proposal that does not carry its implementation. If a proposal branch will also carry the implementation, use the type of the implementation from the start (for example `feat/`), or rename the branch when the implementation starts.
+
+### Worktrees
+
+```sh
+pnpm worktree new feat/drift-speed   # branch from origin/main in .worktrees/feat/drift-speed
+pnpm worktree remove feat/drift-speed
+pnpm worktree clean                  # removes worktrees whose branch is merged and clean
+```
+
+`pnpm worktree new` fetches `origin`, branches from `origin/main`, copies ignored `.env` files from the main checkout and runs `pnpm install` (`--no-install` skips the install, `--base <ref>` changes the starting point). Run `pnpm build` in the new worktree before the checks that import the built core.
+
+`.worktrees/` is ignored by git and by Biome, and VS Code excludes it from search and file watching (`.vscode/settings.json`). Do not run `git clean -x` in the main checkout: it deletes ignored files, and with them every linked worktree and any uncommitted work in it. Remove worktrees with `pnpm worktree remove` or `pnpm worktree clean`.
+
+### Commits
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `fix(core): keep drift moving when the page is clicked outside the flow`. Use the types above except `proposal/` (a branch prefix, not a commit type), an imperative summary, and a body for the why. Merge commits are exempt. CI checks the pull request title and every non-merge commit of the pull request with commitlint (`commitlint.config.js`).
+
+Commit messages, pull request titles and descriptions, and other repository output carry no tool attribution: no `Co-Authored-By` trailer for a tool and no generated-by footer. CI rejects attribution in commit messages and pull request descriptions.
+
 ## Checks
 
 ```sh
@@ -87,7 +113,7 @@ Merging the "Version packages" pull request releases: `.github/workflows/release
 
 ## Pull requests
 
-Keep a pull request to one topic. Describe what changes for users and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`.
+Keep a pull request to one topic, with a conventional title (`feat(core): ...`). Fill in the template: what changes for users, the propagation checklist and how you tested it. Performance-sensitive changes should show numbers from `pnpm test:perf`. Link an issue with `Closes #N` when there is one. Pull requests are merged with a merge commit and the branch is deleted on merge.
 
 ## Release todo list
 

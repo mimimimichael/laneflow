@@ -23,6 +23,7 @@
     "readme:package": "node scripts/package-readme.mjs",
     "changeset": "changeset",
     "check:changesets": "node scripts/check-changesets.mjs",
+    "worktree": "node scripts/worktree.mjs",
     "test:e2e": "playwright test",
     "test:perf": "vite build -c perf/vite.config.ts && playwright test -c playwright.perf.config.ts",
     "test:packages": "node scripts/package-smoke.mjs"
@@ -32,6 +33,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.10",
     "@changesets/cli": "^3.2.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@laneflow/react": "workspace:*",
     "@laneflow/svelte": "workspace:*",
     "@playwright/test": "^1.66.0",

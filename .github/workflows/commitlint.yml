@@ -1,0 +1,51 @@
+name: Commit messages
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commitlint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: Conventional commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The "Version packages" pull request is opened by changesets/action.
+      # release.yml gives its title and commit a conventional form, but an
+      # older open one may still carry the old wording.
+      - name: Lint pull request title
+        if: github.head_ref != 'changeset-release/main'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+      - name: Lint commits
+        if: github.head_ref != 'changeset-release/main'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --git-log-args="--no-merges" --verbose
+      # Tool attribution is not allowed in pull request descriptions either.
+      - name: Check pull request description
+        if: github.head_ref != 'changeset-release/main'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n' "$PR_BODY" | grep -Eiq '^[[:space:]]*co-authored-by:.*(claude|anthropic)|generated with \[?claude code\]?|🤖[[:space:]]*generated with'; then
+            echo "::error::Remove tool attribution from the pull request description."
+            exit 1
+          fi

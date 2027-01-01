@@ -64,8 +64,8 @@ jobs:
       - uses: changesets/action/version@v2.1.2
         with:
           script: pnpm changeset version
-          pr-title: Version packages
-          commit-message: Version packages
+          pr-title: "chore(release): version packages"
+          commit-message: "chore(release): version packages"
 
   # Builds without any write access, so nothing that runs here can publish.
   pack:
