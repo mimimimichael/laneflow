@@ -8,7 +8,7 @@
 
 <p align="center">
   Endless, drifting, virtualized lanes for storefronts and screens.<br>
-  For React, Vue, plain JavaScript and as a web component.
+  For React, Vue, Svelte, plain JavaScript and as a web component.
 </p>
 
 <p align="center">
@@ -32,6 +32,7 @@ laneflow is a masonry layout that never ends. Items keep their aspect ratio and 
 ```sh
 npm install @laneflow/react   # React 18 and 19
 npm install @laneflow/vue     # Vue 3.5 and later
+npm install @laneflow/svelte  # Svelte 5
 npm install @laneflow/core    # plain JavaScript and the <lane-flow> element
 ```
 
@@ -118,6 +119,50 @@ const emit = defineEmits<{ more: [] }>()
     </LaneFlow>
   </div>
 </template>
+```
+
+</details>
+
+<details>
+<summary><b>Svelte</b></summary>
+
+<!-- snippet: docs/src/snippets/svelte/QuickStart.svelte -->
+```svelte
+<script lang="ts">
+import { LaneFlow } from '@laneflow/svelte'
+
+interface Product {
+  sku: string
+  name: string
+  width: number
+  height: number
+}
+
+let {
+  products,
+  exhausted,
+  loadMore,
+}: { products: Product[]; exhausted: boolean; loadMore: () => Promise<void> } = $props()
+</script>
+
+<!-- The flow fills its nearest positioned parent and scrolls inside it. -->
+<div style="position: relative; height: 600px">
+  <LaneFlow
+    label="Products"
+    items={products}
+    getKey={(product) => product.sku}
+    getAspectRatio={(product) => product.width / product.height}
+    getExtra={() => 56}
+    lanes={{ 0: 2, 640: 3, 960: 4 }}
+    gap={12}
+    {exhausted}
+    onEndReached={loadMore}
+  >
+    {#snippet item(product)}
+      <a href={`/p/${product.sku}`}>{product.name}</a>
+    {/snippet}
+  </LaneFlow>
+</div>
 ```
 
 </details>
@@ -232,6 +277,7 @@ Each demo is live and comes with its complete code.
 | --- | --- | --- | --- |
 | **React** | [Quick start](https://mimimimichael.github.io/laneflow/react/) | [Guide](https://mimimimichael.github.io/laneflow/react/guide/) | [API reference](https://mimimimichael.github.io/laneflow/react/api/) |
 | **Vue** | [Quick start](https://mimimimichael.github.io/laneflow/vue/) | [Guide](https://mimimimichael.github.io/laneflow/vue/guide/) | [API reference](https://mimimimichael.github.io/laneflow/vue/api/) |
+| **Svelte** | [Quick start](https://mimimimichael.github.io/laneflow/svelte/) | [Guide](https://mimimimichael.github.io/laneflow/svelte/guide/) | [API reference](https://mimimimichael.github.io/laneflow/svelte/api/) |
 | **Plain JavaScript** | [Quick start](https://mimimimichael.github.io/laneflow/js/) | [Guide](https://mimimimichael.github.io/laneflow/js/guide/) | [API reference](https://mimimimichael.github.io/laneflow/js/api/) |
 | **Web component** | [Quick start](https://mimimimichael.github.io/laneflow/web-component/) | [Guide](https://mimimimichael.github.io/laneflow/web-component/guide/) | [API reference](https://mimimimichael.github.io/laneflow/web-component/api/) |
 
@@ -243,6 +289,7 @@ Working with a coding agent? Point it to [llms.txt](https://mimimimichael.github
 | --- | --- |
 | [`@laneflow/react`](packages/react) | React component |
 | [`@laneflow/vue`](packages/vue) | Vue component |
+| [`@laneflow/svelte`](packages/svelte) | Svelte component |
 | [`@laneflow/core`](packages/core) | Layout engine and DOM runtime |
 | `@laneflow/core/element` | The `<lane-flow>` custom element |
 | `@laneflow/core/server` | Server rendering |

@@ -1,0 +1,36 @@
+---
+title: Svelte
+description: Quick start for laneflow in Svelte 5 with the LaneFlow component.
+sidebar:
+  label: Quick start
+---
+
+import { Code } from '@astrojs/starlight/components'
+import SvelteStorefront from '../../../components/SvelteStorefront.svelte'
+import quickStart from '../../../snippets/svelte/QuickStart.svelte?raw'
+
+`@laneflow/svelte` wraps laneflow in one component for Svelte 5. You render each item in an `item` snippet; laneflow decides which items exist in the DOM, where they go and when to load more. It renders the first items on the server and hydrates without a mismatch.
+
+<div class="not-content">
+  <SvelteStorefront client:load />
+</div>
+
+This demo was rendered on the server with its first 12 products and taken over in the browser without moving them. Scroll down and more products load until the catalog is exhausted.
+
+## Install
+
+```sh
+npm install @laneflow/svelte
+```
+
+## Your first flow
+
+<Code code={quickStart} lang="svelte" title="Products.svelte" />
+
+The flow fills its **nearest positioned parent** and scrolls inside it, so give that parent a size. Every item needs a stable key, its aspect ratio, and the `item` snippet that renders it. laneflow computes every position from the aspect ratio and the lane size, so it never measures the DOM. `getExtra` adds pixels that do not scale, such as a caption.
+
+## Next steps
+
+- The [guide](guide/) covers every feature in Svelte: loading, looping, drift, server rendering, accessibility, scroll-to, impressions and debugging.
+- The [API reference](api/) lists every prop, the handle and the types.
+- [Concepts](../concepts/) explains the vocabulary in one page.

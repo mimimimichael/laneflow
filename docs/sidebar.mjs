@@ -9,6 +9,7 @@ export const frameworks = [
   { id: 'js', label: 'Plain JavaScript', tab: 'JavaScript' },
   { id: 'react', label: 'React', tab: 'React' },
   { id: 'vue', label: 'Vue', tab: 'Vue' },
+  { id: 'svelte', label: 'Svelte', tab: 'Svelte' },
   { id: 'web-component', label: 'Web Component', tab: 'Web Component' },
 ]
 

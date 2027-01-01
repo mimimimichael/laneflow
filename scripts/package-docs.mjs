@@ -14,7 +14,7 @@ const ORIGIN = 'https://mimimimichael.github.io/laneflow/'
 
 /**
  * @typedef {{ slug: string, section: string }} PageRef
- * @typedef {{ dir: string, name: string, framework?: 'react' | 'vue', pages: PageRef[] }} Target
+ * @typedef {{ dir: string, name: string, framework?: 'react' | 'vue' | 'svelte', pages: PageRef[] }} Target
  */
 
 /** Which pages each package carries. @returns {Target[]} */
@@ -43,6 +43,12 @@ export function targets() {
       name: '@laneflow/vue',
       framework: 'vue',
       pages: frameworkPages(all, 'vue'),
+    },
+    {
+      dir: 'packages/svelte',
+      name: '@laneflow/svelte',
+      framework: 'svelte',
+      pages: frameworkPages(all, 'svelte'),
     },
   ]
 }

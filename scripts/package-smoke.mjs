@@ -1,16 +1,29 @@
-// Packs the three packages and checks them as a consumer would: installs the
-// tarballs into an empty project and imports and requires every public entry
-// point on the current Node. Run `pnpm test:packages`. CI builds and packs on
-// the repository Node, then runs the smoke test on every supported Node line
-// with `--tarballs <dir>`; `--pack-only --tarballs <dir>` only packs.
+// Packs the packages and checks them as a consumer would: installs the tarballs
+// into an empty project and imports and requires every public entry point on the
+// current Node. `@laneflow/svelte` ships Svelte source that only a Svelte
+// compiler can load, so it is checked by its manifest and files instead of
+// being imported. Run `pnpm test:packages`. CI builds and packs on the
+// repository Node, then runs the smoke test on every supported Node line with
+// `--tarballs <dir>`; `--pack-only --tarballs <dir>` only packs.
 
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+const PACKAGES = ['core', 'react', 'vue', 'svelte']
+/** Packages that ship plain JavaScript and can be imported by Node. */
+const IMPORTABLE = ['core', 'react', 'vue']
 
 /** Named exports every public entry point must have. */
 const EXPORTS = {
@@ -48,7 +61,7 @@ function pnpm(cwd, pnpmArgs) {
 
 function pack(dir) {
   mkdirSync(dir, { recursive: true })
-  for (const name of ['core', 'react', 'vue']) {
+  for (const name of PACKAGES) {
     pnpm(join(root, 'packages', name), ['pack', '--pack-destination', dir])
   }
   return dir
@@ -56,7 +69,7 @@ function pack(dir) {
 
 function tarballs(dir) {
   const files = readdirSync(dir).filter((file) => file.endsWith('.tgz'))
-  return ['core', 'react', 'vue'].map((name) => {
+  return PACKAGES.map((name) => {
     const file = files.find((entry) => entry.startsWith(`laneflow-${name}-`))
     if (!file) throw new Error(`no tarball for @laneflow/${name} in ${dir}`)
     return join(dir, file)
@@ -86,11 +99,11 @@ const manifestOf = (name) =>
   JSON.parse(readFileSync(join(project, 'node_modules', '@laneflow', name, 'package.json'), 'utf8'))
 
 const core = manifestOf('core')
-for (const name of ['core', 'react', 'vue']) {
+for (const name of PACKAGES) {
   const manifest = manifestOf(name)
   if (!manifest.engines?.node) throw new Error(`@laneflow/${name} declares no engines.node`)
 }
-for (const name of ['react', 'vue']) {
+for (const name of ['react', 'vue', 'svelte']) {
   const range = manifestOf(name).dependencies?.['@laneflow/core']
   const expected = `^${core.version}`
   if (range !== expected) {
@@ -98,9 +111,26 @@ for (const name of ['react', 'vue']) {
   }
 }
 
+/** The Svelte package ships `.svelte` source, which only a Svelte compiler loads. */
+const svelte = manifestOf('svelte')
+const svelteTarget = svelte.exports?.['.']
+if (!svelteTarget || typeof svelteTarget === 'string') {
+  throw new Error('@laneflow/svelte exports no conditions for "."')
+}
+if (!svelteTarget.types || !svelteTarget.svelte || 'default' in svelteTarget) {
+  throw new Error('@laneflow/svelte must export types and svelte conditions, and no default')
+}
+for (const target of Object.values(svelteTarget)) {
+  const file = join(project, 'node_modules', '@laneflow', 'svelte', target.replace(/^\.\//, ''))
+  if (!existsSync(file)) throw new Error(`@laneflow/svelte exports ${target}, which is missing`)
+}
+if (!svelte.peerDependencies?.svelte?.startsWith('^5')) {
+  throw new Error('@laneflow/svelte must declare a Svelte 5 peer dependency')
+}
+
 /** Public entry points of the installed packages, derived from their exports maps. */
 const entries = {}
-for (const name of ['core', 'react', 'vue']) {
+for (const name of IMPORTABLE) {
   const pkg = `@laneflow/${name}`
   for (const key of Object.keys(manifestOf(name).exports ?? {})) {
     if (key === './package.json') continue

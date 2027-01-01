@@ -14,7 +14,7 @@ import type {
   LayoutWarning,
 } from '@laneflow/core'
 
-export type Framework = 'js' | 'react' | 'vue' | 'element'
+export type Framework = 'js' | 'react' | 'vue' | 'svelte' | 'element'
 
 export type Group =
   | 'Data'
@@ -88,6 +88,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     replacedIn: {
       react: 'the `children` function',
       vue: 'the default slot',
+      svelte: 'the `item` snippet',
     },
   },
   release: {
@@ -97,6 +98,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     replacedIn: {
       react: 'React unmounting the cell’s content',
       vue: 'Vue unmounting the slot content',
+      svelte: 'Svelte unmounting the cell’s snippet',
     },
   },
   hydrate: {
@@ -109,6 +111,7 @@ export const options: Record<keyof LaneFlowOptions<unknown>, OptionDoc> = {
     replacedIn: {
       react: 'the component’s own server rendering',
       vue: 'the component’s own server rendering',
+      svelte: 'the component’s own server rendering',
     },
   },
   lanes: {

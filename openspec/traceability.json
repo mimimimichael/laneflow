@@ -289,18 +289,43 @@
     ],
     "No load handler": [
       "packages/react/src/LaneFlow.browser.test.tsx :: is not busy without onEndReached, warns about a loop that cannot start, and takes both later",
-      "packages/vue/src/LaneFlow.browser.test.ts :: is not busy without @end-reached, warns about a loop that cannot start, and takes both later"
+      "packages/vue/src/LaneFlow.browser.test.ts :: is not busy without @end-reached, warns about a loop that cannot start, and takes both later",
+      "packages/svelte/test/LaneFlow.browser.test.ts :: is not busy without onEndReached, warns about a loop that cannot start, and takes both later"
     ],
     "Accessors added and removed later": [
       "packages/react/src/LaneFlow.browser.test.tsx :: applies rem, and accessors that are added or removed later",
-      "packages/vue/src/LaneFlow.browser.test.ts :: applies rem, and accessors that are added or removed later"
+      "packages/vue/src/LaneFlow.browser.test.ts :: applies rem, and accessors that are added or removed later",
+      "packages/svelte/test/LaneFlow.browser.test.ts :: applies rem, and accessors that are added or removed later"
     ],
     "New runtime option": [
       "scripts/bindings.test.ts :: bindings pass every runtime option on"
     ],
     "Two flows on one page": [
       "packages/react/src/LaneFlow.browser.test.tsx :: gives each flow its own server CSS without an id",
-      "packages/vue/src/LaneFlow.browser.test.ts :: gives each flow its own server CSS without an id"
+      "packages/vue/src/LaneFlow.browser.test.ts :: gives each flow its own server CSS without an id",
+      "packages/svelte/test/LaneFlow.ssr.test.ts :: gives each flow its own server CSS id",
+      "packages/svelte/test/LaneFlow.browser.test.ts :: gives each flow its own server CSS without an id"
+    ],
+    "Snippet content in visible cells": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: renders the snippet into the visible cells only"
+    ],
+    "Svelte props change without a restart": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: keeps one runtime when accessors and listeners change identity on every render"
+    ],
+    "Callback props": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: calls callbacks and waits for the promise returned from onEndReached"
+    ],
+    "Svelte handle": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: exposes pause, resume, paused, scrollTo, getAnchor and inspect through bind:this"
+    ],
+    "Svelte server rendering": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: renders on the server and hydrates without mismatch or layout shift",
+      "packages/svelte/test/LaneFlow.ssr.test.ts :: renders the first serverCount items with the flow CSS and attributes",
+      "e2e/svelte.spec.ts :: is in the HTML before any script runs",
+      "e2e/svelte.spec.ts :: hydrates without errors and without moving the items"
+    ],
+    "Svelte unmount": [
+      "packages/svelte/test/LaneFlow.browser.test.ts :: stops the runtime and leaves no cells behind on unmount"
     ]
   },
   "impressions": {
@@ -740,7 +765,9 @@
     "Broken example": [
       "ci:typecheck",
       "docs/src/snippets/vue/compile.test.ts :: finds the examples",
-      "scripts/docs.test.ts :: are all used by a docs page or the README, so every checked example is shown"
+      "scripts/docs.test.ts :: are all used by a docs page or the README, so every checked example is shown",
+      "docs/src/snippets/svelte/compile.test.ts :: finds the examples",
+      "docs/src/snippets/svelte/compile.test.ts :: compiles"
     ],
     "Markdown mirror of a page": [
       "e2e/agents.spec.ts :: every page links a Markdown version without demos or navigation",
@@ -796,7 +823,9 @@
     ]
   },
   "packaging": {
-    "Packed manifest": ["scripts/package-shape.test.ts :: packs an ESM-only manifest"],
+    "Packed manifest": [
+      "scripts/package-shape.test.ts :: packs an ESM-only manifest"
+    ],
     "Export targets": [
       "scripts/package-shape.test.ts :: exports only targets that exist in the tarball"
     ],
@@ -807,7 +836,16 @@
     "Binding dependency range": [
       "scripts/package-shape.test.ts :: declares a caret range on @laneflow/core in the bindings"
     ],
-    "Lint and types of the packed package": ["ci:check:packages"],
-    "Clean consumer": ["ci:test:packages"]
+    "Lint and types of the packed package": [
+      "ci:check:packages"
+    ],
+    "Clean consumer": [
+      "ci:test:packages"
+    ],
+    "Svelte source package": [
+      "scripts/package-shape.test.ts :: packs an ESM-only manifest",
+      "scripts/package-shape.test.ts :: ships Svelte source that compiles and exports the component",
+      "ci:test:packages"
+    ]
   }
 }

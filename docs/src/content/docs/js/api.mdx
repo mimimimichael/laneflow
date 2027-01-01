@@ -104,7 +104,7 @@ import { attachDebugOverlay } from '@laneflow/core/debug'
 function attachDebugOverlay(flow: { inspect(): FlowSnapshot }): () => void
 ```
 
-Draws lanes, gaps, cell indices, loop repetitions and a minimap over the flow. Accepts anything with `inspect()`: the runtime handle, a React or Vue ref, or the custom element. Returns a function that removes it.
+Draws lanes, gaps, cell indices, loop repetitions and a minimap over the flow. Accepts anything with `inspect()`: the runtime handle, a React, Vue or Svelte handle, or the custom element. Returns a function that removes it.
 
 ## Layout engine
 

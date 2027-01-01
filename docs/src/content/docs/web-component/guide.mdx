@@ -10,7 +10,7 @@ import drift from '../../../snippets/element/drift.ts?raw'
 import loading from '../../../snippets/element/loading.ts?raw'
 import server from '../../../snippets/element/server.ts?raw'
 
-This guide covers every feature of laneflow with the `<lane-flow>` custom element. The plain JavaScript, React and Vue guides follow the same outline, so you find each topic in the same place.
+This guide covers every feature of laneflow with the `<lane-flow>` custom element. The plain JavaScript, React, Vue and Svelte guides follow the same outline, so you find each topic in the same place.
 
 ## Setup
 
@@ -238,4 +238,4 @@ The [API reference](../api/#warnings) lists every code.
 - **Accessors and callbacks** may be new functions every time; laneflow calls the latest one. `render` is called when a cell mounts and when its item or size changes, so a new `render` applies to cells as they render. To redraw every cell, set a new `items` array.
 - **Events do not bubble.** Listen on the element itself.
 - **Upgrades.** Properties set before `defineLaneFlow` runs, for example by a framework that renders the element first, are picked up when the element is upgraded.
-- **In frameworks.** Frameworks that set properties on custom elements (Svelte, Angular, Lit, React 19, Vue) can bind the options directly and listen to the events. For React and Vue, the [React](../../react/) and [Vue](../../vue/) bindings are more convenient.
+- **In frameworks.** Frameworks that set properties on custom elements (Svelte, Angular, Lit, React 19, Vue) can bind the options directly and listen to the events. For React, Vue and Svelte, the [React](../../react/), [Vue](../../vue/) and [Svelte](../../svelte/) bindings are more convenient.

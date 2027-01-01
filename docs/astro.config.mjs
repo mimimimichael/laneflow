@@ -1,5 +1,6 @@
 import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
+import svelte from '@astrojs/svelte'
 import vue from '@astrojs/vue'
 import { defineConfig } from 'astro/config'
 import { agentDocs } from './agents/integration.mjs'
@@ -33,6 +34,7 @@ export default defineConfig({
     }),
     react(),
     vue(),
+    svelte(),
     agentDocs({ sidebar }),
   ],
 })

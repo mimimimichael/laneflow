@@ -43,6 +43,7 @@ test.describe('docs for agents', () => {
       'js/guide/index.md',
       'react/api/index.md',
       'vue/index.md',
+      'svelte/index.md',
       'web-component/guide/index.md',
       'drift/index.md',
     ]) {
@@ -53,6 +54,7 @@ test.describe('docs for agents', () => {
       'llms-js.txt',
       'llms-react.txt',
       'llms-vue.txt',
+      'llms-svelte.txt',
       'llms-web-component.txt',
     ]) {
       expect(links).toContain(`https://mimimimichael.github.io/laneflow/${file}`)
@@ -72,6 +74,13 @@ test.describe('docs for agents', () => {
     expect(vue).not.toContain('# React guide')
     expect(vue).not.toContain('**React:**')
     expect(vue).not.toContain('flow.current?.pause()')
+    const svelte = await (await request.get('llms-svelte.txt')).text()
+    expect(svelte).toContain('# Svelte guide')
+    expect(svelte).toContain('```svelte')
+    expect(svelte).not.toContain('# React guide')
+    expect(svelte).not.toContain('**React:**')
+    expect(svelte).not.toContain('flow.current?.pause()')
+    expect(svelte).not.toContain('flow.value?.pause()')
   })
 
   test('packed packages contain AGENTS.md and their docs', () => {
@@ -81,6 +90,7 @@ test.describe('docs for agents', () => {
       ['packages/core', 'js-guide.md'],
       ['packages/react', 'react-guide.md'],
       ['packages/vue', 'vue-guide.md'],
+      ['packages/svelte', 'svelte-guide.md'],
     ] as const) {
       const listing = JSON.parse(
         execFileSync('npm', ['pack', '--dry-run', '--json', '--pack-destination', out], {

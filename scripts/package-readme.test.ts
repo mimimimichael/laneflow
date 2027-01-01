@@ -23,6 +23,7 @@ describe('package READMEs', () => {
       ],
       'packages/react/README.md': ['docs/src/snippets/react/quick-start.tsx'],
       'packages/vue/README.md': ['docs/src/snippets/vue/QuickStart.vue'],
+      'packages/svelte/README.md': ['docs/src/snippets/svelte/QuickStart.svelte'],
     }
     for (const [file, snippets] of Object.entries(expected)) {
       const markdown = readmes[file] as string

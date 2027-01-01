@@ -48,7 +48,13 @@ const noDefaults =
 const entries = Object.entries(options) as Array<[string, OptionDoc]>
 const replaced = entries.filter(([, doc]) => doc.replacedIn?.[framework])
 const element = framework === 'element'
-const nameHeader = { js: 'Option', react: 'Prop', vue: 'Prop', element: 'Property' }[framework]
+const nameHeader = {
+  js: 'Option',
+  react: 'Prop',
+  vue: 'Prop',
+  svelte: 'Prop',
+  element: 'Property',
+}[framework]
 const read = framework === 'js' ? 'is created' : framework === 'element' ? 'starts' : 'mounts'
 ---
 

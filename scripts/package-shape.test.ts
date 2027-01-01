@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { compile } from 'svelte/compiler'
 import { describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '..')
@@ -24,6 +25,7 @@ interface Manifest {
 
 interface Packed {
   dir: string
+  archive: string
   files: string[]
   manifest: Manifest
 }
@@ -40,7 +42,7 @@ function pnpm(args: string[], cwd: string): string {
 /** Packs each package the way it is published, so workspace ranges are rewritten. */
 function packAll(): Packed[] {
   const out = mkdtempSync(join(tmpdir(), 'laneflow-shape-'))
-  return ['core', 'react', 'vue'].map((name) => {
+  return ['core', 'react', 'vue', 'svelte'].map((name) => {
     const dir = `packages/${name}`
     pnpm(['pack', '--pack-destination', out], join(root, dir))
     const tarball = readdirSync(out).find(
@@ -55,7 +57,7 @@ function packAll(): Packed[] {
     const manifest = JSON.parse(
       execFileSync('tar', ['-xOzf', archive, 'package/package.json'], { encoding: 'utf8' }),
     ) as Manifest
-    return { dir, files, manifest }
+    return { dir, archive, files, manifest }
   })
 }
 
@@ -93,7 +95,13 @@ describe('package shape', () => {
         if (typeof target === 'string') continue
         const conditions = Object.keys(target)
         expect(conditions[0], `${pkg.dir} ${entry} types first`).toBe('types')
-        expect(conditions.at(-1), `${pkg.dir} ${entry} default last`).toBe('default')
+        if (pkg.dir === 'packages/svelte') {
+          // Svelte compiles the component from source: the `svelte` condition, no `default`.
+          expect(conditions.at(-1), `${pkg.dir} ${entry} svelte last`).toBe('svelte')
+          expect(conditions, `${pkg.dir} ${entry} no default`).not.toContain('default')
+        } else {
+          expect(conditions.at(-1), `${pkg.dir} ${entry} default last`).toBe('default')
+        }
       }
     }
   })
@@ -137,5 +145,20 @@ describe('package shape', () => {
       expect(range, pkg.dir).toBe(`^${core?.manifest.version}`)
       expect(range, pkg.dir).toMatch(/^\^\d+\.\d+\.\d+$/)
     }
+  })
+
+  it('ships Svelte source that compiles and exports the component', () => {
+    const svelte = packed.find((pkg) => pkg.dir === 'packages/svelte')
+    expect(svelte).toBeDefined()
+    const entry = svelte?.manifest.exports?.['.']
+    expect(entry).toMatchObject({ types: './dist/types/index.d.ts', svelte: './dist/src/index.js' })
+    expect(svelte?.manifest).toMatchObject({ peerDependencies: { svelte: '^5.0.0' } })
+    const tarball = svelte?.archive ?? ''
+    const source = execFileSync('tar', ['-xOzf', tarball, 'package/dist/src/LaneFlow.svelte'], {
+      encoding: 'utf8',
+    })
+    const out = compile(source, { filename: 'LaneFlow.svelte', generate: 'client', dev: true })
+    expect(out.warnings).toEqual([])
+    expect(source).toContain("import Cell from './Cell.svelte'")
   })
 })

@@ -50,6 +50,17 @@ const flow = createLaneFlow(element, {
 ```
 
   </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow
+  {...props}
+  impressions={{ minTime: 1000, minShare: 0.5 }} // the defaults
+  onImpression={({ key, index, repeat }) => track('product_impression', { sku: key, position: index + 1, repeat })}
+/>
+```
+
+  </TabItem>
   <TabItem label="Web Component">
 
 ```js
@@ -96,6 +107,14 @@ flow.value?.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
 ```
 
   </TabItem>
+  <TabItem label="Svelte">
+
+```ts
+flow?.scrollTo({ key: 'sku-123' }) // aligned to the start, instantly
+flow?.scrollTo({ index: 40 }, { align: 'center', behavior: 'smooth' })
+```
+
+  </TabItem>
   <TabItem label="Web Component">
 
 ```js
@@ -116,7 +135,7 @@ flow.scrollToItem({ index: 40 }, { align: 'center', behavior: 'smooth' })
 ```js
 import { attachDebugOverlay } from '@laneflow/core/debug'
 
-const detach = attachDebugOverlay(flow) // a handle, a React or Vue ref, or the element
+const detach = attachDebugOverlay(flow) // a handle, a React, Vue or Svelte handle, or the element
 // later
 detach()
 ```
