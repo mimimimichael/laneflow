@@ -176,9 +176,11 @@ export function createDrift(): Drift {
       settle(now)
     },
     hold(reason, active, now) {
+      const was = holds.has(reason)
       if (active && maxHold() > 0) holds.set(reason, now)
       else holds.delete(reason)
-      settle(now)
+      // Ending a hold that never started is not an interaction with the flow.
+      if (active || was) settle(now)
     },
     setPaused(value, now) {
       paused = value

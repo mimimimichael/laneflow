@@ -162,6 +162,10 @@
     "Holds turned off": [
       "packages/core/src/drift/drift.test.ts :: ignores holds with maxHold 0 and keeps them forever with Infinity"
     ],
+    "Interaction elsewhere on the page": [
+      "packages/core/src/drift/drift.test.ts :: ignores the end of a hold that was never active",
+      "packages/core/src/runtime/drift.browser.test.ts :: keeps drifting when the page is clicked outside the flow"
+    ],
     "Default engine": [
       "packages/core/src/runtime/drift.browser.test.ts :: drives cells with Web Animations by default"
     ],

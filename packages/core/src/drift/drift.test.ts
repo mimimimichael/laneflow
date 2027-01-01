@@ -91,6 +91,18 @@ describe('drift', () => {
     expect(drift.velocity(0)).toBeCloseTo(30, 6)
   })
 
+  it('ignores the end of a hold that was never active', () => {
+    const drift = timedDrift()
+    drift.configure({ speed: 30, idle: 5000, easing: 1 }, 1, false)
+    run(drift, 0, 1000)
+    const at = drift.offset(0)
+    drift.hold('pointer', false, 1000)
+    drift.hold('hover', false, 1000)
+    run(drift, 1000, 2000)
+    expect(drift.offset(0)).toBeCloseTo(at - 30, 6)
+    expect(drift.velocity(0)).toBeCloseTo(30, 6)
+  })
+
   it('ends a hold without activity after maxHold, then waits the idle delay', () => {
     const drift = timedDrift()
     drift.configure({ speed: 30, idle: 5000, maxHold: 30_000, easing: 1 }, 1, false)

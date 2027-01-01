@@ -52,6 +52,10 @@ Any user interaction with the layout (pointer down, touch, wheel, keyboard scrol
 - **WHEN** a mouse hovers or focus is inside the flow
 - **THEN** only the idle delay after the last input pauses drift
 
+#### Scenario: Interaction elsewhere on the page
+- **WHEN** the user clicks or releases a pointer outside the flow, or a hold ends that was never active
+- **THEN** drift keeps moving without pausing or restarting its idle delay
+
 ### Requirement: Drift resumes after idle
 After user interaction ends, drift SHALL resume once a configurable idle delay has passed, easing from rest to its speed instead of jumping.
 
