@@ -783,5 +783,13 @@
     "Pictures in the demos": [
       "e2e/demos.spec.ts :: the pictures come from the docs site, and none is in view twice"
     ]
+  },
+  "packaging": {
+    "Packed manifest": ["ci:check:packages"],
+    "Export targets": ["ci:check:packages"],
+    "Tarball contents": ["ci:check:packages"],
+    "Binding dependency range": ["ci:check:packages"],
+    "Lint and types of the packed package": ["ci:check:packages"],
+    "Clean consumer": ["ci:check:packages"]
   }
 }
