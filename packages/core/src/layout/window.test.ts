@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { computeLayout, createLayout } from './layout.ts'
 import type { ItemRect, LayoutOptions } from './types.ts'
@@ -29,8 +29,8 @@ const makeItems = (count: number, seed = 1): Item[] =>
 const intersects = (r: ItemRect, start: number, end: number) => r.y + r.height > start && r.y < end
 
 describe('windowed queries', () => {
-  it('returns exactly the items intersecting the range, ordered by slot', () => {
-    fc.assert(
+  it('returns exactly the items intersecting the range, ordered by slot', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 300 }),
         fc.double({ min: 0, max: 1500, noNaN: true }),
@@ -102,7 +102,7 @@ describe('windowed queries', () => {
     expect(large / small).toBeLessThan(4)
   })
 
-  it('keeps the content size estimate exact through placing and dropping slots', () => {
+  it('keeps the content size estimate exact through placing and dropping slots', async () => {
     // Reference: the estimate computed from scratch out of the placed rects.
     const reference = (layout: ReturnType<typeof createLayout<Item>>, count: number): number => {
       const placed = layout.placedSlots ?? { first: 0, last: -1 }
@@ -132,7 +132,7 @@ describe('windowed queries', () => {
       fc.record({ kind: fc.constant('replace' as const), at: fc.integer({ min: 0, max: 400 }) }),
       fc.record({ kind: fc.constant('resize' as const), at: fc.integer({ min: 300, max: 1500 }) }),
     )
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 12 }), (ops) => {
         let list = makeItems(400)
         let next = 400

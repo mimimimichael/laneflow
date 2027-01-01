@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createLayout } from './layout.ts'
 import type { ItemRect, LayoutOptions } from './types.ts'
@@ -86,8 +86,8 @@ describe('spec: looping', () => {
       expectSeamless(rects, 16)
     })
 
-    it('fills every lane before the start, even with very different item sizes', () => {
-      fc.assert(
+    it('fills every lane before the start, even with very different item sizes', async () => {
+      await fc.assert(
         fc.property(
           fc.array(fc.double({ min: 0.1, max: 10, noNaN: true }), { minLength: 1, maxLength: 40 }),
           fc.integer({ min: 1, max: 6 }),
