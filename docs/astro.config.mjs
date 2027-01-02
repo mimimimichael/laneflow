@@ -29,7 +29,12 @@ export default defineConfig({
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mimimimichael/laneflow' },
       ],
       sidebar,
-      components: { Sidebar: './src/components/Sidebar.astro' },
+      components: {
+        Header: './src/components/Header.astro',
+        Head: './src/components/Head.astro',
+        MobileMenuFooter: './src/components/MobileMenuFooter.astro',
+        Sidebar: './src/components/Sidebar.astro',
+      },
       routeMiddleware: './src/route-data.ts',
     }),
     react(),

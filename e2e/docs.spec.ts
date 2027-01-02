@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { frameworks } from '../docs/sidebar.mjs'
 
 test('the concepts page renders the vocabulary', async ({ page }) => {
   await page.goto('concepts/')
@@ -200,8 +201,12 @@ test.describe('the framework picker', () => {
     page,
   }) => {
     await page.goto('react/guide/')
+    const header = page.locator('header').first()
     const sidebar = page.locator('#starlight__sidebar')
-    const picker = sidebar.getByLabel('Framework')
+    const picker = header.getByLabel('Framework')
+    // The picker is a top-level choice in the header, not in the sidebar.
+    await expect(picker).toBeVisible()
+    await expect(sidebar.locator('lf-framework-picker')).toBeHidden()
     await expect(picker).toHaveValue('react')
     await expect(sidebar.getByRole('link', { name: 'Guide' })).toHaveAttribute(
       'aria-current',
@@ -218,6 +223,8 @@ test.describe('the framework picker', () => {
     await picker.selectOption('vue')
     await expect(page).toHaveURL(/\/vue\/guide\/$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Vue guide' })).toBeVisible()
+    // The new page's picker script must run before it handles a change.
+    await page.waitForFunction(() => customElements.get('lf-framework-picker'))
 
     await picker.selectOption('svelte')
     await expect(page).toHaveURL(/\/svelte\/guide\/$/)
@@ -230,7 +237,8 @@ test.describe('the framework picker', () => {
     await page.goto('vue/')
     await page.goto('drift/')
     const sidebar = page.locator('#starlight__sidebar')
-    const picker = sidebar.getByLabel('Framework')
+    const picker = page.locator('header').first().getByLabel('Framework')
+    await expect(picker).toBeVisible()
     await expect(picker).toHaveValue('vue')
     await expect(sidebar.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
       'href',
@@ -267,6 +275,59 @@ test.describe('the framework picker', () => {
     )
 
     await page.goto('layout/')
-    await expect(page.locator('#starlight__sidebar').getByLabel('Framework')).toHaveValue('react')
+    await expect(page.locator('header').first().getByLabel('Framework')).toHaveValue('react')
+  })
+})
+
+test.describe('the framework choice on shared pages', () => {
+  const sharedPages = ['accessibility', 'server-rendering', 'layout', 'looping', 'drift', 'tools']
+
+  test('every shared page with framework code follows the framework picked', async ({ page }) => {
+    for (const slug of sharedPages) {
+      await page.goto(`${slug}/`)
+      await page.waitForFunction(() => customElements.get('lf-framework-picker'))
+      const picker = page.locator('header').first().getByLabel('Framework')
+      const sets = page.locator('main starlight-tabs[data-sync-key="framework"]')
+      const count = await sets.count()
+      expect(count, slug).toBeGreaterThan(0)
+      const shown = new Map<string, string>()
+      for (const framework of frameworks) {
+        await picker.selectOption(framework.id)
+        const texts: string[] = []
+        for (let i = 0; i < count; i++) {
+          const set = sets.nth(i)
+          await expect(
+            set.locator('[role="tab"][aria-selected="true"]'),
+            `${slug} set ${i} in ${framework.id}`,
+          ).toHaveText(framework.tab)
+          const panel = set.locator(':scope > [role="tabpanel"]:not([hidden])')
+          await expect(panel, `${slug} set ${i} in ${framework.id}`).toBeVisible()
+          const text = (await panel.innerText()).trim()
+          expect(text, `${slug} set ${i} in ${framework.id}`).not.toBe('')
+          texts.push(text)
+        }
+        shown.set(framework.id, texts.join('\n'))
+      }
+      // The code changes with the framework: plain JavaScript differs from every binding.
+      const js = shown.get('js')
+      for (const framework of frameworks) {
+        if (framework.id === 'js') continue
+        expect(shown.get(framework.id), `${slug} in ${framework.id}`).not.toBe(js)
+      }
+    }
+  })
+
+  test('framework-neutral pages stay the same for every framework', async ({ page }) => {
+    for (const slug of ['concepts', 'performance']) {
+      await page.goto(`${slug}/`)
+      await page.waitForFunction(() => customElements.get('lf-framework-picker'))
+      const picker = page.locator('header').first().getByLabel('Framework')
+      const main = page.locator('main')
+      const before = await main.innerText()
+      await expect(main.locator('starlight-tabs[data-sync-key="framework"]')).toHaveCount(0)
+      await picker.selectOption('react')
+      await expect(picker).toHaveValue('react')
+      expect(await main.innerText(), slug).toBe(before)
+    }
   })
 })

@@ -1,0 +1,202 @@
+---
+// The framework picker: a top-level choice in the site header on desktop and
+// in the mobile menu footer on small screens. On a framework page it leads to
+// the same page in another framework's track; on a shared page it switches the
+// reader's framework without navigating.
+import { frameworks } from '../../sidebar.mjs'
+
+interface Props {
+  /** The framework of a framework page, or empty on a shared page. */
+  current?: string
+  /** The select id; use it to keep two pickers on one page unique. */
+  id?: string
+  /** Prefix for the select id when `id` is not set. */
+  idPrefix?: string
+  /** Stretch the picker and its select to the available width. */
+  fullWidth?: boolean
+}
+
+const { current = '', id, idPrefix = 'lf-framework', fullWidth = false } = Astro.props
+const selectId = id ?? `${idPrefix}-select`
+const currentFramework = frameworks.find((framework) => framework.id === current)
+const shown = currentFramework ?? frameworks[0]
+
+// The same page in another framework's track, e.g. react/guide -> vue/guide.
+const routeId = Astro.locals.starlightRoute.id
+const page = currentFramework ? routeId.slice(currentFramework.id.length).replace(/^\//, '') : ''
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const hrefOf = (frameworkId: string) => `${base}${frameworkId}/${page ? `${page}/` : ''}`
+---
+
+<lf-framework-picker
+  class:list={['framework-picker', { 'is-full-width': fullWidth }]}
+  data-current={currentFramework?.id ?? ''}
+  data-frameworks={JSON.stringify(frameworks)}
+>
+  <label for={selectId} class="framework-label">Framework</label>
+  <div class="framework-select">
+    <select id={selectId} autocomplete="off">
+      {
+        frameworks.map((framework) => (
+          <option
+            value={framework.id}
+            data-href={currentFramework ? hrefOf(framework.id) : ''}
+            selected={framework.id === shown.id}
+          >
+            {framework.label}
+          </option>
+        ))
+      }
+    </select>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+      <path
+        d="M7 10l5 5 5-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
+    </svg>
+  </div>
+  <script is:inline>
+    // A shared page shows the remembered framework before the picker paints.
+    ;(() => {
+      const picker = document.currentScript.closest('lf-framework-picker')
+      if (picker.dataset.current) return
+      let label = null
+      try {
+        label = localStorage.getItem('starlight-synced-tabs__framework')
+      } catch {}
+      const framework = JSON.parse(picker.dataset.frameworks).find((f) => f.tab === label)
+      if (framework) picker.querySelector('select').value = framework.id
+    })()
+  </script>
+</lf-framework-picker>
+
+<script>
+  import {
+    chooseFramework,
+    type Framework,
+    onFrameworkChange,
+    rememberFramework,
+    selectedFramework,
+  } from '../scripts/framework'
+  import { frameworks } from '../../sidebar.mjs'
+
+  class FrameworkPicker extends HTMLElement {
+    select: HTMLSelectElement | null = null
+    current: Framework | undefined
+    unsubscribe: (() => void) | undefined
+
+    connectedCallback() {
+      if (!this.select) {
+        const select = this.querySelector('select')
+        if (!select) return
+        this.select = select
+        this.current = frameworks.find((framework) => framework.id === this.dataset.current)
+
+        // Visiting a framework's page makes it the reader's framework.
+        if (this.current) rememberFramework(this.current)
+        else select.value = selectedFramework().id
+
+        select.addEventListener('change', () => {
+          const framework = frameworks.find((f) => f.id === select.value)
+          if (!framework) return
+          if (this.current) {
+            rememberFramework(framework)
+            const option = select.selectedOptions[0]
+            if (option?.dataset.href) window.location.assign(option.dataset.href)
+            return
+          }
+          chooseFramework(framework)
+        })
+      }
+
+      // Keep the select in step with framework tabs and the other picker.
+      if (!this.unsubscribe) {
+        this.unsubscribe = onFrameworkChange((framework) => {
+          if (this.select) this.select.value = framework.id
+        })
+      }
+    }
+
+    disconnectedCallback() {
+      this.unsubscribe?.()
+      this.unsubscribe = undefined
+    }
+  }
+
+  if (!customElements.get('lf-framework-picker')) {
+    customElements.define('lf-framework-picker', FrameworkPicker)
+  }
+</script>
+
+<style>
+  .framework-picker {
+    display: inline-flex;
+    align-items: center;
+    color: var(--sl-color-gray-2);
+  }
+  .framework-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .framework-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .framework-select svg {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
+    color: var(--sl-color-gray-3);
+  }
+  select {
+    appearance: none;
+    width: 100%;
+    min-width: 8.5rem;
+    padding: 0.375rem 1.75rem 0.375rem 0.625rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  select:hover {
+    border-color: var(--sl-color-gray-3);
+  }
+  select:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  .is-full-width {
+    display: block;
+    width: 100%;
+  }
+  .is-full-width .framework-select {
+    display: block;
+    width: 100%;
+  }
+  .is-full-width select {
+    width: 100%;
+  }
+  @media (max-width: 30rem) {
+    select {
+      min-width: 0;
+    }
+  }
+</style>

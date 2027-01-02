@@ -3,6 +3,8 @@ title: Looping
 description: How laneflow repeats a finite list as an endless, seamless flow.
 ---
 
+import { TabItem, Tabs } from '@astrojs/starlight/components'
+
 With `loop: true`, a flow never ends. Once the source has no more items, the sequence repeats: item 1 follows item n, in both directions, without a visible seam.
 
 ```ts
@@ -10,6 +12,50 @@ const layout = createLayout({ getKey, getAspectRatio, lanes: 4, loop: true })
 layout.setItems(products)
 layout.setExhausted(true) // the source has no more pages: start repeating
 ```
+
+The bindings take the same options:
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
+```js
+const flow = createLaneFlow(element, {
+  // ...items, accessors, lanes, render
+  loop: true,
+  exhausted: true, // the source has no more items: start repeating
+})
+```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow {...props} loop exhausted />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow v-bind="props" loop exhausted />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow {...props} loop exhausted />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```html
+<lane-flow loop exhausted></lane-flow>
+```
+
+  </TabItem>
+</Tabs>
 
 ## Slots and cycles
 
@@ -43,7 +89,7 @@ A screen can run for weeks. Two methods keep it fast and its memory flat:
 - `rebase(position)` moves the coordinate origin close to `position` and returns the distance it moved. Subtract that distance from your scroll offset. Coordinates stay small, so browsers never hit their maximum element size.
 - `evict(start, end)` forgets slots far outside the visible range. If they are needed again, they are placed again, seamlessly.
 
-The runtime (`createLaneFlow` and the React component) does both automatically. A simulated week of continuous drift at 60 px/s is part of the test suite: coordinates stay below 100,000 px and fewer than 400 slots are kept in memory.
+The runtime (`createLaneFlow`) and every binding (React, Vue, Svelte and the `<lane-flow>` element) do both automatically. A simulated week of continuous drift at 60 px/s is part of the test suite: coordinates stay below 100,000 px and fewer than 400 slots are kept in memory.
 
 ## Limits
 

@@ -132,13 +132,70 @@ flow.scrollToItem({ index: 40 }, { align: 'center', behavior: 'smooth' })
 
 ## Debug overlay
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 import { attachDebugOverlay } from '@laneflow/core/debug'
 
-const detach = attachDebugOverlay(flow) // a handle, a React, Vue or Svelte handle, or the element
+const detach = attachDebugOverlay(flow) // a createLaneFlow handle
 // later
 detach()
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+import { attachDebugOverlay } from '@laneflow/core/debug'
+
+useEffect(() => {
+  if (!flow.current) return
+  return attachDebugOverlay(flow.current)
+}, [])
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```ts
+import { attachDebugOverlay } from '@laneflow/core/debug'
+
+let detach: (() => void) | undefined
+onMounted(() => {
+  if (flow.value) detach = attachDebugOverlay(flow.value)
+})
+// later
+detach?.()
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```ts
+import { attachDebugOverlay } from '@laneflow/core/debug'
+
+let detach: (() => void) | undefined
+$effect(() => {
+  if (!flow) return
+  detach = attachDebugOverlay(flow)
+  return () => detach?.()
+})
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+import { attachDebugOverlay } from '@laneflow/core/debug'
+
+const detach = attachDebugOverlay(document.querySelector('lane-flow'))
+// later
+detach()
+```
+
+  </TabItem>
+</Tabs>
 
 The overlay shows lane boundaries in blue, gaps in red, and each rendered item's index and lane, with loop repetitions marked `↻` and their cycle. The strip at the edge is a minimap: the viewport in green, the overscan area in yellow, and the mounted items in white.
 

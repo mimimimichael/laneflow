@@ -1,0 +1,29 @@
+<form id="filters">
+  <fieldset>
+    <legend>Category</legend>
+    <label><input type="radio" name="category" value="" checked /> All</label>
+    <label><input type="radio" name="category" value="Sound" /> Sound</label>
+    <label><input type="radio" name="category" value="Home" /> Home</label>
+    <label><input type="radio" name="category" value="Robots" /> Robots</label>
+    <label><input type="radio" name="category" value="Gadgets" /> Gadgets</label>
+  </fieldset>
+  <label>
+    Sort by
+    <select name="sort">
+      <option value="featured">Featured</option>
+      <option value="cheapest">Price: low to high</option>
+      <option value="dearest">Price: high to low</option>
+    </select>
+  </label>
+  <output name="count"></output>
+</form>
+<div class="shop">
+  <lane-flow
+    id="products"
+    label="Catalog"
+    lanes="0:2 560:3 840:4"
+    gap="14"
+    padding="14"
+    exhausted
+  ></lane-flow>
+</div>

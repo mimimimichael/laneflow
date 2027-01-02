@@ -1,17 +1,19 @@
 ---
 import '../../snippets/js/demos/mixed-feed.css'
-import html from '../../snippets/js/demos/mixed-feed.html?raw'
 
-/** Runs the "mixed-feed" recipe exactly as its page shows it. */
+/** Runs the "mixed-feed" recipe in the framework the reader picked. */
 ---
 
-<div class="not-content lf-demo" set:html={html} />
+<div class="not-content lf-demo" data-demo="mixed-feed"></div>
 
 <script>
   import { catalog, products } from '../../data/shop.ts'
+  import { mountFrameworkDemo } from '../../scripts/demo.ts'
+  import elementHtml from '../../snippets/element/demos/mixed-feed.html?raw'
+  import { mixedFeed as elementMixedFeed } from '../../snippets/element/demos/mixed-feed.ts'
+  import html from '../../snippets/js/demos/mixed-feed.html?raw'
   import { mixedFeed, type Story } from '../../snippets/js/demos/mixed-feed.ts'
 
-  const get = (selector: string) => document.querySelector(selector) as HTMLElement
   const guide = (id: string, title: string, href: string): Story => {
     const { image, ratio } = products.find((product) => product.id === id) as (typeof products)[number]
     return { type: 'guide', id: `guide-${id}`, title, href, image, ratio }
@@ -35,7 +37,48 @@ import html from '../../snippets/js/demos/mixed-feed.html?raw'
     guide('moth-lamp', 'Our shop window, explained', '../shop-window/'),
     { type: 'deal', id: 'deal-2', title: 'Free delivery today', ends: Date.now() + 5.1 * HOUR },
   ]
-  mixedFeed(get('#feed'), catalog, stories)
+
+  const root = document.querySelector<HTMLElement>('[data-demo="mixed-feed"]')
+  if (root) {
+    mountFrameworkDemo(root, {
+      js: (el) => {
+        el.innerHTML = html
+        const feed = el.querySelector<HTMLElement>('#feed')
+        return feed ? mixedFeed(feed, catalog, stories) : undefined
+      },
+      react: async (el) => {
+        const [{ createRoot }, { createElement }, { MixedFeed }] = await Promise.all([
+          import('react-dom/client'),
+          import('react'),
+          import('../../snippets/react/demos/MixedFeed.tsx'),
+        ])
+        const mounted = createRoot(el)
+        mounted.render(createElement(MixedFeed, { products: catalog, stories }))
+        return () => mounted.unmount()
+      },
+      vue: async (el) => {
+        const [{ createApp }, { default: Component }] = await Promise.all([
+          import('vue'),
+          import('../../snippets/vue/demos/MixedFeed.vue'),
+        ])
+        const app = createApp(Component, { products: catalog, stories })
+        app.mount(el)
+        return () => app.unmount()
+      },
+      svelte: async (el) => {
+        const [{ mount, unmount }, { default: Component }] = await Promise.all([
+          import('svelte'),
+          import('../../snippets/svelte/demos/MixedFeed.svelte'),
+        ])
+        const instance = mount(Component, { target: el, props: { products: catalog, stories } })
+        return () => void unmount(instance)
+      },
+      'web-component': (el) => {
+        el.innerHTML = elementHtml
+        return elementMixedFeed(el, catalog, stories)
+      },
+    })
+  }
 </script>
 
 <style>

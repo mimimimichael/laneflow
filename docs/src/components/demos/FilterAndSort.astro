@@ -1,19 +1,61 @@
 ---
 import '../../snippets/js/demos/filter-and-sort.css'
-import html from '../../snippets/js/demos/filter-and-sort.html?raw'
 
-/** Runs the "filter-and-sort" recipe exactly as its page shows it. */
+/** Runs the "filter-and-sort" recipe in the framework the reader picked. */
 ---
 
-<div class="not-content lf-demo" set:html={html} />
+<div class="not-content lf-demo" data-demo="filter-and-sort"></div>
 
 <script>
   import { products } from '../../data/shop.ts'
+  import { mountFrameworkDemo } from '../../scripts/demo.ts'
+  import elementHtml from '../../snippets/element/demos/filter-and-sort.html?raw'
+  import { filterAndSort as elementFilterAndSort } from '../../snippets/element/demos/filter-and-sort.ts'
+  import html from '../../snippets/js/demos/filter-and-sort.html?raw'
   import { filterAndSort } from '../../snippets/js/demos/filter-and-sort.ts'
 
-  const get = <E extends HTMLElement = HTMLElement>(selector: string) =>
-    document.querySelector(selector) as E
-  filterAndSort(get('#products'), get<HTMLFormElement>('#filters'), products)
+  const root = document.querySelector<HTMLElement>('[data-demo="filter-and-sort"]')
+  if (root) {
+    mountFrameworkDemo(root, {
+      js: (el) => {
+        el.innerHTML = html
+        const flow = el.querySelector<HTMLElement>('#products')
+        const form = el.querySelector<HTMLFormElement>('#filters')
+        return flow && form ? filterAndSort(flow, form, products) : undefined
+      },
+      react: async (el) => {
+        const [{ createRoot }, { createElement }, { FilterAndSort }] = await Promise.all([
+          import('react-dom/client'),
+          import('react'),
+          import('../../snippets/react/demos/FilterAndSort.tsx'),
+        ])
+        const mounted = createRoot(el)
+        mounted.render(createElement(FilterAndSort, { products }))
+        return () => mounted.unmount()
+      },
+      vue: async (el) => {
+        const [{ createApp }, { default: Component }] = await Promise.all([
+          import('vue'),
+          import('../../snippets/vue/demos/FilterAndSort.vue'),
+        ])
+        const app = createApp(Component, { products })
+        app.mount(el)
+        return () => app.unmount()
+      },
+      svelte: async (el) => {
+        const [{ mount, unmount }, { default: Component }] = await Promise.all([
+          import('svelte'),
+          import('../../snippets/svelte/demos/FilterAndSort.svelte'),
+        ])
+        const instance = mount(Component, { target: el, props: { products } })
+        return () => void unmount(instance)
+      },
+      'web-component': (el) => {
+        el.innerHTML = elementHtml
+        return elementFilterAndSort(el, products)
+      },
+    })
+  }
 </script>
 
 <style>

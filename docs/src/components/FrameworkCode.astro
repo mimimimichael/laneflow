@@ -1,0 +1,66 @@
+---
+// Shows the code of the reader's framework without a tab bar. Demo pages use
+// it because the framework picker in the header already makes the choice.
+import { frameworks } from '../../sidebar.mjs'
+
+const shown = frameworks[0]
+---
+
+<lf-framework-code class="framework-code" data-frameworks={JSON.stringify(frameworks)}>
+  {
+    frameworks.map((framework) => (
+      <div class="framework-code-panel" data-framework={framework.id} hidden={framework.id !== shown?.id}>
+        <slot name={framework.id} />
+      </div>
+    ))
+  }
+  <script is:inline>
+    // Show the remembered framework's code before paint.
+    ;(() => {
+      const container = document.currentScript.closest('lf-framework-code')
+      let label = null
+      try {
+        label = localStorage.getItem('starlight-synced-tabs__framework')
+      } catch {}
+      const framework = JSON.parse(container.dataset.frameworks).find((f) => f.tab === label)
+      if (!framework) return
+      for (const panel of container.querySelectorAll('.framework-code-panel')) {
+        panel.hidden = panel.dataset.framework !== framework.id
+      }
+    })()
+  </script>
+</lf-framework-code>
+
+<script>
+  import { onFrameworkChange, selectedFramework } from '../scripts/framework'
+
+  class FrameworkCode extends HTMLElement {
+    unsubscribe: (() => void) | undefined
+
+    connectedCallback() {
+      this.show(selectedFramework().id)
+      this.unsubscribe = onFrameworkChange((framework) => this.show(framework.id))
+    }
+
+    disconnectedCallback() {
+      this.unsubscribe?.()
+      this.unsubscribe = undefined
+    }
+
+    show(id: string) {
+      for (const panel of this.querySelectorAll<HTMLElement>('.framework-code-panel')) {
+        panel.hidden = panel.dataset.framework !== id
+      }
+    }
+  }
+
+  if (!customElements.get('lf-framework-code')) {
+    customElements.define('lf-framework-code', FrameworkCode)
+  }
+</script>
+
+<style>
+  .framework-code-panel[hidden] {
+    display: none;
+  }
+</style>

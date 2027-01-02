@@ -7,15 +7,15 @@ sidebar:
 
 import DemoCards from '../../../components/demos/DemoCards.astro'
 
-Each demo solves one task, live on the page, with the complete code below it. The code on a page is the code that runs there.
+Each demo solves one task, live on the page, with the complete code below it. The code on a page is the code that runs there, in the framework you picked at the top of the page.
 
 <DemoCards />
 
 ## Using the code
 
-Every demo is plain TypeScript, HTML and CSS: a function that takes the elements and the data, and returns a cleanup function. None of them needs anything from laneflow beyond its documented options.
+Every demo follows the framework you chose with the picker: the live demo runs that framework's implementation, and the code section shows it complete — a React, Vue or Svelte component, the `<lane-flow>` element with its markup, or plain TypeScript, HTML and CSS. None of them needs anything from laneflow beyond its documented options.
 
-- **In React, Vue or Svelte**, write the tile as a component inside `<LaneFlow>` and keep the options the same: they have the same names. See the [React guide](../react/guide/), the [Vue guide](../vue/guide/) and the [Svelte guide](../svelte/guide/).
+- **The options have the same names in every framework.** Only the spelling differs: camelCase props in React, Vue and Svelte, kebab-case attributes on `<lane-flow>`, and properties on the element.
 - **With your own data**, escape text that you do not control before it goes into `innerHTML`, or build the elements with `textContent`.
 
 The products do not exist. Their pictures were generated with an image model for these demos; the data is in [`products.ts`](https://github.com/mimimimichael/laneflow/blob/main/docs/src/data/products.ts).

@@ -3,7 +3,7 @@ title: Layout
 description: How laneflow sizes items and places them into lanes.
 ---
 
-import { Code } from '@astrojs/starlight/components'
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
 import computeLayoutExample from '../../snippets/compute-layout.ts?raw'
 
 laneflow computes the whole layout from data you already have, before anything is rendered. No item is measured in the DOM.
@@ -31,13 +31,122 @@ Positions are computed from exact sums, never accumulated after rounding, so gap
 
 `lanes` is either a fixed count or breakpoints. Each breakpoint maps a minimum container size to a lane count:
 
-```ts
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
+```js
 lanes: { 0: 1, 480: 2, 720: 3, 1200: 5 }
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow lanes={{ 0: 1, 480: 2, 720: 3, 1200: 5 }} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow :lanes="{ 0: 1, 480: 2, 720: 3, 1200: 5 }" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow lanes={{ 0: 1, 480: 2, 720: 3, 1200: 5 }} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```html
+<lane-flow lanes="0:1 480:2 720:3 1200:5"></lane-flow>
+```
+
+  </TabItem>
+</Tabs>
 
 The container size is its width for vertical lanes and its height for horizontal lanes. A breakpoint applies from its value upward (`720` already uses 3 lanes). If the container is smaller than every breakpoint, 1 lane is used.
 
 `gap` (default 16) separates lanes and the items within a lane. `padding` (default 0) adds space around the content.
+
+## In each framework
+
+The core computes the layout; the bindings pass the same options through:
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
+```js
+const flow = createLaneFlow(element, {
+  // ...items, getKey, render
+  getAspectRatio: (product) => product.image.width / product.image.height,
+  getExtra: () => 72, // caption and price below the image
+  lanes: { 0: 1, 480: 2, 720: 3, 1200: 5 },
+  gap: 16,
+  padding: 0,
+})
+```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow
+  {...props}
+  getAspectRatio={(product) => product.image.width / product.image.height}
+  getExtra={() => 72 /* caption and price below the image */}
+  lanes={{ 0: 1, 480: 2, 720: 3, 1200: 5 }}
+  gap={16}
+  padding={0}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow
+  v-bind="props"
+  :get-aspect-ratio="(product) => product.image.width / product.image.height"
+  :get-extra="() => 72"
+  :lanes="{ 0: 1, 480: 2, 720: 3, 1200: 5 }"
+  :gap="16"
+  :padding="0"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow
+  {...props}
+  getAspectRatio={(product) => product.image.width / product.image.height}
+  getExtra={() => 72}
+  lanes={{ 0: 1, 480: 2, 720: 3, 1200: 5 }}
+  gap={16}
+  padding={0}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```html
+<lane-flow lanes="0:1 480:2 720:3 1200:5" gap="16" padding="0"></lane-flow>
+```
+
+```js
+flow.getAspectRatio = (product) => product.image.width / product.image.height
+flow.getExtra = () => 72 // caption and price below the image
+```
+
+  </TabItem>
+</Tabs>
 
 ## Right-to-left pages
 
