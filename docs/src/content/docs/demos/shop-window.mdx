@@ -3,11 +3,17 @@ title: Shop window screen
 description: A screen that runs on its own, reacts to touch, and goes back to running when people leave.
 ---
 
-import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import { Code } from '@astrojs/starlight/components'
+import FrameworkCode from '../../../components/FrameworkCode.astro'
 import Demo from '../../../components/demos/ShopWindow.astro'
 import css from '../../../snippets/js/demos/shop-window.css?raw'
-import html from '../../../snippets/js/demos/shop-window.html?raw'
-import script from '../../../snippets/js/demos/shop-window.ts?raw'
+import jsHtml from '../../../snippets/js/demos/shop-window.html?raw'
+import jsScript from '../../../snippets/js/demos/shop-window.ts?raw'
+import reactScript from '../../../snippets/react/demos/ShopWindow.tsx?raw'
+import vueScript from '../../../snippets/vue/demos/ShopWindow.vue?raw'
+import svelteScript from '../../../snippets/svelte/demos/ShopWindow.svelte?raw'
+import elementHtml from '../../../snippets/element/demos/shop-window.html?raw'
+import elementScript from '../../../snippets/element/demos/shop-window.ts?raw'
 
 An upright screen for a shop window or a kiosk. The lanes run on their own until someone touches a product. Its details slide in, and after 20 seconds without a touch the screen puts them away and moves on.
 
@@ -23,14 +29,27 @@ On a screen that nobody can touch, leave out the button and the details, and set
 
 ## Code
 
-<Tabs>
-  <TabItem label="TypeScript">
-    <Code code={script} lang="ts" title="shop-window.ts" />
-  </TabItem>
-  <TabItem label="HTML">
-    <Code code={html} lang="html" title="shop-window.html" />
-  </TabItem>
-  <TabItem label="CSS">
+<FrameworkCode>
+  <div slot="js">
+    <Code code={jsScript} lang="ts" title="shop-window.ts" />
+    <Code code={jsHtml} lang="html" title="shop-window.html" />
     <Code code={css} lang="css" title="shop-window.css" />
-  </TabItem>
-</Tabs>
+  </div>
+  <div slot="react">
+    <Code code={reactScript} lang="tsx" title="ShopWindow.tsx" />
+    <Code code={css} lang="css" title="shop-window.css" />
+  </div>
+  <div slot="vue">
+    <Code code={vueScript} lang="vue" title="ShopWindow.vue" />
+    <Code code={css} lang="css" title="shop-window.css" />
+  </div>
+  <div slot="svelte">
+    <Code code={svelteScript} lang="svelte" title="ShopWindow.svelte" />
+    <Code code={css} lang="css" title="shop-window.css" />
+  </div>
+  <div slot="web-component">
+    <Code code={elementScript} lang="ts" title="shop-window.ts" />
+    <Code code={elementHtml} lang="html" title="shop-window.html" />
+    <Code code={css} lang="css" title="shop-window.css" />
+  </div>
+</FrameworkCode>

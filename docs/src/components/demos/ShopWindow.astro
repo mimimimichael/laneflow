@@ -1,18 +1,60 @@
 ---
 import '../../snippets/js/demos/shop-window.css'
-import html from '../../snippets/js/demos/shop-window.html?raw'
 
-/** Runs the "shop-window" recipe exactly as its page shows it. */
+/** Runs the "shop-window" recipe in the framework the reader picked. */
 ---
 
-<div class="not-content lf-demo" set:html={html} />
+<div class="not-content lf-demo" data-demo="shop-window"></div>
 
 <script>
   import { products } from '../../data/shop.ts'
+  import { mountFrameworkDemo } from '../../scripts/demo.ts'
+  import elementHtml from '../../snippets/element/demos/shop-window.html?raw'
+  import { shopWindow as elementShopWindow } from '../../snippets/element/demos/shop-window.ts'
+  import html from '../../snippets/js/demos/shop-window.html?raw'
   import { shopWindow } from '../../snippets/js/demos/shop-window.ts'
 
-  const get = (selector: string) => document.querySelector(selector) as HTMLElement
-  shopWindow(get('.screen'), products)
+  const root = document.querySelector<HTMLElement>('[data-demo="shop-window"]')
+  if (root) {
+    mountFrameworkDemo(root, {
+      js: (el) => {
+        el.innerHTML = html
+        const screen = el.querySelector<HTMLElement>('.screen')
+        return screen ? shopWindow(screen, products) : undefined
+      },
+      react: async (el) => {
+        const [{ createRoot }, { createElement }, { ShopWindow }] = await Promise.all([
+          import('react-dom/client'),
+          import('react'),
+          import('../../snippets/react/demos/ShopWindow.tsx'),
+        ])
+        const mounted = createRoot(el)
+        mounted.render(createElement(ShopWindow, { products }))
+        return () => mounted.unmount()
+      },
+      vue: async (el) => {
+        const [{ createApp }, { default: Component }] = await Promise.all([
+          import('vue'),
+          import('../../snippets/vue/demos/ShopWindow.vue'),
+        ])
+        const app = createApp(Component, { products })
+        app.mount(el)
+        return () => app.unmount()
+      },
+      svelte: async (el) => {
+        const [{ mount, unmount }, { default: Component }] = await Promise.all([
+          import('svelte'),
+          import('../../snippets/svelte/demos/ShopWindow.svelte'),
+        ])
+        const instance = mount(Component, { target: el, props: { products } })
+        return () => void unmount(instance)
+      },
+      'web-component': (el) => {
+        el.innerHTML = elementHtml
+        return elementShopWindow(el, products)
+      },
+    })
+  }
 </script>
 
 <style>

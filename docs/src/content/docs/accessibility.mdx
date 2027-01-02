@@ -3,6 +3,11 @@ title: Accessibility
 description: What laneflow guarantees for keyboard, screen reader and motion-sensitive users, and what your app has to do.
 ---
 
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import reactDrift from '../../snippets/react/drift.tsx?raw'
+import svelteDrift from '../../snippets/svelte/DriftScreen.svelte?raw'
+import vueDrift from '../../snippets/vue/DriftScreen.vue?raw'
+
 laneflow is built for public websites, not only for unattended screens. These guarantees hold in every flow; each is covered by browser tests in Chromium, Firefox and WebKit, and the content of every page of these docs, demos included, is checked against the WCAG 2.2 A and AA rules of axe in all three.
 
 ## What laneflow does
@@ -42,7 +47,10 @@ html {
 
 ## What your app does
 
-**Offer a pause control** wherever drift runs while people read. Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2); stopping on hover or focus does not count, because it resumes by itself. laneflow has a ready-made button:
+**Offer a pause control** wherever drift runs while people read. Motion that lasts longer than five seconds must be pausable (WCAG 2.2.2); stopping on hover or focus does not count, because it resumes by itself.
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 import { createPauseButton } from '@laneflow/core'
@@ -51,11 +59,36 @@ const button = createPauseButton(flow, { pauseLabel: 'Pause motion', resumeLabel
 flowElement.before(button)
 ```
 
-Put it **before** the flow, so keyboard and screen reader users reach it before the moving content. Its label says what it will do next, it is at least 24 by 24 pixels, and you can style it like your other buttons.
+  </TabItem>
+  <TabItem label="React">
+    <Code code={reactDrift} lang="tsx" title="Screen.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vueDrift} lang="vue" title="Screen.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelteDrift} lang="svelte" title="Screen.svelte" />
+  </TabItem>
+  <TabItem label="Web Component">
 
-In development, laneflow warns when drift has moved for five seconds and no ready-made button exists for the flow (`no-pause-control`), and when the button comes after the flow (`pause-control-after-feed`). If you build your own control with `flow.pause()`, `flow.resume()` and `flow.paused`, set `drift: { pauseControl: 'custom' }`. On an unattended screen that nobody interacts with, set `pauseControl: 'none'`.
+```js
+import { createPauseButton } from '@laneflow/core'
+
+const button = createPauseButton(flow, { pauseLabel: 'Pause motion', resumeLabel: 'Resume motion' })
+flow.before(button) // flow is the <lane-flow> element
+```
+
+  </TabItem>
+</Tabs>
+
+Put the button **before** the flow, so keyboard and screen reader users reach it before the moving content. Its label says what it will do next, it is at least 24 by 24 pixels, and you can style it like your other buttons. The React, Vue and Svelte examples build their own button with the binding's handle and set `drift: { pauseControl: 'custom' }`.
+
+In development, laneflow warns when drift has moved for five seconds and no pause control exists for the flow (`no-pause-control`), and when the button comes after the flow (`pause-control-after-feed`). If you build your own control, call `pause()` and `resume()` and read `paused` on the flow (or the binding's handle), and set `drift: { pauseControl: 'custom' }`. On an unattended screen that nobody interacts with, set `pauseControl: 'none'`.
 
 **Name the items.** Give each article a name, usually the product or post title:
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 createLaneFlow(root, {
@@ -64,9 +97,43 @@ createLaneFlow(root, {
 })
 ```
 
-The same option on `renderServerLayout` names the server-rendered articles. If your item shows its title as visible text, you can instead set `aria-labelledby` in `render` to that element's id.
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow {...props} getLabel={(product) => product.title} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow v-bind="props" :get-label="(product) => product.title" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow {...props} getLabel={(product) => product.title} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.getLabel = (product) => product.title
+```
+
+  </TabItem>
+</Tabs>
+
+The same option on `renderServerLayout` names the server-rendered articles. If your item shows its title as visible text, you can instead set `aria-labelledby` to that element's id in the item markup.
 
 **Announce loading, if it helps your users.** `announce: true` adds a polite live region that says "Loading more items", "20 items loaded", "End of list" and "Could not load more items". It is off by default, because frequent announcements are noise for many people. Replace the texts, for example to translate them:
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 createLaneFlow(root, {
@@ -80,11 +147,114 @@ createLaneFlow(root, {
 })
 ```
 
-**Size text space in rem.** Cells have a fixed size, and laneflow clips what does not fit. Text that people enlarge, with the browser's text-only zoom or their own styles, needs more room. `getExtra` receives the root font size, and laneflow lays out again when it changes:
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow
+  {...props}
+  announce={{
+    loading: 'Weitere Produkte werden geladen',
+    loaded: (count) => `${count} Produkte geladen`,
+    end: 'Keine weiteren Produkte',
+    failed: 'Produkte konnten nicht geladen werden',
+  }}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow
+  v-bind="props"
+  :announce="{
+    loading: 'Weitere Produkte werden geladen',
+    loaded: (count) => `${count} Produkte geladen`,
+    end: 'Keine weiteren Produkte',
+    failed: 'Produkte konnten nicht geladen werden',
+  }"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow
+  {...props}
+  announce={{
+    loading: 'Weitere Produkte werden geladen',
+    loaded: (count) => `${count} Produkte geladen`,
+    end: 'Keine weiteren Produkte',
+    failed: 'Produkte konnten nicht geladen werden',
+  }}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
 
 ```js
-getExtra: (product, index, { rem }) => 3 * 1.5 * rem, // three lines of text
+flow.announce = {
+  loading: 'Weitere Produkte werden geladen',
+  loaded: (count) => `${count} Produkte geladen`,
+  end: 'Keine weiteren Produkte',
+  failed: 'Produkte konnten nicht geladen werden',
+}
 ```
+
+  </TabItem>
+</Tabs>
+
+**Size text space in rem.** Cells have a fixed size, and laneflow clips what does not fit. Text that people enlarge, with the browser's text-only zoom or their own styles, needs more room. `getExtra` receives the root font size, and laneflow lays out again when it changes:
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
+```js
+createLaneFlow(root, {
+  // ...
+  getExtra: (product, index, { rem }) => 3 * 1.5 * rem, // three lines of text
+})
+```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+// three lines of text
+<LaneFlow {...props} getExtra={(product, index, { rem }) => 3 * 1.5 * rem} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<!-- three lines of text -->
+<LaneFlow
+  v-bind="props"
+  :get-extra="(product, index, { rem }) => 3 * 1.5 * rem"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<!-- three lines of text -->
+<LaneFlow {...props} getExtra={(product, index, { rem }) => 3 * 1.5 * rem} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.getExtra = (product, index, { rem }) => 3 * 1.5 * rem // three lines of text
+```
+
+  </TabItem>
+</Tabs>
 
 Budget a line height of 1.5em per line, as in the example: that also fits the text spacing that WCAG 1.4.12 asks pages to tolerate. Full page zoom needs nothing from you: at 400 % the flow simply gets narrower, and a vertical flow never scrolls sideways.
 

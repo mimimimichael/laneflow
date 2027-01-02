@@ -1,18 +1,61 @@
 ---
 import '../../snippets/js/demos/marquee.css'
-import html from '../../snippets/js/demos/marquee.html?raw'
 
-/** Runs the "marquee" recipe exactly as its page shows it. */
+/** Runs the "marquee" recipe in the framework the reader picked. */
 ---
 
-<div class="not-content lf-demo" set:html={html} />
+<div class="not-content lf-demo" data-demo="marquee"></div>
 
 <script>
   import { brands } from '../../data/shop.ts'
+  import { mountFrameworkDemo } from '../../scripts/demo.ts'
+  import elementHtml from '../../snippets/element/demos/marquee.html?raw'
+  import { marquee as elementMarquee } from '../../snippets/element/demos/marquee.ts'
+  import html from '../../snippets/js/demos/marquee.html?raw'
   import { marquee } from '../../snippets/js/demos/marquee.ts'
 
-  const get = (selector: string) => document.querySelector(selector) as HTMLElement
-  marquee(get('#brands'), get('.marquee-controls'), brands)
+  const root = document.querySelector<HTMLElement>('[data-demo="marquee"]')
+  if (root) {
+    mountFrameworkDemo(root, {
+      js: (el) => {
+        el.innerHTML = html
+        const flow = el.querySelector<HTMLElement>('#brands')
+        const controls = el.querySelector<HTMLElement>('.marquee-controls')
+        return flow && controls ? marquee(flow, controls, brands) : undefined
+      },
+      react: async (el) => {
+        const [{ createRoot }, { createElement }, { Marquee }] = await Promise.all([
+          import('react-dom/client'),
+          import('react'),
+          import('../../snippets/react/demos/Marquee.tsx'),
+        ])
+        const mounted = createRoot(el)
+        mounted.render(createElement(Marquee, { brands }))
+        return () => mounted.unmount()
+      },
+      vue: async (el) => {
+        const [{ createApp }, { default: Component }] = await Promise.all([
+          import('vue'),
+          import('../../snippets/vue/demos/Marquee.vue'),
+        ])
+        const app = createApp(Component, { brands })
+        app.mount(el)
+        return () => app.unmount()
+      },
+      svelte: async (el) => {
+        const [{ mount, unmount }, { default: Component }] = await Promise.all([
+          import('svelte'),
+          import('../../snippets/svelte/demos/Marquee.svelte'),
+        ])
+        const instance = mount(Component, { target: el, props: { brands } })
+        return () => void unmount(instance)
+      },
+      'web-component': (el) => {
+        el.innerHTML = elementHtml
+        return elementMarquee(el, brands)
+      },
+    })
+  }
 </script>
 
 <style>

@@ -3,11 +3,17 @@ title: Logo marquee
 description: Endless rows of logos that run against each other, with a pause button.
 ---
 
-import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+import { Code } from '@astrojs/starlight/components'
+import FrameworkCode from '../../../components/FrameworkCode.astro'
 import Demo from '../../../components/demos/Marquee.astro'
 import css from '../../../snippets/js/demos/marquee.css?raw'
-import html from '../../../snippets/js/demos/marquee.html?raw'
-import script from '../../../snippets/js/demos/marquee.ts?raw'
+import jsHtml from '../../../snippets/js/demos/marquee.html?raw'
+import jsScript from '../../../snippets/js/demos/marquee.ts?raw'
+import reactScript from '../../../snippets/react/demos/Marquee.tsx?raw'
+import vueScript from '../../../snippets/vue/demos/Marquee.vue?raw'
+import svelteScript from '../../../snippets/svelte/demos/Marquee.svelte?raw'
+import elementHtml from '../../../snippets/element/demos/marquee.html?raw'
+import elementScript from '../../../snippets/element/demos/marquee.ts?raw'
 
 Two rows of partner logos, without end and at different speeds. Drag, swipe or scroll them, or stop them with the button.
 
@@ -24,14 +30,27 @@ The same recipe works for reviews, press quotes or a news ticker.
 
 ## Code
 
-<Tabs>
-  <TabItem label="TypeScript">
-    <Code code={script} lang="ts" title="marquee.ts" />
-  </TabItem>
-  <TabItem label="HTML">
-    <Code code={html} lang="html" title="marquee.html" />
-  </TabItem>
-  <TabItem label="CSS">
+<FrameworkCode>
+  <div slot="js">
+    <Code code={jsScript} lang="ts" title="marquee.ts" />
+    <Code code={jsHtml} lang="html" title="marquee.html" />
     <Code code={css} lang="css" title="marquee.css" />
-  </TabItem>
-</Tabs>
+  </div>
+  <div slot="react">
+    <Code code={reactScript} lang="tsx" title="Marquee.tsx" />
+    <Code code={css} lang="css" title="marquee.css" />
+  </div>
+  <div slot="vue">
+    <Code code={vueScript} lang="vue" title="Marquee.vue" />
+    <Code code={css} lang="css" title="marquee.css" />
+  </div>
+  <div slot="svelte">
+    <Code code={svelteScript} lang="svelte" title="Marquee.svelte" />
+    <Code code={css} lang="css" title="marquee.css" />
+  </div>
+  <div slot="web-component">
+    <Code code={elementScript} lang="ts" title="marquee.ts" />
+    <Code code={elementHtml} lang="html" title="marquee.html" />
+    <Code code={css} lang="css" title="marquee.css" />
+  </div>
+</FrameworkCode>

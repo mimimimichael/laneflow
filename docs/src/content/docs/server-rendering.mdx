@@ -3,7 +3,15 @@ title: Server rendering
 description: Put the first items into the HTML, laid out exactly for every lane count, and take over without a shift.
 ---
 
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
 import SsrDemo from '../../components/SsrDemo.astro'
+import elementHydrate from '../../snippets/element/hydrate.ts?raw'
+import elementServer from '../../snippets/element/server.ts?raw'
+import jsHydrate from '../../snippets/js/hydrate.ts?raw'
+import jsServer from '../../snippets/js/server.ts?raw'
+import reactServer from '../../snippets/react/server.tsx?raw'
+import svelteServer from '../../snippets/svelte/Server.svelte?raw'
+import vueServer from '../../snippets/vue/Server.vue?raw'
 
 Storefronts need products in the HTML: for search engines, for link previews, and for a first screen that appears before any script has loaded. laneflow renders the first items on the server and positions them with CSS alone, exactly where the client would put them, for every lane count. The client runtime then takes over the same elements without moving a pixel.
 
@@ -15,45 +23,71 @@ This flow was rendered when these docs were built. Turn off JavaScript and reloa
 
 The server does not know how wide the container will be, but it knows your breakpoints. Every position in a lane is `laneSize × a + b` for two constants per item, so the server computes `a` and `b` for each lane count and writes one container query per breakpoint with `calc()` positions. The browser picks the matching query for the real width. Items keep their lane within a breakpoint, so the client computes the same layout.
 
-## Rendering
+## Rendering on the server
 
-```js
-import { renderToHtml } from '@laneflow/core/server'
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+    <Code code={jsServer} lang="ts" title="server.ts" />
+  </TabItem>
+  <TabItem label="React">
+    <Code code={reactServer} lang="tsx" title="Catalog.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vueServer} lang="vue" title="Catalog.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelteServer} lang="svelte" title="Catalog.svelte" />
+  </TabItem>
+  <TabItem label="Web Component">
+    <Code code={elementServer} lang="ts" title="server.ts" />
+  </TabItem>
+</Tabs>
 
-const html = renderToHtml(
-  products,
-  { ...layoutOptions, id: 'catalog', count: 24 },
-  (product) => `<a href="/p/${product.slug}">${escape(product.name)}</a>`,
-)
-```
-
-`renderToHtml` returns a `<style>` element and the flow's root element. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML; escape untrusted content yourself.
+With React, Vue and Svelte, the component renders its first `serverCount` items (default 24) itself, with the framework's server renderer (`renderToString`, `renderToPipeableStream`, `renderToString` from `vue/server-renderer`, `render` from `svelte/server`) or a meta-framework. In plain JavaScript and with the custom element, `renderToHtml` returns a `<style>` element and the flow's root element. Put it into a positioned container, just like on the client. `renderItem` returns each item's inner HTML; escape untrusted content yourself.
 
 For templates and frameworks, `renderServerLayout` returns the same as data: the CSS, the attributes for the root, the content element and each cell, and the items to render.
 
-Pass the same layout options on the server and the client: `getKey`, `getAspectRatio`, `getExtra`, `lanes`, `gap`, `padding`, `direction`, `scroller` and `drift` (drift decides the placement, see [Drift](../drift/)). `count` is how many items go into the HTML, 24 by default.
+Pass the same layout options on the server and the client: `getKey`, `getAspectRatio`, `getExtra`, `lanes`, `gap`, `padding`, `direction`, `scroller` and `drift` (drift decides the placement, see [Drift](../drift/)). `count` (or `serverCount` on the React, Vue and Svelte components) is how many items go into the HTML, 24 by default. Give each flow on a page its own `id`, so their server CSS does not collide.
 
 ## Taking over on the client
 
-The React, Vue and Svelte components render the server markup themselves and take it over on their own, and the custom element does with `renderToHtml(…, { tagName: 'lane-flow' })`; see the server rendering section of the [React](../react/guide/#server-rendering), [Vue](../vue/guide/#server-rendering), [Svelte](../svelte/guide/#server-rendering) and [Web Component](../web-component/guide/#server-rendering) guides. With plain JavaScript:
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+    <Code code={jsHydrate} lang="ts" title="client.ts" />
+  </TabItem>
+  <TabItem label="React">
 
-```js
-import { createLaneFlow } from '@laneflow/core'
-
-createLaneFlow(document.querySelector('[data-laneflow="catalog"]'), {
-  ...layoutOptions,
-  items: products,
-  render: (cell, product, info) => {
-    // Server markup is already there: attach behavior only.
-    if (!info.hydrating) {
-      cell.innerHTML = `<a href="/p/${product.slug}">${escape(product.name)}</a>`
-    }
-    cell.querySelector('a').onclick = track
-  },
-})
+```tsx
+// The same component on the server and in the browser: React hydrates it,
+// and laneflow takes over before the first paint.
+<Catalog products={products} />
 ```
 
-The runtime finds the server-rendered items and keeps them: their elements stay in place and keep their position and size. `render` is called once for each of them with `info.hydrating` set, so you can attach listeners without replacing the markup. Items beyond `count` are rendered by the runtime as usual.
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<!-- The same component on the server and in the browser: Vue hydrates it,
+     and laneflow takes over in the same tick. -->
+<Catalog :products="products" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<!-- The same component on the server and in the browser: Svelte hydrates it,
+     and laneflow takes over in the same tick. -->
+<Catalog {products} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+    <Code code={elementHydrate} lang="ts" title="client.ts" />
+  </TabItem>
+</Tabs>
+
+In plain JavaScript and with the custom element, the runtime finds the server-rendered items and keeps them: their elements stay in place and keep their position and size. `render` is called once for each of them with `info.hydrating` set, so you can attach listeners without replacing the markup. Items beyond `count` are rendered by the runtime as usual. The React, Vue and Svelte components render the server markup themselves and take it over on their own after hydration. See the server rendering section of the [React](../react/guide/#server-rendering), [Vue](../vue/guide/#server-rendering), [Svelte](../svelte/guide/#server-rendering) and [Web Component](../web-component/guide/#server-rendering) guides for each binding.
 
 Each server item carries its key. If the client's item at that position has a different key, for example because the data changed between the server and the client, the runtime renders that item again and warns in development (`hydration-mismatch`).
 

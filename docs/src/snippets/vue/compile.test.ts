@@ -6,7 +6,9 @@ import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 /** Vue examples in the docs compile: script setup and template, without errors. */
 const dir = import.meta.dirname
 describe('Vue docs examples', () => {
-  const files = readdirSync(dir).filter((file) => file.endsWith('.vue'))
+  const files = (readdirSync(dir, { recursive: true }) as string[])
+    .filter((file) => file.endsWith('.vue'))
+    .sort()
   it('finds the examples', () => {
     expect(files.length).toBeGreaterThanOrEqual(4)
   })

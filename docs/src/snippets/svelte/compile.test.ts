@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 /** Svelte examples in the docs compile, without errors or warnings. */
 const dir = import.meta.dirname
 describe('Svelte docs examples', () => {
-  const files = readdirSync(dir).filter((file) => file.endsWith('.svelte'))
+  const files = (readdirSync(dir, { recursive: true }) as string[])
+    .filter((file) => file.endsWith('.svelte'))
+    .sort()
   it('finds the examples', () => {
     expect(files.length).toBeGreaterThanOrEqual(4)
   })

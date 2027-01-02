@@ -817,8 +817,25 @@
     "Shared page": [
       "e2e/docs.spec.ts :: remembers the framework on shared pages and keeps it in sync with the framework tabs"
     ],
+    "Shared page shows the chosen framework": [
+      "scripts/docs.test.ts :: lists every framework in each synced tab set on shared pages",
+      "e2e/docs.spec.ts :: every shared page with framework code follows the framework picked"
+    ],
+    "Framework-neutral content stays shared": [
+      "scripts/docs.test.ts :: keeps framework-neutral pages free of framework tabs",
+      "e2e/docs.spec.ts :: framework-neutral pages stay the same for every framework"
+    ],
     "Overview": [
       "e2e/demos.spec.ts :: the overview links every demo, and every demo runs and shows its code"
+    ],
+    "Demo follows the framework": [
+      "scripts/docs.test.ts :: shows only the chosen framework’s code on each demo page, without tabs",
+      "e2e/demos.spec.ts :: the live demo and the code shown follow the framework picked"
+    ],
+    "Live demo in every framework": [
+      "scripts/docs.test.ts :: gives every demo a snippet in every framework, and shows each on its page",
+      "e2e/demos.spec.ts :: every demo runs live in every framework",
+      "e2e/demos.spec.ts :: each demo responds to input in every framework"
     ],
     "Details on click": [
       "e2e/demos.spec.ts :: opens details on click, not on hover, without moving any item",

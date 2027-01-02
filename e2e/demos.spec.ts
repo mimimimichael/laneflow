@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { sidebar } from '../docs/sidebar.mjs'
+import { frameworks, sidebar } from '../docs/sidebar.mjs'
 import { productData } from '../docs/src/data/products.ts'
 
 const section = sidebar.find((entry) => entry.label === 'Demos')
@@ -41,6 +41,170 @@ test('the overview links every demo, and every demo runs and shows its code', as
     await expect(page.getByRole('feed').getByRole('article').first()).toBeVisible()
     await expect(page.locator('main .expressive-code').first()).toContainText('createLaneFlow')
   }
+})
+
+/** Import that marks a snippet as the code of its framework. */
+const frameworkImport: Record<string, string> = {
+  js: "from '@laneflow/core'",
+  react: "from '@laneflow/react'",
+  vue: "from '@laneflow/vue'",
+  svelte: "from '@laneflow/svelte'",
+  'web-component': "from '@laneflow/core/element'",
+}
+
+const picker = (page: Page) => page.locator('header').first().getByLabel('Framework')
+
+/** The code panel of the demo that is in view. */
+const shownCode = (page: Page) => page.locator('main .framework-code-panel:not([hidden])').first()
+
+test.describe('the framework choice on demo pages', () => {
+  test('the live demo and the code shown follow the framework picked', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('demos/product-details/')
+    await page.waitForFunction(() => customElements.get('lf-framework-picker'))
+    const demo = page.locator('[data-demo="product-details"]')
+    // The code has no framework tabs; the header picker alone chooses it.
+    await expect(page.locator('main [role="tablist"]')).toHaveCount(0)
+    await expect(demo).toHaveAttribute('data-framework', 'js')
+    await expect(shownCode(page)).toContainText(frameworkImport.js ?? '')
+
+    for (const framework of frameworks) {
+      await picker(page).selectOption(framework.id)
+      await expect(demo).toHaveAttribute('data-framework', framework.id)
+      // Exactly one live flow, and it runs the chosen framework's demo.
+      await expect(demo.getByRole('feed')).toHaveCount(1)
+      const feed = demo.getByRole('feed', { name: 'Products' })
+      await expect(feed.getByRole('article').first()).toBeVisible()
+      await expect(shownCode(page)).toContainText(frameworkImport[framework.id] ?? '')
+      // The demo works, not just renders: details open on click.
+      const cell = feed.locator('[data-laneflow-slot="1"]')
+      await cell.click()
+      await expect(cell.getByRole('button', { name: 'Add to bag' })).toBeVisible()
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('every demo runs live in every framework', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    for (const slug of slugs) {
+      await page.goto(`${slug}/`)
+      await page.waitForFunction(() => customElements.get('lf-framework-picker'))
+      await expect(page.locator('main [role="tablist"]'), slug).toHaveCount(0)
+      const name = slug.split('/').pop() ?? slug
+      const demo = page.locator(`[data-demo="${name}"]`)
+      for (const framework of frameworks) {
+        await picker(page).selectOption(framework.id)
+        await expect(demo).toHaveAttribute('data-framework', framework.id)
+        await expect(demo.getByRole('feed').first(), `${slug} in ${framework.id}`).toBeVisible()
+        await expect(demo.getByRole('article').first(), `${slug} in ${framework.id}`).toBeVisible()
+        await expect(shownCode(page)).toContainText(frameworkImport[framework.id] ?? '')
+      }
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('each demo responds to input in every framework', async ({ page }) => {
+    test.setTimeout(180_000)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const open = async (slug: string, id: string) => {
+      await page.goto(`demos/${slug}/`)
+      await page.waitForFunction(() => customElements.get('lf-framework-picker'))
+      await picker(page).selectOption(id)
+      const demo = page.locator(`[data-demo="${slug}"]`)
+      await expect(demo).toHaveAttribute('data-framework', id)
+      await expect(demo.getByRole('article').first()).toBeVisible()
+    }
+
+    for (const framework of frameworks) {
+      const id = framework.id
+      // Filter and sort: filter to robots, then sort by price.
+      await open('filter-and-sort', id)
+      await expect(page.locator('output')).toHaveText('36 products')
+      await page.getByRole('radio', { name: 'Robots' }).check()
+      const robots = productData.filter((product) => product.category === 'Robots')
+      await expect(page.locator('output')).toHaveText(`${robots.length} products`)
+      const names = await page
+        .getByRole('feed', { name: 'Catalog' })
+        .locator('.name')
+        .allTextContents()
+      expect(names.length, id).toBeGreaterThan(3)
+      for (const name of names)
+        expect(
+          robots.map((robot) => robot.name),
+          id,
+        ).toContain(name)
+      await page.getByLabel('Sort by').selectOption('cheapest')
+      const prices = (
+        await page.getByRole('feed', { name: 'Catalog' }).locator('.price').allTextContents()
+      ).map((text) => Number(text.slice(1)))
+      expect(prices, id).toEqual([...prices].sort((a, b) => a - b))
+
+      // Gallery: open the first print and page through the lightbox.
+      await open('gallery', id)
+      const wall = page.getByRole('feed', { name: 'Prints' })
+      await wall.getByRole('button').first().click()
+      const lightbox = page.getByRole('dialog', { name: 'Print viewer' })
+      await expect(lightbox, id).toContainText('1 of 36')
+      await lightbox.getByRole('button', { name: 'Next print' }).click()
+      await expect(lightbox, id).toContainText('2 of 36')
+      await page.keyboard.press('Escape')
+      await expect(lightbox, id).toBeHidden()
+
+      // Mixed feed: the deal clock runs.
+      await open('mixed-feed', id)
+      const clock = page.locator('.deal time').first()
+      await expect(clock, id).toHaveText(/^\d\d:\d\d:\d\d$/)
+      const before = await clock.textContent()
+      await expect(clock, id).not.toHaveText(before ?? '')
+
+      // Marquee: rows drift in opposite directions and stop when paused.
+      await open('marquee', id)
+      const brands = page.getByRole('feed', { name: 'Brands' })
+      await expect(brands.getByRole('article').first()).toBeVisible()
+      await expect(async () => {
+        const signs = new Set((await motion(page, brands, 'x', 300)).map(Math.sign))
+        expect(signs, id).toEqual(new Set([-1, 1]))
+      }).toPass()
+      await page.getByRole('button', { name: 'Pause motion' }).click()
+      await expect(page.getByRole('button', { name: 'Resume motion' }), id).toBeVisible()
+      expect(
+        (await motion(page, brands, 'x')).every((moved) => moved === 0),
+        id,
+      ).toBe(true)
+
+      // Shop window: a touch opens the details and stops the lanes.
+      await page.setViewportSize({ width: 1280, height: 1000 })
+      await open('shop-window', id)
+      const feed = page.getByRole('feed', { name: 'New in store' })
+      const lanes = page.locator('.lanes')
+      await expect(feed.getByRole('article').first()).toBeVisible()
+      await lanes.scrollIntoViewIfNeeded()
+      const position = await lanes.evaluate((el) => {
+        const frame = el.getBoundingClientRect()
+        const middles = [...el.querySelectorAll('.item')].map((item) => {
+          const box = item.getBoundingClientRect()
+          return {
+            x: box.x + box.width / 2 - frame.x,
+            y: box.y + box.height / 2 - frame.y,
+          }
+        })
+        return middles.find(({ y }) => y > 150 && y < 350)
+      })
+      if (!position) throw new Error(`${id}: no product in view`)
+      await lanes.click({ position })
+      const sheet = page.getByRole('dialog')
+      await expect(sheet, id).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Resume motion' }), id).toBeVisible()
+      await sheet.getByRole('button', { name: 'Back' }).click()
+      await expect(sheet, id).toBeHidden()
+      await page.setViewportSize({ width: 1280, height: 720 })
+    }
+    expect(errors).toEqual([])
+  })
 })
 
 test.describe('product details', () => {

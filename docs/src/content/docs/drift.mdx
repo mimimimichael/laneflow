@@ -100,6 +100,9 @@ Once the input ends and the idle delay has passed, drift eases from rest back to
 
 Hover, focus and a pressed pointer hold drift only while there is activity. A mouse cursor parked over a screen, or focus left inside the flow, ends its hold after `maxHold` milliseconds without pointer movement or key presses (default 30 seconds); the idle delay then runs as usual. For unattended screens that is the difference between a frozen wall and a moving one.
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 drift: {
   maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
@@ -108,11 +111,101 @@ drift: {
 }
 ```
 
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow
+  {...props}
+  drift={{
+    maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
+    // maxHold: 0       holds off: only the idle delay after the last input counts
+    // maxHold: Infinity  holds last as long as the hover or focus does
+  }}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow
+  v-bind="props"
+  :drift="{
+    maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
+    // maxHold: 0       holds off: only the idle delay after the last input counts
+    // maxHold: Infinity  holds last as long as the hover or focus does
+  }"
+/>
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow
+  {...props}
+  drift={{
+    maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
+    // maxHold: 0       holds off: only the idle delay after the last input counts
+    // maxHold: Infinity  holds last as long as the hover or focus does
+  }}
+/>
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.drift = {
+  maxHold: 10_000, // hover and focus hold drift at most 10 s without activity
+  // maxHold: 0       holds off: only the idle delay after the last input counts
+  // maxHold: Infinity  holds last as long as the hover or focus does
+}
+```
+
+  </TabItem>
+</Tabs>
+
 For decorative motion that user input should not stop, `ignoreInput: true` makes drift ignore it altogether: hovering, focusing, pressing, touching, wheeling, key presses and scrolling leave it running. Items stay clickable and scrolling still works. Programmatic `pause()` and `resume()` still apply, and `pauseControl` is unaffected, so a pause button keeps working.
+
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
 
 ```js
 drift: { ignoreInput: true } // decorative motion: user input never pauses it
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow {...props} drift={{ ignoreInput: true }} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow v-bind="props" :drift="{ ignoreInput: true }" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow {...props} drift={{ ignoreInput: true }} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.drift = { ignoreInput: true } // decorative motion: user input never pauses it
+```
+
+  </TabItem>
+</Tabs>
 
 ## Pausing from the app
 
@@ -173,10 +266,54 @@ flow.paused // true while paused with pause()
 
 Use this for your own pause control, or use the ready-made `createPauseButton` (see [Accessibility](../accessibility/)). Motion that runs longer than five seconds must be pausable by the user (WCAG 2.2.2), so put one before the flow on any page where drift runs while people read. In development, laneflow warns when drift moves without one; tell it about your own control, or about a screen nobody touches:
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 drift: { pauseControl: 'custom' } // your own button calls flow.pause() and flow.resume()
 drift: { pauseControl: 'none' } // unattended signage: nobody to pause it
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+// your own button calls flow.current?.pause() and flow.current?.resume()
+<LaneFlow {...props} drift={{ pauseControl: 'custom' }} />
+// unattended signage: nobody to pause it
+<LaneFlow {...props} drift={{ pauseControl: 'none' }} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<!-- your own button calls flow.value?.pause() and flow.value?.resume() -->
+<LaneFlow v-bind="props" :drift="{ pauseControl: 'custom' }" />
+<!-- unattended signage: nobody to pause it -->
+<LaneFlow v-bind="props" :drift="{ pauseControl: 'none' }" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<!-- your own button calls flow?.pause() and flow?.resume() -->
+<LaneFlow {...props} drift={{ pauseControl: 'custom' }} />
+<!-- unattended signage: nobody to pause it -->
+<LaneFlow {...props} drift={{ pauseControl: 'none' }} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.drift = { pauseControl: 'custom' } // your own button calls flow.pause() and flow.resume()
+flow.drift = { pauseControl: 'none' } // unattended signage: nobody to pause it
+```
+
+  </TabItem>
+</Tabs>
 
 ## Following music
 
@@ -228,9 +365,43 @@ Any input stops the lanes exactly where you see them, and the motion starts agai
 
 The older frame engine moves cells from a frame loop on the main thread. laneflow uses it where Web Animations are missing and when drift is faster than one viewport per half second, which no reader can follow anyway. You can also choose it:
 
+<Tabs syncKey="framework">
+  <TabItem label="JavaScript">
+
 ```js
 drift: { engine: 'frame' }
 ```
+
+  </TabItem>
+  <TabItem label="React">
+
+```tsx
+<LaneFlow {...props} drift={{ engine: 'frame' }} />
+```
+
+  </TabItem>
+  <TabItem label="Vue">
+
+```vue
+<LaneFlow v-bind="props" :drift="{ engine: 'frame' }" />
+```
+
+  </TabItem>
+  <TabItem label="Svelte">
+
+```svelte
+<LaneFlow {...props} drift={{ engine: 'frame' }} />
+```
+
+  </TabItem>
+  <TabItem label="Web Component">
+
+```js
+flow.drift = { engine: 'frame' }
+```
+
+  </TabItem>
+</Tabs>
 
 Both engines pass the same tests.
 

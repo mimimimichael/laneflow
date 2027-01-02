@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { frameworks, packages } from '../docs/sidebar.mjs'
+import { demos } from '../docs/src/data/demos.ts'
 import { options, spell } from '../docs/src/data/options.ts'
 import { targets } from './package-readme.mjs'
 
@@ -15,6 +16,31 @@ const directories = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
+
+/** A docs page by slug, whether it is `.md` or `.mdx`. */
+const pageFile = (slug: string): string => {
+  for (const extension of ['.mdx', '.md']) {
+    const file = join(pages, `${slug}${extension}`)
+    if (existsSync(file)) return file
+  }
+  throw new Error(`docs page ${slug} is missing`)
+}
+
+/** The tab labels of every synced framework tab set on a page. */
+const frameworkTabSets = (file: string): string[][] =>
+  [...readFileSync(file, 'utf8').matchAll(/<Tabs syncKey="framework">([\s\S]*?)<\/Tabs>/g)].map(
+    (match) =>
+      [...(match[1] as string).matchAll(/<TabItem\b[^>]*\blabel="([^"]+)"/g)].map(
+        (label) => label[1] as string,
+      ),
+  )
+
+/** Component name of a demo: `product-details` becomes `ProductDetails`. */
+const componentName = (slug: string): string =>
+  slug
+    .split('-')
+    .map((part) => `${part[0]?.toUpperCase() ?? ''}${part.slice(1)}`)
+    .join('')
 
 describe('framework registry', () => {
   it('lists every package and documentation track once', () => {
@@ -84,6 +110,68 @@ describe('framework tracks', () => {
         const title = section.split('\n')[0]
         const example = /```/.test(section) || /<Code\b/.test(section) || /<Demo\b/.test(section)
         expect(example, `${id}: ${title} has no code example`).toBe(true)
+      }
+    }
+  })
+})
+
+describe('framework choice on shared pages', () => {
+  const labels = frameworks.map(({ tab }) => tab).sort()
+  const shared = ['accessibility', 'layout', 'looping', 'drift', 'server-rendering', 'tools']
+
+  it('lists every framework in each synced tab set on shared pages', () => {
+    for (const slug of shared) {
+      const sets = frameworkTabSets(pageFile(slug))
+      expect(sets.length, `${slug} has no framework tabs`).toBeGreaterThan(0)
+      for (const set of sets) expect([...set].sort(), slug).toEqual(labels)
+    }
+  })
+
+  it('keeps framework-neutral pages free of framework tabs', () => {
+    for (const slug of ['concepts', 'performance']) {
+      expect(frameworkTabSets(pageFile(slug)), slug).toEqual([])
+    }
+  })
+})
+
+describe('framework demo snippets', () => {
+  const filesOf = (slug: string, framework: (typeof frameworks)[number]): string[] => {
+    if (framework.id === 'js' || framework.id === 'web-component')
+      return [`${slug}.ts`, `${slug}.html`]
+    if (framework.id === 'react') return [`${componentName(slug)}.tsx`]
+    if (framework.id === 'vue') return [`${componentName(slug)}.vue`]
+    return [`${componentName(slug)}.svelte`]
+  }
+
+  it('gives every demo a snippet in every framework, and shows each on its page', () => {
+    for (const { slug } of demos) {
+      const page = readFileSync(pageFile(`demos/${slug}`), 'utf8')
+      for (const framework of frameworks) {
+        for (const file of filesOf(slug, framework)) {
+          const path = `docs/src/snippets/${framework.snippets}/demos/${file}`
+          expect(existsSync(join(root, path)), `${framework.id}: ${slug} lacks ${path}`).toBe(true)
+          expect(page, `${slug} does not show ${path}`).toContain(
+            `snippets/${framework.snippets}/demos/${file}?raw`,
+          )
+        }
+      }
+      // The stylesheet is shared by every framework.
+      expect(
+        existsSync(join(root, `docs/src/snippets/js/demos/${slug}.css`)),
+        `${slug} lacks its stylesheet`,
+      ).toBe(true)
+    }
+  })
+
+  it('shows only the chosen framework’s code on each demo page, without tabs', () => {
+    for (const { slug } of demos) {
+      const page = readFileSync(pageFile(`demos/${slug}`), 'utf8')
+      expect(page, `${slug} uses framework tabs`).not.toContain('<Tabs syncKey="framework">')
+      expect(page, `${slug} does not use FrameworkCode`).toContain('<FrameworkCode>')
+      for (const framework of frameworks) {
+        expect(page, `${slug} has no panel for ${framework.id}`).toContain(
+          `<div slot="${framework.id}">`,
+        )
       }
     }
   })

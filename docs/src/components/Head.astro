@@ -1,0 +1,20 @@
+---
+// Mirrors Starlight's default head and adds React's refresh preamble in dev.
+// Demo pages load React components at runtime without a React island, so Astro
+// does not inject the preamble there, and the React plugin's dev transform
+// throws without it.
+const { head } = Astro.locals.starlightRoute
+---
+
+{head.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
+
+{
+  import.meta.env.DEV && (
+    <script is:inline type="module">
+      import { injectIntoGlobalHook } from '/@react-refresh'
+      injectIntoGlobalHook(window)
+      window.$RefreshReg$ = () => {}
+      window.$RefreshSig$ = () => (type) => type
+    </script>
+  )
+}

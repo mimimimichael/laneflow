@@ -1,0 +1,19 @@
+<div class="gallery">
+  <lane-flow
+    id="prints"
+    label="Prints"
+    lanes="0:2 480:3 760:4"
+    gap="10"
+    padding="10"
+    exhausted
+  ></lane-flow>
+</div>
+<dialog id="lightbox" aria-label="Print viewer">
+  <figure>
+    <img alt="" />
+    <figcaption aria-live="polite"></figcaption>
+  </figure>
+  <button type="button" data-step="-1" aria-label="Previous print">‹</button>
+  <button type="button" data-step="1" aria-label="Next print">›</button>
+  <button type="button" data-close aria-label="Close">×</button>
+</dialog>
