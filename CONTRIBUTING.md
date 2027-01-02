@@ -47,8 +47,6 @@ pnpm worktree clean                  # removes worktrees whose branch is merged 
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `fix(core): keep drift moving when the page is clicked outside the flow`. Use the types above except `proposal/` (a branch prefix, not a commit type), an imperative summary, and a body for the why. Merge commits are exempt. CI checks the pull request title and every non-merge commit of the pull request with commitlint (`commitlint.config.js`).
 
-Commit messages, pull request titles and descriptions, and other repository output carry no tool attribution: no `Co-Authored-By` trailer for a tool and no generated-by footer. CI rejects attribution in commit messages and pull request descriptions.
-
 ## Checks
 
 ```sh
@@ -104,6 +102,8 @@ A change in behavior or a fix touches more than the runtime. Check, in the same 
 laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). `openspec/specs` describes what laneflow does today; finished changes, with their design decisions, are in `openspec/changes/archive` (the rewrite is `2026-12-13-define-v1-foundation`). The specs describe what laneflow does, as requirements with scenarios; `design.md` records each decision with its reasons and the alternatives that were rejected; `tasks.md` breaks the work into pull requests.
 
 A change in behavior starts with the spec: propose it, agree on it, then implement it. Validate with `openspec validate <change> --strict`. Specs, code, comments, commits and docs are written in English.
+
+The OpenSpec workflows live in `.agents/skills`, the shared directory for coding agents. Claude Code reads project skills only from `.claude/skills`, so a Claude user can create a local copy with `openspec init --tools claude`. `.claude/` is gitignored; never commit it.
 
 ## Versions and changesets
 
