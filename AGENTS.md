@@ -45,7 +45,6 @@ Locally, `LANEFLOW_BROWSERS=chromium` limits browser tests to one engine. Run `p
 - **Changesets.** Every user-facing change has one; stay on `minor`/`patch` while below 1.0.
 - **Branches and commits.** `main` is protected; changes land through a pull request. Branch names are `<type>/<slug>` with a type of `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `chore`, `ci`, or `proposal` (an OpenSpec proposal without its implementation; if the branch will also carry the implementation, use the implementation's type from the start or rename it). Commits and pull request titles follow Conventional Commits; CI runs commitlint on the title and the non-merge commits.
 - **Worktrees.** Keep the main checkout on `main`; work on a branch in `.worktrees/<branch>` created with `pnpm worktree new <type>/<slug>`. Remove merged worktrees with `pnpm worktree clean`. Never run `git clean -x` in the main checkout: it deletes ignored files, including `.worktrees/`.
-- **No tool attribution.** Commit messages, pull request titles and descriptions, and other repository output carry no attribution to Claude Code or other tools: no `Co-Authored-By` trailer for a tool and no generated-by footer. CI rejects attribution in commit messages and pull request descriptions.
 - **English** for code, comments, commits, specs and docs.
 - **Size.** The core has a 15 kB budget (`.size-limit.json`); performance budgets are in `openspec/specs/performance`.
 

@@ -105,6 +105,8 @@ laneflow is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec). `op
 
 A change in behavior starts with the spec: propose it, agree on it, then implement it. Validate with `openspec validate <change> --strict`. Specs, code, comments, commits and docs are written in English.
 
+The OpenSpec workflows live in `.agents/skills`, the shared directory for coding agents. Claude Code reads project skills only from `.claude/skills`, so a Claude user can create a local copy with `openspec init --tools claude`. `.claude/` is gitignored; never commit it.
+
 ## Versions and changesets
 
 Every user-facing change comes with a changeset (`pnpm changeset`). laneflow stays at 0.x until the maintainer declares 1.0, so use `minor` for features and breaking changes and `patch` for fixes; CI rejects `major`. `@laneflow/core`, `@laneflow/react`, `@laneflow/vue` and `@laneflow/svelte` always share a version.

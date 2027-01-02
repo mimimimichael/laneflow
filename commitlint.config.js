@@ -1,10 +1,4 @@
-// Tool attribution is not allowed in commit messages: no Co-Authored-By
-// trailer for a tool and no generated-by footer.
-const ATTRIBUTION = [
-  /^\s*co-authored-by:.*\b(claude|anthropic)\b/im,
-  /🤖\s*generated with/im,
-  /generated with \[?claude code\]?/im,
-]
+import { findToolAttribution } from './scripts/tool-attribution.mjs'
 
 export default {
   extends: ['@commitlint/config-conventional'],
@@ -12,8 +6,8 @@ export default {
     {
       rules: {
         'no-tool-attribution': ({ raw }) => {
-          const match = ATTRIBUTION.map((pattern) => raw.match(pattern)).find(Boolean)
-          if (match) return [false, `remove tool attribution: "${match[0].trim()}"`]
+          const attribution = findToolAttribution(raw)
+          if (attribution) return [false, `remove tool attribution: "${attribution}"`]
           return [true]
         },
       },

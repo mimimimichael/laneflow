@@ -14,6 +14,8 @@ __screenshots__/
 .env.*
 .vitest/
 perf/results.json
+# Local tool files; the shared agent skills live in .agents/skills
+.claude/
 
 # Generated from the built docs by scripts/package-docs.mjs
 packages/*/docs/

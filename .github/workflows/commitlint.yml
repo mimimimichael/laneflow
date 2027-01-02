@@ -44,8 +44,4 @@ jobs:
         if: github.head_ref != 'changeset-release/main'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          if printf '%s\n' "$PR_BODY" | grep -Eiq '^[[:space:]]*co-authored-by:.*(claude|anthropic)|generated with \[?claude code\]?|🤖[[:space:]]*generated with'; then
-            echo "::error::Remove tool attribution from the pull request description."
-            exit 1
-          fi
+        run: node scripts/check-tool-attribution.mjs
