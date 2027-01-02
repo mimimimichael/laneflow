@@ -47,8 +47,6 @@ pnpm worktree clean                  # removes worktrees whose branch is merged 
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `fix(core): keep drift moving when the page is clicked outside the flow`. Use the types above except `proposal/` (a branch prefix, not a commit type), an imperative summary, and a body for the why. Merge commits are exempt. CI checks the pull request title and every non-merge commit of the pull request with commitlint (`commitlint.config.js`).
 
-Commit messages, pull request titles and descriptions, and other repository output carry no tool attribution: no `Co-Authored-By` trailer for a tool and no generated-by footer. CI rejects attribution in commit messages and pull request descriptions.
-
 ## Checks
 
 ```sh

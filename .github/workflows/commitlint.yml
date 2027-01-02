@@ -39,9 +39,3 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --git-log-args="--no-merges" --verbose
-      # Tool attribution is not allowed in pull request descriptions either.
-      - name: Check pull request description
-        if: github.head_ref != 'changeset-release/main'
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: node scripts/check-tool-attribution.mjs
